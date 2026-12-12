@@ -1,0 +1,5 @@
+/azplint
+/azplint.exe
+/dist/
+*.test
+*.out
