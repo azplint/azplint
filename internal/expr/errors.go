@@ -1,0 +1,40 @@
+package expr
+
+import "fmt"
+
+// ServerError is an error in the server's own words.
+type ServerError string
+
+func (e ServerError) Error() string { return string(e) }
+
+// The errors of parsing an expression.
+const (
+	// ErrExpressionExpected: the expression ends where a value was expected.
+	// It is shown as it is, without a place, for an empty expression.
+	ErrExpressionExpected = ServerError("An expression was expected")
+
+	// These are shown with their place, in a ParseError.
+	ErrUnrecognizedValue = ServerError("Unrecognized value")
+	ErrUnexpectedSymbol  = ServerError("Unexpected symbol")
+)
+
+// ParseError is a server error with its place in the expression.
+type ParseError struct {
+	Err   ServerError
+	Token string // text of the offending token
+	Pos   int    // 1-based position in UTF-16 code units
+	Expr  string // the whole expression
+}
+
+func (e *ParseError) Error() string {
+	return fmt.Sprintf("%s: '%s'. Located at position %d within expression: '%s'. For more help, refer to https://go.microsoft.com/fwlink/?linkid=842996",
+		e.Err, e.Token, e.Pos, e.Expr)
+}
+
+// NotImplementedError is returned for a part of the language that azplint
+// doesn't support yet, rather than a guessed result.
+type NotImplementedError struct{ What string }
+
+func (e *NotImplementedError) Error() string {
+	return "azplint: not implemented yet: " + e.What
+}

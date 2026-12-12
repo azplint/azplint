@@ -1,0 +1,8 @@
+trigger: none
+pr: none
+variables:
+  v1: ${{ 12345678901234567890 }}
+  v2: ${{ 2.0 }}
+  v3: ${{ 42 }}
+steps:
+  - script: echo
