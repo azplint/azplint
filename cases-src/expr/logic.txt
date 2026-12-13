@@ -1,0 +1,7 @@
+# And, or, not, xor.
+and(true, '')
+and(false, gt(1, 'abc'))
+and(true, 'false')
+and(true, 1, 'x')
+and(true, 0)
+or(false, '', 0, null)

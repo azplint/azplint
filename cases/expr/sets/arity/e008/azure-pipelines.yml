@@ -1,0 +1,6 @@
+trigger: none
+pr: none
+variables:
+  v1: ${{ xor('a') }}
+steps:
+  - script: echo

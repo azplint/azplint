@@ -1,0 +1,2 @@
+PipelineValidationException
+/azure-pipelines.yml (Line: 4, Col: 7): Unrecognized value: 'null'. Located at position 18 within expression: 'or(false, '', 0, null)'. For more help, refer to https://go.microsoft.com/fwlink/?linkid=842996

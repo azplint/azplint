@@ -1,0 +1,130 @@
+parameters:
+  - name: arr
+    type: object
+    default: [a, 1]
+  - name: emptyArr
+    type: object
+    default: []
+  - name: obj
+    type: object
+    default: {a: 1, B: x}
+  - name: emptyObj
+    type: object
+    default: {}
+  - name: nested
+    type: object
+    default: {list: [x, [y, z]], map: {k: v}}
+  - name: str
+    type: string
+    default: abc
+  - name: num
+    type: number
+    default: 5
+  - name: bool
+    type: boolean
+    default: true
+trigger: none
+pr: none
+variables:
+  v001: ${{ not(variables.missing) }}
+  v002: ${{ and(variables.missing, true) }}
+  v003: ${{ or(variables.missing, false) }}
+  v004: ${{ xor(variables.missing, false) }}
+  v005: ${{ iif(variables.missing, 'T', 'F') }}
+  v006: ${{ not(true) }}
+  v007: ${{ and(true, true) }}
+  v008: ${{ or(true, false) }}
+  v009: ${{ xor(true, false) }}
+  v010: ${{ iif(true, 'T', 'F') }}
+  v011: ${{ not(false) }}
+  v012: ${{ and(false, true) }}
+  v013: ${{ or(false, false) }}
+  v014: ${{ xor(false, false) }}
+  v015: ${{ iif(false, 'T', 'F') }}
+  v016: ${{ not(0) }}
+  v017: ${{ and(0, true) }}
+  v018: ${{ or(0, false) }}
+  v019: ${{ xor(0, false) }}
+  v020: ${{ iif(0, 'T', 'F') }}
+  v021: ${{ not(1) }}
+  v022: ${{ and(1, true) }}
+  v023: ${{ or(1, false) }}
+  v024: ${{ xor(1, false) }}
+  v025: ${{ iif(1, 'T', 'F') }}
+  v026: ${{ not(-1.5) }}
+  v027: ${{ and(-1.5, true) }}
+  v028: ${{ or(-1.5, false) }}
+  v029: ${{ xor(-1.5, false) }}
+  v030: ${{ iif(-1.5, 'T', 'F') }}
+  v031: ${{ not('') }}
+  v032: ${{ and('', true) }}
+  v033: ${{ or('', false) }}
+  v034: ${{ xor('', false) }}
+  v035: ${{ iif('', 'T', 'F') }}
+  v036: ${{ not('a') }}
+  v037: ${{ and('a', true) }}
+  v038: ${{ or('a', false) }}
+  v039: ${{ xor('a', false) }}
+  v040: ${{ iif('a', 'T', 'F') }}
+  v041: ${{ not('B') }}
+  v042: ${{ and('B', true) }}
+  v043: ${{ or('B', false) }}
+  v044: ${{ xor('B', false) }}
+  v045: ${{ iif('B', 'T', 'F') }}
+  v046: ${{ not('1') }}
+  v047: ${{ and('1', true) }}
+  v048: ${{ or('1', false) }}
+  v049: ${{ xor('1', false) }}
+  v050: ${{ iif('1', 'T', 'F') }}
+  v051: ${{ not(' 1 ') }}
+  v052: ${{ and(' 1 ', true) }}
+  v053: ${{ or(' 1 ', false) }}
+  v054: ${{ xor(' 1 ', false) }}
+  v055: ${{ iif(' 1 ', 'T', 'F') }}
+  v056: ${{ not('true') }}
+  v057: ${{ and('true', true) }}
+  v058: ${{ or('true', false) }}
+  v059: ${{ xor('true', false) }}
+  v060: ${{ iif('true', 'T', 'F') }}
+  v061: ${{ not('1.2.3') }}
+  v062: ${{ and('1.2.3', true) }}
+  v063: ${{ or('1.2.3', false) }}
+  v064: ${{ xor('1.2.3', false) }}
+  v065: ${{ iif('1.2.3', 'T', 'F') }}
+  v066: ${{ not(1.2.3) }}
+  v067: ${{ and(1.2.3, true) }}
+  v068: ${{ or(1.2.3, false) }}
+  v069: ${{ xor(1.2.3, false) }}
+  v070: ${{ iif(1.2.3, 'T', 'F') }}
+  v071: ${{ not(1.10.0) }}
+  v072: ${{ and(1.10.0, true) }}
+  v073: ${{ or(1.10.0, false) }}
+  v074: ${{ xor(1.10.0, false) }}
+  v075: ${{ iif(1.10.0, 'T', 'F') }}
+  v076: ${{ not(parameters.arr) }}
+  v077: ${{ and(parameters.arr, true) }}
+  v078: ${{ or(parameters.arr, false) }}
+  v079: ${{ xor(parameters.arr, false) }}
+  v080: ${{ iif(parameters.arr, 'T', 'F') }}
+  v081: ${{ not(parameters.emptyArr) }}
+  v082: ${{ and(parameters.emptyArr, true) }}
+  v083: ${{ or(parameters.emptyArr, false) }}
+  v084: ${{ xor(parameters.emptyArr, false) }}
+  v085: ${{ iif(parameters.emptyArr, 'T', 'F') }}
+  v086: ${{ not(parameters.obj) }}
+  v087: ${{ and(parameters.obj, true) }}
+  v088: ${{ or(parameters.obj, false) }}
+  v089: ${{ xor(parameters.obj, false) }}
+  v090: ${{ iif(parameters.obj, 'T', 'F') }}
+  v091: ${{ not(parameters.emptyObj) }}
+  v092: ${{ and(parameters.emptyObj, true) }}
+  v093: ${{ or(parameters.emptyObj, false) }}
+  v094: ${{ xor(parameters.emptyObj, false) }}
+  v095: ${{ iif(parameters.emptyObj, 'T', 'F') }}
+  v096: ${{ not(-0) }}
+  v097: ${{ and(-0, true) }}
+  v098: ${{ or(-0, false) }}
+  v099: ${{ xor(-0, false) }}
+  v100: ${{ iif(-0, 'T', 'F') }}
+steps:
+  - script: echo

@@ -10,12 +10,15 @@ func (e ServerError) Error() string { return string(e) }
 // The errors of parsing an expression.
 const (
 	// ErrExpressionExpected: the expression ends where a value was expected.
-	// It is shown as it is, without a place, for an empty expression.
+	// It is shown as it is, without a place, for an empty expression; inside
+	// a call the parser turns it into an unclosed one.
 	ErrExpressionExpected = ServerError("An expression was expected")
 
 	// These are shown with their place, in a ParseError.
 	ErrUnrecognizedValue = ServerError("Unrecognized value")
 	ErrUnexpectedSymbol  = ServerError("Unexpected symbol")
+	ErrUnclosedFunction  = ServerError("Unclosed function")
+	ErrExpectedOpenParen = ServerError("Expected '(' to follow a function")
 )
 
 // ParseError is a server error with its place in the expression.

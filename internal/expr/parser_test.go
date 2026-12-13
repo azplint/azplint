@@ -50,6 +50,15 @@ func TestParseErrors(t *testing.T) {
 		{"(1)", ErrUnexpectedSymbol, "(", 1},
 		{"1 2", ErrUnexpectedSymbol, "2", 3},
 		{"1 1e3", ErrUnrecognizedValue, "1e3", 3},
+		{"not", ErrExpectedOpenParen, "not", 1},
+		{"not(", ErrUnclosedFunction, "not", 1},
+		{"and(true, not(false)", ErrUnclosedFunction, "and", 1},
+		{"not(true false)", ErrUnexpectedSymbol, "false", 10},
+		// An unknown name is reported only when the syntax is right.
+		{"foo", ErrUnrecognizedValue, "foo", 1},
+		{"foo(1)", ErrUnrecognizedValue, "foo", 1},
+		{"foo(", ErrUnclosedFunction, "foo", 1},
+		{"foo)", ErrUnexpectedSymbol, ")", 4},
 	}
 	for _, tt := range tests {
 		_, err := Parse(tt.src)
@@ -70,11 +79,11 @@ func TestParseErrors(t *testing.T) {
 }
 
 func TestNotImplemented(t *testing.T) {
-	for _, src := range []string{"eq(1, 1)", "parameters.x", "foo"} {
-		_, err := Parse(src)
+	for _, src := range []string{"eq(1, 1)", "parameters.x", "not(true).x"} {
+		_, err := evalToString(src)
 		var ni *NotImplementedError
 		if !errors.As(err, &ni) {
-			t.Errorf("Parse(%q): got %v, want a NotImplementedError", src, err)
+			t.Errorf("%q: got %v, want a NotImplementedError", src, err)
 		}
 	}
 }

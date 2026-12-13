@@ -10,7 +10,36 @@ func eval(n node) (Value, error) {
 	case literalNode:
 		return n.v, nil
 
+	case callNode:
+		if n.fn.eval == nil {
+			return Value{}, &NotImplementedError{What: n.fn.name}
+		}
+		return n.fn.eval(&callContext{args: n.args})
+
 	default:
 		panic("unknown node")
 	}
+}
+
+// callContext gives a function its arguments, unevaluated, so that functions
+// like and() can stop early.
+type callContext struct {
+	args []node
+}
+
+func (c *callContext) n() int { return len(c.args) }
+
+// arg evaluates an argument.
+func (c *callContext) arg(i int) (Value, error) { return eval(c.args[i]) }
+
+func (c *callContext) all() ([]Value, error) {
+	vals := make([]Value, len(c.args))
+	for i := range c.args {
+		v, err := c.arg(i)
+		if err != nil {
+			return nil, err
+		}
+		vals[i] = v
+	}
+	return vals, nil
 }

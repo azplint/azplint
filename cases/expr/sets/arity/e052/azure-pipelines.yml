@@ -1,0 +1,6 @@
+trigger: none
+pr: none
+variables:
+  v1: ${{ replace('a', 'a', 'a', 'a') }}
+steps:
+  - script: echo

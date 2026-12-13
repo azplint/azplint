@@ -38,6 +38,9 @@ func (n Number) rat() *big.Rat {
 // Cmp compares n and m.
 func (n Number) Cmp(m Number) int { return n.rat().Cmp(m.rat()) }
 
+// IsZero reports whether n is zero.
+func (n Number) IsZero() bool { return n.rat().Sign() == 0 }
+
 // parseNumberLiteral parses a number token in an expression: an optional
 // leading '-', digits and at most one decimal point.
 func parseNumberLiteral(s string) (Number, bool) {

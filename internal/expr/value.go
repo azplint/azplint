@@ -28,6 +28,22 @@ func Ver(v Version) Value { return Value{kind: KindVersion, v: v} }
 
 func (v Value) Kind() Kind { return v.kind }
 
+// Truthy converts v to a boolean: null, false, 0 and "" are false.
+func (v Value) Truthy() bool {
+	switch v.kind {
+	case KindNull:
+		return false
+	case KindBoolean:
+		return v.b
+	case KindNumber:
+		return !v.n.IsZero()
+	case KindString:
+		return v.s != ""
+	default:
+		return true
+	}
+}
+
 // AsString converts v to a string.
 func (v Value) AsString() (string, bool) {
 	switch v.kind {

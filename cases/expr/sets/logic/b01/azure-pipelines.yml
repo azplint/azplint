@@ -1,0 +1,10 @@
+trigger: none
+pr: none
+variables:
+  v1: ${{ and(true, '') }}
+  v2: ${{ and(false, gt(1, 'abc')) }}
+  v3: ${{ and(true, 'false') }}
+  v4: ${{ and(true, 1, 'x') }}
+  v5: ${{ and(true, 0) }}
+steps:
+  - script: echo

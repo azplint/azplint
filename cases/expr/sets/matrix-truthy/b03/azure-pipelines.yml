@@ -1,0 +1,65 @@
+parameters:
+  - name: arr
+    type: object
+    default: [a, 1]
+  - name: emptyArr
+    type: object
+    default: []
+  - name: obj
+    type: object
+    default: {a: 1, B: x}
+  - name: emptyObj
+    type: object
+    default: {}
+  - name: nested
+    type: object
+    default: {list: [x, [y, z]], map: {k: v}}
+  - name: str
+    type: string
+    default: abc
+  - name: num
+    type: number
+    default: 5
+  - name: bool
+    type: boolean
+    default: true
+trigger: none
+pr: none
+variables:
+  v01: ${{ not(split('a', ',')) }}
+  v02: ${{ and(split('a', ','), true) }}
+  v03: ${{ or(split('a', ','), false) }}
+  v04: ${{ xor(split('a', ','), false) }}
+  v05: ${{ iif(split('a', ','), 'T', 'F') }}
+  v06: ${{ not(parameters.nested.list) }}
+  v07: ${{ and(parameters.nested.list, true) }}
+  v08: ${{ or(parameters.nested.list, false) }}
+  v09: ${{ xor(parameters.nested.list, false) }}
+  v10: ${{ iif(parameters.nested.list, 'T', 'F') }}
+  v11: ${{ not(parameters.nested) }}
+  v12: ${{ and(parameters.nested, true) }}
+  v13: ${{ or(parameters.nested, false) }}
+  v14: ${{ xor(parameters.nested, false) }}
+  v15: ${{ iif(parameters.nested, 'T', 'F') }}
+  v16: ${{ not(parameters.nested.map) }}
+  v17: ${{ and(parameters.nested.map, true) }}
+  v18: ${{ or(parameters.nested.map, false) }}
+  v19: ${{ xor(parameters.nested.map, false) }}
+  v20: ${{ iif(parameters.nested.map, 'T', 'F') }}
+  v21: ${{ not(parameters.str) }}
+  v22: ${{ and(parameters.str, true) }}
+  v23: ${{ or(parameters.str, false) }}
+  v24: ${{ xor(parameters.str, false) }}
+  v25: ${{ iif(parameters.str, 'T', 'F') }}
+  v26: ${{ not(parameters.num) }}
+  v27: ${{ and(parameters.num, true) }}
+  v28: ${{ or(parameters.num, false) }}
+  v29: ${{ xor(parameters.num, false) }}
+  v30: ${{ iif(parameters.num, 'T', 'F') }}
+  v31: ${{ not(parameters.bool) }}
+  v32: ${{ and(parameters.bool, true) }}
+  v33: ${{ or(parameters.bool, false) }}
+  v34: ${{ xor(parameters.bool, false) }}
+  v35: ${{ iif(parameters.bool, 'T', 'F') }}
+steps:
+  - script: echo
