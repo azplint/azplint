@@ -1,6 +1,7 @@
 package expr
 
 import (
+	"math"
 	"math/big"
 	"strings"
 )
@@ -161,4 +162,19 @@ func (n Number) String() string {
 		return "0"
 	}
 	return s
+}
+
+// arrayIndex converts n to an array index the way the server does: rounded
+// down, so -0.9 is -1. A negative index is out of range whatever its size;
+// a positive one must fit in an Int32.
+func (n Number) arrayIndex() (int, error) {
+	r := n.rat()
+	q := new(big.Int).Div(r.Num(), r.Denom()) // rounds down: the denominator is positive
+	if q.Sign() < 0 {
+		return -1, nil
+	}
+	if q.Cmp(big.NewInt(math.MaxInt32)) > 0 {
+		return 0, &EvalError{Msg: "Value was either too large or too small for an Int32."}
+	}
+	return int(q.Int64()), nil
 }

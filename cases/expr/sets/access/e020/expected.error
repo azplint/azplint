@@ -1,0 +1,2 @@
+PipelineValidationException
+/azure-pipelines.yml (Line: 29, Col: 7): Unclosed indexer: '['. Located at position 15 within expression: 'parameters.arr[0'. For more help, refer to https://go.microsoft.com/fwlink/?linkid=842996

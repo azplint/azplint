@@ -1,0 +1,31 @@
+parameters:
+  - name: arr
+    type: object
+    default: [a, 1]
+  - name: emptyArr
+    type: object
+    default: []
+  - name: obj
+    type: object
+    default: {a: 1, B: x}
+  - name: emptyObj
+    type: object
+    default: {}
+  - name: nested
+    type: object
+    default: {list: [x, [y, z]], map: {k: v}}
+  - name: str
+    type: string
+    default: abc
+  - name: num
+    type: number
+    default: 5
+  - name: bool
+    type: boolean
+    default: true
+trigger: none
+pr: none
+variables:
+  v1: ${{ parameters['str '] }}
+steps:
+  - script: echo

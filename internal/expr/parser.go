@@ -11,6 +11,9 @@ type callNode struct {
 	args []node
 }
 
+// indexNode is target[index].
+type indexNode struct{ target, index node }
+
 // Expression is a parsed expression.
 type Expression struct {
 	src  string
@@ -181,8 +184,32 @@ func (p *parser) parseCall(name token) (node, error) {
 
 // parsePostfix parses .name and [index] after a name or a call.
 func (p *parser) parsePostfix(target node) (node, error) {
-	if t := p.peek(); p.isPunct(t, ".") || p.isPunct(t, "[") {
-		return nil, &NotImplementedError{What: t.raw}
+	for {
+		open := p.peek()
+		if p.isPunct(open, ".") {
+			return nil, &NotImplementedError{What: open.raw}
+		}
+		if !p.isPunct(open, "[") {
+			return target, nil
+		}
+		p.next()
+		if star := p.peek(); p.isPunct(star, "*") {
+			return nil, &NotImplementedError{What: star.raw}
+		}
+		index, err := p.parseValue()
+		if err == ErrExpressionExpected {
+			return nil, p.errorAt(ErrUnclosedIndexer, open)
+		}
+		if err != nil {
+			return nil, err
+		}
+		end := p.next()
+		if end.kind == tokEOF {
+			return nil, p.errorAt(ErrUnclosedIndexer, open)
+		}
+		if !p.isPunct(end, "]") {
+			return nil, p.errorAt(ErrUnexpectedSymbol, end)
+		}
+		target = indexNode{target: target, index: index}
 	}
-	return target, nil
 }

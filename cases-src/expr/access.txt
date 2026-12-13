@@ -1,0 +1,190 @@
+# Property and index chains, property-name forms, indexer syntax.
+
+# Chains
+parameters.nested.map.k
+parameters.nested.list[0]
+parameters.nested.list[1][0]
+parameters.nested.list[1][1]
+parameters.nested.list[1][2]
+parameters.nested.list[1].length
+parameters.nested['map']['k']
+parameters.nested['map'].k
+parameters['nested'].map['k']
+parameters.nested.list[1][0].x
+parameters.nested.map.k.x
+parameters.nested.map.k[0]
+parameters.missing.a.b
+parameters.missing[0][1]
+split('a,b', ',')[1]
+split('a,b', ',')[2]
+split('a,b', ',')['1']
+split('a,b', ',').length
+split('a,b', ',')[0].x
+coalesce(parameters.obj, 'x').a
+iif(true, parameters.obj, parameters.arr).B
+iif(false, parameters.obj, parameters.arr)[0]
+coalesce(variables.missing, parameters.nested).list[1][0]
+
+# Index by an expression
+parameters.arr[length('a')]
+parameters.arr[parameters.num]
+parameters.obj[lower('A')]
+parameters.obj[upper('b')]
+parameters.obj[format('{0}', 'a')]
+parameters.nested.list[parameters.nested.list[1].length]
+parameters[parameters.str]
+parameters[format('st{0}', 'r')]
+
+# Property name forms
+parameters.STR
+parameters.Str
+parameters['STR']
+parameters.obj.A
+parameters.obj.b
+parameters.obj['A']
+parameters.obj['b']
+parameters.a-b
+parameters.a_b
+parameters._a
+parameters.a1
+parameters.1a
+parameters.é
+parameters.a$
+parameters.a b
+parameters['a b']
+parameters['']
+parameters[' str']
+parameters['str ']
+parameters.true
+parameters.null
+parameters.eq
+parameters.length
+parameters.obj.length
+parameters.arr.length
+parameters.str.length
+variables.a.b
+VARIABLES.x
+Variables['x']
+
+# Indexer syntax
+parameters.arr[0
+parameters.arr[0]]
+parameters.arr[[0]]
+parameters.arr[0,1]
+parameters.arr[(0)]
+parameters.arr[ 0 ]
+parameters.arr [0]
+parameters.arr[0] [0]
+parameters.arr.[0]
+parameters.arr[0].
+parameters.arr[0]..a
+parameters.arr[-0]
+parameters.arr[0.9]
+parameters.arr[1.9]
+parameters.arr[-0.9]
+parameters.arr[2147483647]
+parameters.arr[2147483648]
+parameters.arr[79228162514264337593543950335]
+parameters.arr['0.5']
+parameters.arr['1,0']
+parameters.arr['+1']
+parameters.arr['01']
+parameters.arr['']
+parameters.arr[' ']
+
+# A parameter that isn't declared is "Key not found", not null
+parameters.missing
+parameters['missing']
+parameters[variables.missing]
+parameters[1]
+parameters[true]
+coalesce(parameters.missing, 'x')
+and(false, parameters.missing)
+or(true, parameters.missing)
+iif(true, 'x', parameters.missing)
+in('a', 'a', parameters.missing)
+length(parameters)
+convertToJson(parameters.obj)
+eq(parameters, parameters)
+variables.missing.a
+variables['missing']
+variables[0]
+
+# Array index: rounded down, then Int32
+parameters.arr[-1.5]
+parameters.arr[-0.5]
+parameters.arr['-0.5']
+parameters.arr[-2147483648]
+parameters.arr[-2147483649]
+parameters.arr[2147483647.5]
+parameters.arr[0.99999999]
+parameters.arr[true]
+parameters.arr[false]
+parameters.arr[variables.missing]
+parameters.arr[1.2.3]
+
+# Property names after '.'
+parameters._
+parameters.__
+parameters.A1_b
+parameters.a-b.c
+parameters.a-b[0]
+variables.a-b
+variables['a-b']
+variables._x
+
+# Wildcards: .* and [*]
+parameters.*
+parameters[*]
+parameters.obj.*
+parameters.obj[*]
+parameters.arr.*
+parameters.emptyArr.*
+parameters.emptyObj.*
+parameters.str.*
+parameters.num.*
+variables.*
+variables.missing.*
+split('a,b', ',').*
+join(',', parameters.arr.*)
+join(',', parameters.obj.*)
+join(',', parameters.*)
+join(',', parameters.nested.*.k)
+join(',', parameters.nested.*[0])
+join(',', parameters.nested.*.*)
+join(',', parameters.nested.list.*.*)
+join(',', parameters.*.a)
+join(',', parameters.*.B)
+join(',', parameters.*[0])
+join(',', parameters.*['a'])
+join(',', parameters.*.missing)
+length(parameters.*)
+length(parameters.obj.*)
+length(parameters.*.a)
+length(parameters.*.*)
+length(parameters.emptyArr.*)
+length(parameters.str.*)
+convertToJson(parameters.obj.*)
+convertToJson(parameters.nested.*)
+convertToJson(parameters.*.*)
+parameters.obj.*[0]
+parameters.obj.*[1]
+parameters.obj.*.length
+containsValue(parameters.obj.*, 1)
+in(1, parameters.obj.*)
+eq(parameters.obj.*, parameters.obj.*)
+lower(parameters.obj.*)
+coalesce(parameters.emptyArr.*, 'x')
+iif(parameters.emptyArr.*, 'T', 'F')
+parameters.* .a
+parameters . *
+parameters.*.
+parameters.**
+parameters.*a
+parameters[*
+parameters[* ]
+parameters[ *]
+parameters[*,1]
+parameters[*][0]
+parameters.arr[*][0]
+eq(1, *)

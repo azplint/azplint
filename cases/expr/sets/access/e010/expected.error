@@ -1,0 +1,2 @@
+PipelineValidationException
+/azure-pipelines.yml (Line: 29, Col: 7): Unexpected symbol: 'a$'. Located at position 12 within expression: 'parameters.a$'. For more help, refer to https://go.microsoft.com/fwlink/?linkid=842996

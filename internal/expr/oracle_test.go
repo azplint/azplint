@@ -86,6 +86,9 @@ func evalToString(src string) (string, error) {
 	if err != nil {
 		return "", err
 	}
+	if v.Kind() == KindArray {
+		return "", errors.New("A sequence was not expected")
+	}
 	s, _ := v.AsString()
 	return s, nil
 }

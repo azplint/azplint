@@ -1,0 +1,126 @@
+parameters:
+  - name: arr
+    type: object
+    default: [a, 1]
+  - name: emptyArr
+    type: object
+    default: []
+  - name: obj
+    type: object
+    default: {a: 1, B: x}
+  - name: emptyObj
+    type: object
+    default: {}
+  - name: nested
+    type: object
+    default: {list: [x, [y, z]], map: {k: v}}
+  - name: str
+    type: string
+    default: abc
+  - name: num
+    type: number
+    default: 5
+  - name: bool
+    type: boolean
+    default: true
+trigger: none
+pr: none
+variables:
+  v01: ${{ parameters.nested.map.k }}
+  v02: ${{ parameters.nested.list[0] }}
+  v03: ${{ parameters.nested.list[1][0] }}
+  v04: ${{ parameters.nested.list[1][1] }}
+  v05: ${{ parameters.nested.list[1][2] }}
+  v06: ${{ parameters.nested.list[1].length }}
+  v07: ${{ parameters.nested['map']['k'] }}
+  v08: ${{ parameters.nested['map'].k }}
+  v09: ${{ parameters['nested'].map['k'] }}
+  v10: ${{ parameters.nested.list[1][0].x }}
+  v11: ${{ parameters.nested.map.k.x }}
+  v12: ${{ parameters.nested.map.k[0] }}
+  v13: ${{ split('a,b', ',')[1] }}
+  v14: ${{ split('a,b', ',')[2] }}
+  v15: ${{ split('a,b', ',')['1'] }}
+  v16: ${{ split('a,b', ',').length }}
+  v17: ${{ split('a,b', ',')[0].x }}
+  v18: ${{ coalesce(parameters.obj, 'x').a }}
+  v19: ${{ iif(true, parameters.obj, parameters.arr).B }}
+  v20: ${{ iif(false, parameters.obj, parameters.arr)[0] }}
+  v21: ${{ coalesce(variables.missing, parameters.nested).list[1][0] }}
+  v22: ${{ parameters.arr[length('a')] }}
+  v23: ${{ parameters.arr[parameters.num] }}
+  v24: ${{ parameters.obj[lower('A')] }}
+  v25: ${{ parameters.obj[upper('b')] }}
+  v26: ${{ parameters.obj[format('{0}', 'a')] }}
+  v27: ${{ parameters.nested.list[parameters.nested.list[1].length] }}
+  v28: ${{ parameters[format('st{0}', 'r')] }}
+  v29: ${{ parameters.STR }}
+  v30: ${{ parameters.Str }}
+  v31: ${{ parameters['STR'] }}
+  v32: ${{ parameters.obj.A }}
+  v33: ${{ parameters.obj.b }}
+  v34: ${{ parameters.obj['A'] }}
+  v35: ${{ parameters.obj['b'] }}
+  v36: ${{ parameters.obj.length }}
+  v37: ${{ parameters.arr.length }}
+  v38: ${{ parameters.str.length }}
+  v39: ${{ variables.a.b }}
+  v40: ${{ VARIABLES.x }}
+  v41: ${{ Variables['x'] }}
+  v42: ${{ parameters.arr[ 0 ] }}
+  v43: ${{ parameters.arr [0] }}
+  v44: ${{ parameters.arr[0] [0] }}
+  v45: ${{ parameters.arr[-0] }}
+  v46: ${{ parameters.arr[0.9] }}
+  v47: ${{ parameters.arr[1.9] }}
+  v48: ${{ parameters.arr[-0.9] }}
+  v49: ${{ parameters.arr[2147483647] }}
+  v50: ${{ parameters.arr['0.5'] }}
+  v51: ${{ parameters.arr['1,0'] }}
+  v52: ${{ parameters.arr['+1'] }}
+  v53: ${{ parameters.arr['01'] }}
+  v54: ${{ parameters.arr[''] }}
+  v55: ${{ parameters.arr[' '] }}
+  v56: ${{ and(false, parameters.missing) }}
+  v57: ${{ or(true, parameters.missing) }}
+  v58: ${{ in('a', 'a', parameters.missing) }}
+  v59: ${{ length(parameters) }}
+  v60: ${{ convertToJson(parameters.obj) }}
+  v61: ${{ eq(parameters, parameters) }}
+  v62: ${{ variables.missing.a }}
+  v63: ${{ variables['missing'] }}
+  v64: ${{ variables[0] }}
+  v65: ${{ parameters.arr[-1.5] }}
+  v66: ${{ parameters.arr[-0.5] }}
+  v67: ${{ parameters.arr['-0.5'] }}
+  v68: ${{ parameters.arr[-2147483648] }}
+  v69: ${{ parameters.arr[-2147483649] }}
+  v70: ${{ parameters.arr[2147483647.5] }}
+  v71: ${{ parameters.arr[0.99999999] }}
+  v72: ${{ parameters.arr[true] }}
+  v73: ${{ parameters.arr[false] }}
+  v74: ${{ parameters.arr[variables.missing] }}
+  v75: ${{ parameters.arr[1.2.3] }}
+  v76: ${{ variables['a-b'] }}
+  v77: ${{ variables._x }}
+  v78: ${{ join(',', parameters.arr.*) }}
+  v79: ${{ join(',', parameters.obj.*) }}
+  v80: ${{ join(',', parameters.*) }}
+  v81: ${{ join(',', parameters.nested.*.k) }}
+  v82: ${{ join(',', parameters.nested.*[0]) }}
+  v83: ${{ join(',', parameters.nested.*.*) }}
+  v84: ${{ join(',', parameters.nested.list.*.*) }}
+  v85: ${{ join(',', parameters.*.a) }}
+  v86: ${{ join(',', parameters.*.B) }}
+  v87: ${{ join(',', parameters.*[0]) }}
+  v88: ${{ join(',', parameters.*['a']) }}
+  v89: ${{ join(',', parameters.*.missing) }}
+  v90: ${{ convertToJson(parameters.obj.*) }}
+  v91: ${{ convertToJson(parameters.nested.*) }}
+  v92: ${{ convertToJson(parameters.*.*) }}
+  v93: ${{ containsValue(parameters.obj.*, 1) }}
+  v94: ${{ in(1, parameters.obj.*) }}
+  v95: ${{ eq(parameters.obj.*, parameters.obj.*) }}
+  v96: ${{ iif(parameters.emptyArr.*, 'T', 'F') }}
+steps:
+  - script: echo

@@ -1,0 +1,19 @@
+trigger: none
+pr: none
+variables:
+  v01: ${{ containsValue(split('a,b', ','), 'B') }}
+  v02: ${{ containsValue('abc', 'b') }}
+  v03: ${{ in('B', 'a', 'b') }}
+  v04: ${{ notIn('x', 'a', 'b') }}
+  v05: ${{ in(1, '1', 2) }}
+  v06: ${{ in('1', 1) }}
+  v07: ${{ in(true, 'x') }}
+  v08: ${{ in('A', 'b', 'a') }}
+  v09: ${{ in(1.2.3, '1.2.3') }}
+  v10: ${{ notIn(2, 1, '2') }}
+  v11: ${{ containsValue(split('1,2', ','), 2) }}
+  v12: ${{ containsValue(split('1,2', ','), '2') }}
+  v13: ${{ containsValue(split('a', ','), 'A') }}
+  v14: ${{ in('a,b', split('a,b', ',')) }}
+steps:
+  - script: echo

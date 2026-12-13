@@ -1,6 +1,7 @@
 package expr
 
 import (
+	"fmt"
 	"slices"
 	"strings"
 	"unicode"
@@ -42,7 +43,7 @@ var TemplateFunctions = newFunctions(
 	&function{name: "le", min: 2, max: 2, eval: compareFn(func(c int) bool { return c <= 0 })},
 	&function{name: "in", min: 2, max: -1, eval: fnIn},
 	&function{name: "notIn", min: 2, max: -1, eval: fnNotIn},
-	&function{name: "containsValue", min: 2, max: 2},
+	&function{name: "containsValue", min: 2, max: 2, eval: fnContainsValue},
 	&function{name: "contains", min: 2, max: 2, eval: stringTest(containsUTF16)},
 	&function{name: "startsWith", min: 2, max: 2, eval: stringTest(func(s, p []uint16) bool { return len(p) <= len(s) && slices.Equal(s[:len(p)], p) })},
 	&function{name: "endsWith", min: 2, max: 2, eval: stringTest(func(s, p []uint16) bool { return len(p) <= len(s) && slices.Equal(s[len(s)-len(p):], p) })},
@@ -50,9 +51,9 @@ var TemplateFunctions = newFunctions(
 	&function{name: "upper", min: 1, max: 1, eval: stringMap(toUpperInvariant)},
 	&function{name: "trim", min: 1, max: 1, eval: stringMap(func(s string) string { return strings.TrimFunc(s, unicode.IsSpace) })},
 	&function{name: "replace", min: 2, max: 3, eval: fnReplace},
-	&function{name: "split", min: 2, max: 2},
-	&function{name: "join", min: 2, max: 2},
-	&function{name: "length", min: 1, max: 1},
+	&function{name: "split", min: 2, max: 2, eval: fnSplit},
+	&function{name: "join", min: 2, max: 2, eval: fnJoin},
+	&function{name: "length", min: 1, max: 1, eval: fnLength},
 	&function{name: "coalesce", min: 2, max: -1, eval: fnCoalesce},
 	&function{name: "iif", min: 3, max: 3, eval: fnIif},
 	&function{name: "substring", min: 2, max: 3},
@@ -161,6 +162,26 @@ func fnNotIn(c *callContext) (Value, error) {
 	return Bool(!found), err
 }
 
+// fnContainsValue looks for a value among the items of an array. Anything
+// else contains nothing.
+func fnContainsValue(c *callContext) (Value, error) {
+	vals, err := c.all()
+	if err != nil {
+		return Value{}, err
+	}
+	if vals[0].kind != KindArray {
+		return Bool(false), nil
+	}
+	// The value sought is the left side of the comparison, so its type
+	// wins: containsValue(split('1,a', ','), 1) compares numbers.
+	for _, item := range vals[0].arr.Items {
+		if equal(vals[1], item) {
+			return Bool(true), nil
+		}
+	}
+	return Bool(false), nil
+}
+
 // stringTest makes contains, startsWith and endsWith, which ignore case:
 // match gets both strings in upper case.
 func stringTest(match func(s, sub []uint16) bool) func(c *callContext) (Value, error) {
@@ -223,6 +244,65 @@ func fnReplace(c *callContext) (Value, error) {
 		return Str(s[0]), nil
 	}
 	return Str(strings.ReplaceAll(s[0], s[1], s[2])), nil
+}
+
+// fnSplit splits on the whole separator string. An empty separator gives the
+// input as a single item, and an empty input one empty item.
+func fnSplit(c *callContext) (Value, error) {
+	s, err := allStrings(c)
+	if err != nil {
+		return Value{}, err
+	}
+	if s[1] == "" {
+		return collectionOf(Str(s[0])), nil
+	}
+	parts := strings.Split(s[0], s[1])
+	items := make([]Value, len(parts))
+	for i, p := range parts {
+		items[i] = Str(p)
+	}
+	return collectionOf(items...), nil
+}
+
+// fnJoin joins the items of an array; an item that is an array becomes an
+// empty string. Any other value is returned as a string.
+func fnJoin(c *callContext) (Value, error) {
+	vals, err := c.all()
+	if err != nil {
+		return Value{}, err
+	}
+	if vals[1].kind != KindArray {
+		s, _ := vals[1].AsString()
+		return Str(s), nil
+	}
+	parts := make([]string, len(vals[1].arr.Items))
+	for i, item := range vals[1].arr.Items {
+		parts[i], _ = item.AsString()
+	}
+	// The separator is converted only when it is put between two items: one
+	// that can't be converted is no error in a join of a single item.
+	sep := ""
+	if len(parts) > 1 {
+		if sep, err = toString(vals[0]); err != nil {
+			return Value{}, err
+		}
+	}
+	return Str(strings.Join(parts, sep)), nil
+}
+
+func fnLength(c *callContext) (Value, error) {
+	v, err := c.arg(0)
+	if err != nil {
+		return Value{}, err
+	}
+	switch v.kind {
+	case KindString:
+		return Num(NumberFromInt(int64(utf16Len(v.s)))), nil
+	case KindArray:
+		return Num(NumberFromInt(int64(len(v.arr.Items)))), nil
+	default:
+		return Value{}, &EvalError{Msg: fmt.Sprintf("Kind '%s' not supported. Only arrays, strings, dictionaries, or collections are supported for the length function.", v.kind)}
+	}
 }
 
 // fnCoalesce gives the first argument that is neither null nor "", or the

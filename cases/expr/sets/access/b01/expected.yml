@@ -1,0 +1,276 @@
+parameters:
+- name: arr
+  type: object
+  default:
+  - a
+  - 1
+- name: emptyArr
+  type: object
+  default: []
+- name: obj
+  type: object
+  default:
+    a: 1
+    B: x
+- name: emptyObj
+  type: object
+  default: {}
+- name: nested
+  type: object
+  default:
+    list:
+    - x
+    - - y
+      - z
+    map:
+      k: v
+- name: str
+  type: string
+  default: abc
+- name: num
+  type: number
+  default: 5
+- name: bool
+  type: boolean
+  default: true
+trigger:
+  enabled: false
+pr:
+  enabled: false
+variables:
+- name: v01
+  value: v
+- name: v02
+  value: x
+- name: v03
+  value: y
+- name: v04
+  value: z
+- name: v05
+  value: ''
+- name: v06
+  value: ''
+- name: v07
+  value: v
+- name: v08
+  value: v
+- name: v09
+  value: v
+- name: v10
+  value: ''
+- name: v11
+  value: ''
+- name: v12
+  value: ''
+- name: v13
+  value: b
+- name: v14
+  value: ''
+- name: v15
+  value: b
+- name: v16
+  value: ''
+- name: v17
+  value: ''
+- name: v18
+  value: 1
+- name: v19
+  value: x
+- name: v20
+  value: a
+- name: v21
+  value: y
+- name: v22
+  value: 1
+- name: v23
+  value: ''
+- name: v24
+  value: 1
+- name: v25
+  value: x
+- name: v26
+  value: 1
+- name: v27
+  value: x
+- name: v28
+  value: abc
+- name: v29
+  value: abc
+- name: v30
+  value: abc
+- name: v31
+  value: abc
+- name: v32
+  value: ''
+- name: v33
+  value: ''
+- name: v34
+  value: ''
+- name: v35
+  value: ''
+- name: v36
+  value: ''
+- name: v37
+  value: ''
+- name: v38
+  value: ''
+- name: v39
+  value: ''
+- name: v40
+  value: ''
+- name: v41
+  value: ''
+- name: v42
+  value: a
+- name: v43
+  value: a
+- name: v44
+  value: ''
+- name: v45
+  value: a
+- name: v46
+  value: a
+- name: v47
+  value: 1
+- name: v48
+  value: ''
+- name: v49
+  value: ''
+- name: v50
+  value: a
+- name: v51
+  value: ''
+- name: v52
+  value: 1
+- name: v53
+  value: 1
+- name: v54
+  value: a
+- name: v55
+  value: ''
+- name: v56
+  value: False
+- name: v57
+  value: True
+- name: v58
+  value: True
+- name: v59
+  value: 8
+- name: v60
+  value: >-
+    {
+      "a": 1,
+      "B": "x"
+    }
+- name: v61
+  value: True
+- name: v62
+  value: ''
+- name: v63
+  value: ''
+- name: v64
+  value: ''
+- name: v65
+  value: ''
+- name: v66
+  value: ''
+- name: v67
+  value: ''
+- name: v68
+  value: ''
+- name: v69
+  value: ''
+- name: v70
+  value: ''
+- name: v71
+  value: a
+- name: v72
+  value: 1
+- name: v73
+  value: a
+- name: v74
+  value: a
+- name: v75
+  value: ''
+- name: v76
+  value: ''
+- name: v77
+  value: ''
+- name: v78
+  value: a,1
+- name: v79
+  value: 1,x
+- name: v80
+  value: ',,,,,abc,5,True'
+- name: v81
+  value: v
+- name: v82
+  value: x
+- name: v83
+  value: x,,v
+- name: v84
+  value: y,z
+- name: v85
+  value: 1
+- name: v86
+  value: x
+- name: v87
+  value: a
+- name: v88
+  value: 1
+- name: v89
+  value: ''
+- name: v90
+  value: >-
+    [
+      1,
+      "x"
+    ]
+- name: v91
+  value: >-
+    [
+      [
+        "x",
+        [
+          "y",
+          "z"
+        ]
+      ],
+      {
+        "k": "v"
+      }
+    ]
+- name: v92
+  value: >-
+    [
+      "a",
+      1,
+      1,
+      "x",
+      [
+        "x",
+        [
+          "y",
+          "z"
+        ]
+      ],
+      {
+        "k": "v"
+      }
+    ]
+- name: v93
+  value: True
+- name: v94
+  value: False
+- name: v95
+  value: False
+- name: v96
+  value: T
+stages:
+- stage: __default
+  jobs:
+  - job: Job
+    steps:
+    - task: CmdLine@2
+      inputs:
+        script: echo

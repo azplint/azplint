@@ -10,6 +10,17 @@ func eval(n node) (Value, error) {
 	case literalNode:
 		return n.v, nil
 
+	case indexNode:
+		target, err := eval(n.target)
+		if err != nil {
+			return Value{}, err
+		}
+		idx, err := eval(n.index)
+		if err != nil {
+			return Value{}, err
+		}
+		return index(target, idx)
+
 	case callNode:
 		if n.fn.eval == nil {
 			return Value{}, &NotImplementedError{What: n.fn.name}
@@ -44,4 +55,24 @@ func (c *callContext) all() ([]Value, error) {
 		vals[i] = v
 	}
 	return vals, nil
+}
+
+// index reads target[idx]. An index out of range, one that isn't a number,
+// and an index on anything but an array give null.
+func index(target, idx Value) (Value, error) {
+	if target.kind != KindArray {
+		return Null(), nil
+	}
+	num, ok := idx.asNumber()
+	if !ok {
+		return Null(), nil
+	}
+	i, err := num.arrayIndex()
+	if err != nil {
+		return Value{}, err
+	}
+	if i < 0 || i >= len(target.arr.Items) {
+		return Null(), nil
+	}
+	return target.arr.Items[i], nil
 }

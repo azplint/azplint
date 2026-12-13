@@ -1,0 +1,2 @@
+PipelineValidationException
+/azure-pipelines.yml (Line: 29, Col: 7): Expected a property name to follow the dereference operator '.': '.'. Located at position 13 within expression: 'parameters.*.'. For more help, refer to https://go.microsoft.com/fwlink/?linkid=842996
