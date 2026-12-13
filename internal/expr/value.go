@@ -1,5 +1,13 @@
 package expr
 
+import (
+	"fmt"
+	"slices"
+	"strings"
+	"unicode"
+	"unicode/utf16"
+)
+
 // Kind is the type of a Value.
 type Kind int
 
@@ -10,6 +18,10 @@ const (
 	KindString
 	KindVersion
 )
+
+func (k Kind) String() string {
+	return [...]string{"Null", "Boolean", "Number", "String", "Version"}[k]
+}
 
 // Value is the result of an expression. Only the field of its kind is set.
 type Value struct {
@@ -64,3 +76,165 @@ func (v Value) AsString() (string, bool) {
 		return "", false
 	}
 }
+
+func (v Value) asNumber() (Number, bool) {
+	switch v.kind {
+	case KindNull:
+		return NumberFromInt(0), true
+	case KindBoolean:
+		if v.b {
+			return NumberFromInt(1), true
+		}
+		return NumberFromInt(0), true
+	case KindNumber:
+		return v.n, true
+	case KindString:
+		return parseNumberString(v.s)
+	default:
+		return Number{}, false
+	}
+}
+
+func (v Value) asVersion() (Version, bool) {
+	switch v.kind {
+	case KindVersion:
+		return v.v, true
+	case KindNumber:
+		return parseVersion(v.n.String())
+	case KindString:
+		return parseVersion(v.s)
+	default:
+		return Version{}, false
+	}
+}
+
+// convertTo converts v to kind k, the way comparisons convert their right
+// operand to the type of the left one.
+func (v Value) convertTo(k Kind) (Value, bool) {
+	if v.kind == k {
+		return v, true
+	}
+	switch k {
+	case KindNull:
+		// Only the empty string converts to null.
+		return Null(), v.kind == KindString && v.s == ""
+	case KindBoolean:
+		return Bool(v.Truthy()), true
+	case KindNumber:
+		n, ok := v.asNumber()
+		return Num(n), ok
+	case KindString:
+		s, ok := v.AsString()
+		return Str(s), ok
+	case KindVersion:
+		ver, ok := v.asVersion()
+		return Ver(ver), ok
+	default:
+		return Value{}, false
+	}
+}
+
+// display formats v for an error message: a string in quotes, a number,
+// boolean or null bare ("Value: 1.5", "Value: True", "Value: Null"), a
+// version with a v ("Value: v1.2.3").
+func (v Value) display() string {
+	switch v.kind {
+	case KindString:
+		return "'" + v.s + "'"
+	case KindNull:
+		return "Null"
+	case KindVersion:
+		return "v" + v.v.String()
+	default:
+		s, _ := v.AsString()
+		return s
+	}
+}
+
+func conversionError(v Value, to Kind) error {
+	return &EvalError{Msg: fmt.Sprintf("Unable to convert from %s to %s. Value: %s", v.kind, to, v.display())}
+}
+
+// equal implements eq: the right side is converted to the type of the left
+// side, and a failed conversion means not equal.
+func equal(l, r Value) bool {
+	rc, ok := r.convertTo(l.kind)
+	if !ok {
+		return false
+	}
+	switch l.kind {
+	case KindNull:
+		return true
+	case KindBoolean:
+		return l.b == rc.b
+	case KindNumber:
+		return l.n.Cmp(rc.n) == 0
+	case KindString:
+		return equalFoldOrdinal(l.s, rc.s)
+	default: // KindVersion
+		return l.v.Cmp(rc.v) == 0
+	}
+}
+
+// compare implements gt, ge, lt and le. Unlike eq, a failed conversion is an
+// error. A null on the left is first converted to a number, 0.
+func compare(l, r Value) (int, error) {
+	if l.kind == KindNull {
+		l = Num(NumberFromInt(0))
+	}
+	rc, ok := r.convertTo(l.kind)
+	if !ok {
+		return 0, conversionError(r, l.kind)
+	}
+	switch l.kind {
+	case KindBoolean:
+		switch {
+		case l.b == rc.b:
+			return 0, nil
+		case l.b:
+			return 1, nil
+		default:
+			return -1, nil
+		}
+	case KindNumber:
+		return l.n.Cmp(rc.n), nil
+	case KindString:
+		return compareOrdinalIgnoreCase(l.s, rc.s), nil
+	default: // KindVersion; null became a number above
+		return l.v.Cmp(rc.v), nil
+	}
+}
+
+// upperRune is the server's upper case of a character: Unicode simple case
+// mapping with two limits, found by mapping every cased character:
+//
+//   - only mappings that map back: σ↔Σ, but ς, ı, ſ, µ, ǅ, ẞ and the
+//     Kelvin, Angstrom and Ohm signs stay as they are;
+//   - the tables are old: noServerUpper lists the characters Go maps and
+//     the server doesn't.
+func upperRune(r rune) rune {
+	m := unicode.ToUpper(r)
+	if m == r || unicode.ToLower(m) != r || unicode.Is(noServerUpper, r) {
+		return r
+	}
+	return m
+}
+
+// upperUTF16 maps s to upper case and returns UTF-16 code units for ordinal
+// comparison, as .NET OrdinalIgnoreCase does.
+func upperUTF16(s string) []uint16 {
+	return utf16.Encode([]rune(strings.Map(func(r rune) rune {
+		if r > 0xFFFF {
+			return r // a surrogate pair is two code units, never folded
+		}
+		return upperRune(r)
+	}, s)))
+}
+
+// compareOrdinalIgnoreCase is .NET StringComparison.OrdinalIgnoreCase: no
+// culture rules and no multi-character folding, so "straße" != "STRASSE".
+func compareOrdinalIgnoreCase(a, b string) int {
+	return slices.Compare(upperUTF16(a), upperUTF16(b))
+}
+
+func equalFoldOrdinal(a, b string) bool { return compareOrdinalIgnoreCase(a, b) == 0 }

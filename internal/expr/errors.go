@@ -34,6 +34,13 @@ func (e *ParseError) Error() string {
 		e.Err, e.Token, e.Pos, e.Expr)
 }
 
+// EvalError is an error raised while evaluating, such as a failed conversion.
+type EvalError struct {
+	Msg string
+}
+
+func (e *EvalError) Error() string { return e.Msg }
+
 // NotImplementedError is returned for a part of the language that azplint
 // doesn't support yet, rather than a guessed result.
 type NotImplementedError struct{ What string }

@@ -1,0 +1,2 @@
+PipelineValidationException
+/azure-pipelines.yml (Line: 4, Col: 7): Unable to convert from String to Version. Value: '+-1.2.3'

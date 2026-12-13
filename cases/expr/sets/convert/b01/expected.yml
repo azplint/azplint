@@ -1,0 +1,85 @@
+trigger:
+  enabled: false
+pr:
+  enabled: false
+variables:
+- name: v01
+  value: False
+- name: v02
+  value: False
+- name: v03
+  value: False
+- name: v04
+  value: True
+- name: v05
+  value: False
+- name: v06
+  value: True
+- name: v07
+  value: True
+- name: v08
+  value: True
+- name: v09
+  value: True
+- name: v10
+  value: True
+- name: v11
+  value: False
+- name: v12
+  value: True
+- name: v13
+  value: True
+- name: v14
+  value: True
+- name: v15
+  value: False
+- name: v16
+  value: True
+- name: v17
+  value: True
+- name: v18
+  value: True
+- name: v19
+  value: True
+- name: v20
+  value: False
+- name: v21
+  value: True
+- name: v22
+  value: True
+- name: v23
+  value: False
+- name: v24
+  value: False
+- name: v25
+  value: False
+- name: v26
+  value: False
+- name: v27
+  value: True
+- name: v28
+  value: False
+- name: v29
+  value: False
+- name: v30
+  value: False
+- name: v31
+  value: True
+- name: v32
+  value: False
+- name: v33
+  value: False
+- name: v34
+  value: True
+- name: v35
+  value: 1.2.3.4
+- name: v36
+  value: False
+stages:
+- stage: __default
+  jobs:
+  - job: Job
+    steps:
+    - task: CmdLine@2
+      inputs:
+        script: echo

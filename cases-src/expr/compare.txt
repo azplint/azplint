@@ -1,0 +1,12 @@
+# Comparisons across types.
+eq('ABC', 'abc')
+eq(0xFF, 255)
+eq(1, 1.0)
+eq(null, '')
+eq(null, 0)
+eq('abc', 0)
+ge(1.2.3, 1.2)
+gt(10, '9')
+gt('b', 'a')
+lt('10', 9)
+ne('a', 'b')

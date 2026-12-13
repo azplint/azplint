@@ -1,0 +1,6 @@
+trigger: none
+pr: none
+variables:
+  v1: ${{ gt(9.9.9, '+ 1.2.3') }}
+steps:
+  - script: echo

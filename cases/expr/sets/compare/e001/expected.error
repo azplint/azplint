@@ -1,0 +1,2 @@
+PipelineValidationException
+/azure-pipelines.yml (Line: 4, Col: 7): Unrecognized value: '0xFF'. Located at position 4 within expression: 'eq(0xFF, 255)'. For more help, refer to https://go.microsoft.com/fwlink/?linkid=842996

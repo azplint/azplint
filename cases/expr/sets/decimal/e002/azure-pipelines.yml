@@ -1,0 +1,6 @@
+trigger: none
+pr: none
+variables:
+  v1: ${{ eq(79228162514264337593543950335.50001, 79228162514264337593543950335) }}
+steps:
+  - script: echo

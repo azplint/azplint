@@ -30,12 +30,12 @@ var TemplateFunctions = newFunctions(
 	&function{name: "or", min: 2, max: -1, eval: fnOr},
 	&function{name: "not", min: 1, max: 1, eval: fnNot},
 	&function{name: "xor", min: 2, max: 2, eval: fnXor},
-	&function{name: "eq", min: 2, max: 2},
-	&function{name: "ne", min: 2, max: 2},
-	&function{name: "gt", min: 2, max: 2},
-	&function{name: "ge", min: 2, max: 2},
-	&function{name: "lt", min: 2, max: 2},
-	&function{name: "le", min: 2, max: 2},
+	&function{name: "eq", min: 2, max: 2, eval: fnEq},
+	&function{name: "ne", min: 2, max: 2, eval: fnNe},
+	&function{name: "gt", min: 2, max: 2, eval: compareFn(func(c int) bool { return c > 0 })},
+	&function{name: "ge", min: 2, max: 2, eval: compareFn(func(c int) bool { return c >= 0 })},
+	&function{name: "lt", min: 2, max: 2, eval: compareFn(func(c int) bool { return c < 0 })},
+	&function{name: "le", min: 2, max: 2, eval: compareFn(func(c int) bool { return c <= 0 })},
 	&function{name: "in", min: 2, max: -1},
 	&function{name: "notIn", min: 2, max: -1},
 	&function{name: "containsValue", min: 2, max: 2},
@@ -99,4 +99,36 @@ func fnXor(c *callContext) (Value, error) {
 		return Value{}, err
 	}
 	return Bool(vals[0].Truthy() != vals[1].Truthy()), nil
+}
+
+func fnEq(c *callContext) (Value, error) {
+	vals, err := c.all()
+	if err != nil {
+		return Value{}, err
+	}
+	return Bool(equal(vals[0], vals[1])), nil
+}
+
+func fnNe(c *callContext) (Value, error) {
+	vals, err := c.all()
+	if err != nil {
+		return Value{}, err
+	}
+	return Bool(!equal(vals[0], vals[1])), nil
+}
+
+// compareFn makes gt, ge, lt and le: match says which results of compare,
+// below, equal to or above 0, are true.
+func compareFn(match func(int) bool) func(c *callContext) (Value, error) {
+	return func(c *callContext) (Value, error) {
+		vals, err := c.all()
+		if err != nil {
+			return Value{}, err
+		}
+		cmp, err := compare(vals[0], vals[1])
+		if err != nil {
+			return Value{}, err
+		}
+		return Bool(match(cmp)), nil
+	}
 }

@@ -28,6 +28,11 @@ func mustRat(s string) *big.Rat {
 	return r
 }
 
+// NumberFromInt returns n as a Number.
+func NumberFromInt(n int64) Number {
+	return Number{new(big.Rat).SetInt64(n)}
+}
+
 func (n Number) rat() *big.Rat {
 	if n.r == nil {
 		return new(big.Rat)
@@ -50,6 +55,47 @@ func parseNumberLiteral(s string) (Number, bool) {
 		s = s[1:]
 	}
 	return parseUnsigned(s, neg)
+}
+
+// parseNumberString converts a string value to a number the way the server
+// does: surrounding whitespace, a leading sign and thousands separators are
+// allowed; exponents and hex are not. An empty string is zero, but a string
+// of only whitespace is not a number.
+func parseNumberString(s string) (Number, bool) {
+	if s == "" {
+		return NumberFromInt(0), true
+	}
+	s = strings.Trim(s, " \t\n\v\f\r")
+	if s == "" {
+		return Number{}, false
+	}
+	neg := false
+	switch s[0] {
+	case '-':
+		neg = true
+		s = s[1:]
+	case '+':
+		s = s[1:]
+	}
+	intPart, frac, hasPoint := strings.Cut(s, ".")
+	var b strings.Builder
+	sawDigit := false
+	for _, c := range intPart {
+		switch {
+		case c >= '0' && c <= '9':
+			sawDigit = true
+			b.WriteRune(c)
+		case c == ',' && sawDigit:
+			// thousands separator
+		default:
+			return Number{}, false
+		}
+	}
+	if hasPoint {
+		b.WriteByte('.')
+		b.WriteString(frac)
+	}
+	return parseUnsigned(b.String(), neg)
 }
 
 // parseUnsigned parses digits with an optional decimal point and applies the

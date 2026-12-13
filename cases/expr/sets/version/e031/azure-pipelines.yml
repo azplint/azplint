@@ -1,0 +1,6 @@
+trigger: none
+pr: none
+variables:
+  v1: ${{ 1.2.2147483648 }}
+steps:
+  - script: echo

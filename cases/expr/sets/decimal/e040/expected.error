@@ -1,0 +1,2 @@
+PipelineValidationException
+/azure-pipelines.yml (Line: 4, Col: 7): Unrecognized value: '1e3'. Located at position 3 within expression: '1 1e3'. For more help, refer to https://go.microsoft.com/fwlink/?linkid=842996

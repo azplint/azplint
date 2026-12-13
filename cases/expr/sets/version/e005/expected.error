@@ -1,0 +1,2 @@
+PipelineValidationException
+/azure-pipelines.yml (Line: 4, Col: 7): Unrecognized value: '1.-0'. Located at position 1 within expression: '1.-0'. For more help, refer to https://go.microsoft.com/fwlink/?linkid=842996

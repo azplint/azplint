@@ -1,0 +1,6 @@
+trigger: none
+pr: none
+variables:
+  v1: ${{ 1.2.3a }}
+steps:
+  - script: echo

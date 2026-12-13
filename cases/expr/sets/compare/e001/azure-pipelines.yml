@@ -1,0 +1,6 @@
+trigger: none
+pr: none
+variables:
+  v1: ${{ eq(0xFF, 255) }}
+steps:
+  - script: echo

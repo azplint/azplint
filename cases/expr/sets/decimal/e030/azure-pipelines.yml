@@ -1,0 +1,6 @@
+trigger: none
+pr: none
+variables:
+  v1: ${{ gt(99999, '-,1') }}
+steps:
+  - script: echo

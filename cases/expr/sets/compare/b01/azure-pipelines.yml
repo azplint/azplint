@@ -1,0 +1,13 @@
+trigger: none
+pr: none
+variables:
+  v1: ${{ eq('ABC', 'abc') }}
+  v2: ${{ eq(1, 1.0) }}
+  v3: ${{ eq('abc', 0) }}
+  v4: ${{ ge(1.2.3, 1.2) }}
+  v5: ${{ gt(10, '9') }}
+  v6: ${{ gt('b', 'a') }}
+  v7: ${{ lt('10', 9) }}
+  v8: ${{ ne('a', 'b') }}
+steps:
+  - script: echo
