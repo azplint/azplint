@@ -1,0 +1,6 @@
+trigger: none
+pr: none
+variables:
+  v1: ${{ subſtring('abc', 1) }}
+steps:
+  - script: echo

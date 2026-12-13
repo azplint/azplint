@@ -1,0 +1,6 @@
+trigger: none
+pr: none
+variables:
+  v1: ${{ format('{0:x} {', 'a') }}
+steps:
+  - script: echo

@@ -1,0 +1,8 @@
+# substring next to and around a character outside the BMP. Cutting one in half is not supported (TestSubstringCutsPair).
+substring('😀', 0, 2)
+substring('a😀b', 1, 2)
+substring('a😀b', 3)
+substring('a😀b', 0, 1)
+substring('a😀b', 2, 0)
+substring('😀', 2)
+length(substring('a😀b', 1))

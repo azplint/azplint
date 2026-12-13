@@ -1,0 +1,11 @@
+# The variables and parameters containers as values.
+length(variables)
+length(parameters)
+eq(variables, variables)
+eq(parameters, parameters)
+iif(variables, 'T', 'F')
+format('{0}', variables)
+format('{0}', parameters)
+join(',', variables)
+join(',', parameters)
+containsValue(parameters, 'abc')

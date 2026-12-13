@@ -99,9 +99,10 @@ var (
 //   - any other scalar that starts with 0 and a digit (00.5) is a string;
 //   - an integer is exact and must fit in a decimal, or it is a bad value;
 //   - a number with a point or an exponent goes through a double, so it
-//     keeps 15 significant digits: beyond the double range it is a string
-//     (1e400), beyond the decimal range a bad value (1e29, and
-//     7.9228162514264337593543950335e28, which rounds up).
+//     keeps 15 significant digits, at most 28 of them after the point (1e-29
+//     is 0): beyond the double range it is a string (1e400), beyond the
+//     decimal range a bad value (1e29, and 7.9228162514264337593543950335e28,
+//     which rounds up).
 func plainScalar(s string) Value {
 	switch s {
 	case "null":
@@ -131,7 +132,10 @@ func plainScalar(s string) Value {
 		if new(big.Rat).SetFloat64(math.Abs(f)).Cmp(maxDecimal) > 0 {
 			return bad
 		}
-		r, _ := new(big.Rat).SetString(strconv.FormatFloat(f, 'g', 15, 64))
+		r, _ := fitDecimal(mustRat(strconv.FormatFloat(math.Abs(f), 'g', 15, 64)), maxScale)
+		if f < 0 {
+			r.Neg(r)
+		}
 		return Num(Number{r})
 	}
 	r, _ := new(big.Rat).SetString(s)

@@ -6,7 +6,8 @@ type Context struct {
 	NamedValues map[string]Value
 }
 
-// Evaluate computes the value of the expression.
+// Evaluate computes the value of the expression. Check Value.Used before
+// writing the value anywhere.
 func (e *Expression) Evaluate(ctx *Context) (Value, error) {
 	return eval(ctx, e.root)
 }
@@ -20,31 +21,39 @@ func eval(ctx *Context, n node) (Value, error) {
 		return ctx.NamedValues[n.name], nil
 
 	case propertyNode:
-		target, err := eval(ctx, n.target)
+		target, err := evalUsed(ctx, n.target)
 		if err != nil {
 			return Value{}, err
 		}
 		return mapFiltered(target, func(v Value) (Value, error) { return property(v, n.name) })
 
 	case indexNode:
-		target, err := eval(ctx, n.target)
+		target, err := evalUsed(ctx, n.target)
 		if err != nil {
 			return Value{}, err
 		}
-		idx, err := eval(ctx, n.index)
+		// With nothing to index the index isn't evaluated, so an error in it
+		// isn't raised.
+		if target.kind != KindArray && target.kind != KindObject {
+			return Null(), nil
+		}
+		idx, err := evalUsed(ctx, n.index)
 		if err != nil {
 			return Value{}, err
 		}
 		return mapFiltered(target, func(v Value) (Value, error) { return index(v, idx) })
 
 	case wildcardNode:
-		target, err := eval(ctx, n.target)
+		target, err := evalUsed(ctx, n.target)
 		if err != nil {
 			return Value{}, err
 		}
 		if target.kind == KindArray && target.arr.filtered {
 			var items []Value
 			for _, item := range target.arr.Items {
+				if err := item.badErr(false); err != nil {
+					return Value{}, err
+				}
 				items = append(items, children(item)...)
 			}
 			return filteredOf(items), nil
@@ -63,6 +72,17 @@ func eval(ctx *Context, n node) (Value, error) {
 	}
 }
 
+// evalUsed evaluates a node whose value is used: as an argument, an index, or
+// what an index or a property is read from. A scalar out of the decimal range
+// is an error here, but not in an array or object that holds one.
+func evalUsed(ctx *Context, n node) (Value, error) {
+	v, err := eval(ctx, n)
+	if err != nil {
+		return Value{}, err
+	}
+	return v, v.badErr(false)
+}
+
 // callContext gives a function its arguments, unevaluated, so that functions
 // like and() can stop early.
 type callContext struct {
@@ -73,16 +93,9 @@ type callContext struct {
 func (c *callContext) n() int { return len(c.args) }
 
 // arg evaluates one argument. and, or, in and coalesce use it to stop at the
-// first argument that decides the result: a later one that would fail is
-// never evaluated. A scalar out of the decimal range is an error here (not in
-// an object it is part of).
-func (c *callContext) arg(i int) (Value, error) {
-	v, err := eval(c.ctx, c.args[i])
-	if err != nil {
-		return Value{}, err
-	}
-	return v, v.badErr(false)
-}
+// first argument that decides the result, and format to skip those it doesn't
+// insert: an argument that would fail is then never evaluated.
+func (c *callContext) arg(i int) (Value, error) { return evalUsed(c.ctx, c.args[i]) }
 
 func (c *callContext) all() ([]Value, error) {
 	vals := make([]Value, len(c.args))
@@ -136,6 +149,9 @@ func mapFiltered(target Value, f func(Value) (Value, error)) (Value, error) {
 	}
 	var out []Value
 	for _, item := range target.arr.Items {
+		if err := item.badErr(false); err != nil {
+			return Value{}, err
+		}
 		v, err := f(item)
 		if err != nil {
 			return Value{}, err

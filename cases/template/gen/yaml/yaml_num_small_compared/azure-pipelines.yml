@@ -1,0 +1,201 @@
+parameters:
+  - name: o
+    type: object
+    default:
+      n00: 1e-27
+      n01: 1e-28
+      n02: 1e-29
+      n03: 4.9e-29
+      n04: 5e-29
+      n05: 5.1e-29
+      n06: 1.5e-28
+      n07: 2.5e-28
+      n08: 2.51e-28
+      n09: 3.5e-28
+      n10: 9.9e-29
+      n11: 1e-30
+      n12: 1e-100
+      n13: -1e-28
+      n14: -1e-29
+      n15: -5.1e-29
+      n16: 0.0000000000000000000000000001
+      n17: 0.00000000000000000000000000001
+      n18: 0.00000000000000000000000000006
+      n19: 1.23456789012345e-15
+      n20: 1.23456789012345e-20
+      n21: 0.123456789012345678
+      n22: 12345.6789012345678
+trigger: none
+pr: none
+variables:
+  n00_zero: ${{ eq(parameters.o.n00, 0) }}
+  n00_gt: ${{ gt(parameters.o.n00, 0) }}
+  n00_true: ${{ iif(parameters.o.n00, 'T', 'F') }}
+  n00_one: ${{ eq(parameters.o.n00, 0.0000000000000000000000000001) }}
+  n00_two: ${{ eq(parameters.o.n00, 0.0000000000000000000000000002) }}
+  n00_three: ${{ eq(parameters.o.n00, 0.0000000000000000000000000003) }}
+  n00_four: ${{ eq(parameters.o.n00, 0.0000000000000000000000000004) }}
+  n01_zero: ${{ eq(parameters.o.n01, 0) }}
+  n01_gt: ${{ gt(parameters.o.n01, 0) }}
+  n01_true: ${{ iif(parameters.o.n01, 'T', 'F') }}
+  n01_one: ${{ eq(parameters.o.n01, 0.0000000000000000000000000001) }}
+  n01_two: ${{ eq(parameters.o.n01, 0.0000000000000000000000000002) }}
+  n01_three: ${{ eq(parameters.o.n01, 0.0000000000000000000000000003) }}
+  n01_four: ${{ eq(parameters.o.n01, 0.0000000000000000000000000004) }}
+  n02_zero: ${{ eq(parameters.o.n02, 0) }}
+  n02_gt: ${{ gt(parameters.o.n02, 0) }}
+  n02_true: ${{ iif(parameters.o.n02, 'T', 'F') }}
+  n02_one: ${{ eq(parameters.o.n02, 0.0000000000000000000000000001) }}
+  n02_two: ${{ eq(parameters.o.n02, 0.0000000000000000000000000002) }}
+  n02_three: ${{ eq(parameters.o.n02, 0.0000000000000000000000000003) }}
+  n02_four: ${{ eq(parameters.o.n02, 0.0000000000000000000000000004) }}
+  n03_zero: ${{ eq(parameters.o.n03, 0) }}
+  n03_gt: ${{ gt(parameters.o.n03, 0) }}
+  n03_true: ${{ iif(parameters.o.n03, 'T', 'F') }}
+  n03_one: ${{ eq(parameters.o.n03, 0.0000000000000000000000000001) }}
+  n03_two: ${{ eq(parameters.o.n03, 0.0000000000000000000000000002) }}
+  n03_three: ${{ eq(parameters.o.n03, 0.0000000000000000000000000003) }}
+  n03_four: ${{ eq(parameters.o.n03, 0.0000000000000000000000000004) }}
+  n04_zero: ${{ eq(parameters.o.n04, 0) }}
+  n04_gt: ${{ gt(parameters.o.n04, 0) }}
+  n04_true: ${{ iif(parameters.o.n04, 'T', 'F') }}
+  n04_one: ${{ eq(parameters.o.n04, 0.0000000000000000000000000001) }}
+  n04_two: ${{ eq(parameters.o.n04, 0.0000000000000000000000000002) }}
+  n04_three: ${{ eq(parameters.o.n04, 0.0000000000000000000000000003) }}
+  n04_four: ${{ eq(parameters.o.n04, 0.0000000000000000000000000004) }}
+  n05_zero: ${{ eq(parameters.o.n05, 0) }}
+  n05_gt: ${{ gt(parameters.o.n05, 0) }}
+  n05_true: ${{ iif(parameters.o.n05, 'T', 'F') }}
+  n05_one: ${{ eq(parameters.o.n05, 0.0000000000000000000000000001) }}
+  n05_two: ${{ eq(parameters.o.n05, 0.0000000000000000000000000002) }}
+  n05_three: ${{ eq(parameters.o.n05, 0.0000000000000000000000000003) }}
+  n05_four: ${{ eq(parameters.o.n05, 0.0000000000000000000000000004) }}
+  n06_zero: ${{ eq(parameters.o.n06, 0) }}
+  n06_gt: ${{ gt(parameters.o.n06, 0) }}
+  n06_true: ${{ iif(parameters.o.n06, 'T', 'F') }}
+  n06_one: ${{ eq(parameters.o.n06, 0.0000000000000000000000000001) }}
+  n06_two: ${{ eq(parameters.o.n06, 0.0000000000000000000000000002) }}
+  n06_three: ${{ eq(parameters.o.n06, 0.0000000000000000000000000003) }}
+  n06_four: ${{ eq(parameters.o.n06, 0.0000000000000000000000000004) }}
+  n07_zero: ${{ eq(parameters.o.n07, 0) }}
+  n07_gt: ${{ gt(parameters.o.n07, 0) }}
+  n07_true: ${{ iif(parameters.o.n07, 'T', 'F') }}
+  n07_one: ${{ eq(parameters.o.n07, 0.0000000000000000000000000001) }}
+  n07_two: ${{ eq(parameters.o.n07, 0.0000000000000000000000000002) }}
+  n07_three: ${{ eq(parameters.o.n07, 0.0000000000000000000000000003) }}
+  n07_four: ${{ eq(parameters.o.n07, 0.0000000000000000000000000004) }}
+  n08_zero: ${{ eq(parameters.o.n08, 0) }}
+  n08_gt: ${{ gt(parameters.o.n08, 0) }}
+  n08_true: ${{ iif(parameters.o.n08, 'T', 'F') }}
+  n08_one: ${{ eq(parameters.o.n08, 0.0000000000000000000000000001) }}
+  n08_two: ${{ eq(parameters.o.n08, 0.0000000000000000000000000002) }}
+  n08_three: ${{ eq(parameters.o.n08, 0.0000000000000000000000000003) }}
+  n08_four: ${{ eq(parameters.o.n08, 0.0000000000000000000000000004) }}
+  n09_zero: ${{ eq(parameters.o.n09, 0) }}
+  n09_gt: ${{ gt(parameters.o.n09, 0) }}
+  n09_true: ${{ iif(parameters.o.n09, 'T', 'F') }}
+  n09_one: ${{ eq(parameters.o.n09, 0.0000000000000000000000000001) }}
+  n09_two: ${{ eq(parameters.o.n09, 0.0000000000000000000000000002) }}
+  n09_three: ${{ eq(parameters.o.n09, 0.0000000000000000000000000003) }}
+  n09_four: ${{ eq(parameters.o.n09, 0.0000000000000000000000000004) }}
+  n10_zero: ${{ eq(parameters.o.n10, 0) }}
+  n10_gt: ${{ gt(parameters.o.n10, 0) }}
+  n10_true: ${{ iif(parameters.o.n10, 'T', 'F') }}
+  n10_one: ${{ eq(parameters.o.n10, 0.0000000000000000000000000001) }}
+  n10_two: ${{ eq(parameters.o.n10, 0.0000000000000000000000000002) }}
+  n10_three: ${{ eq(parameters.o.n10, 0.0000000000000000000000000003) }}
+  n10_four: ${{ eq(parameters.o.n10, 0.0000000000000000000000000004) }}
+  n11_zero: ${{ eq(parameters.o.n11, 0) }}
+  n11_gt: ${{ gt(parameters.o.n11, 0) }}
+  n11_true: ${{ iif(parameters.o.n11, 'T', 'F') }}
+  n11_one: ${{ eq(parameters.o.n11, 0.0000000000000000000000000001) }}
+  n11_two: ${{ eq(parameters.o.n11, 0.0000000000000000000000000002) }}
+  n11_three: ${{ eq(parameters.o.n11, 0.0000000000000000000000000003) }}
+  n11_four: ${{ eq(parameters.o.n11, 0.0000000000000000000000000004) }}
+  n12_zero: ${{ eq(parameters.o.n12, 0) }}
+  n12_gt: ${{ gt(parameters.o.n12, 0) }}
+  n12_true: ${{ iif(parameters.o.n12, 'T', 'F') }}
+  n12_one: ${{ eq(parameters.o.n12, 0.0000000000000000000000000001) }}
+  n12_two: ${{ eq(parameters.o.n12, 0.0000000000000000000000000002) }}
+  n12_three: ${{ eq(parameters.o.n12, 0.0000000000000000000000000003) }}
+  n12_four: ${{ eq(parameters.o.n12, 0.0000000000000000000000000004) }}
+  n13_zero: ${{ eq(parameters.o.n13, 0) }}
+  n13_gt: ${{ gt(parameters.o.n13, 0) }}
+  n13_true: ${{ iif(parameters.o.n13, 'T', 'F') }}
+  n13_one: ${{ eq(parameters.o.n13, 0.0000000000000000000000000001) }}
+  n13_two: ${{ eq(parameters.o.n13, 0.0000000000000000000000000002) }}
+  n13_three: ${{ eq(parameters.o.n13, 0.0000000000000000000000000003) }}
+  n13_four: ${{ eq(parameters.o.n13, 0.0000000000000000000000000004) }}
+  n14_zero: ${{ eq(parameters.o.n14, 0) }}
+  n14_gt: ${{ gt(parameters.o.n14, 0) }}
+  n14_true: ${{ iif(parameters.o.n14, 'T', 'F') }}
+  n14_one: ${{ eq(parameters.o.n14, 0.0000000000000000000000000001) }}
+  n14_two: ${{ eq(parameters.o.n14, 0.0000000000000000000000000002) }}
+  n14_three: ${{ eq(parameters.o.n14, 0.0000000000000000000000000003) }}
+  n14_four: ${{ eq(parameters.o.n14, 0.0000000000000000000000000004) }}
+  n15_zero: ${{ eq(parameters.o.n15, 0) }}
+  n15_gt: ${{ gt(parameters.o.n15, 0) }}
+  n15_true: ${{ iif(parameters.o.n15, 'T', 'F') }}
+  n15_one: ${{ eq(parameters.o.n15, 0.0000000000000000000000000001) }}
+  n15_two: ${{ eq(parameters.o.n15, 0.0000000000000000000000000002) }}
+  n15_three: ${{ eq(parameters.o.n15, 0.0000000000000000000000000003) }}
+  n15_four: ${{ eq(parameters.o.n15, 0.0000000000000000000000000004) }}
+  n16_zero: ${{ eq(parameters.o.n16, 0) }}
+  n16_gt: ${{ gt(parameters.o.n16, 0) }}
+  n16_true: ${{ iif(parameters.o.n16, 'T', 'F') }}
+  n16_one: ${{ eq(parameters.o.n16, 0.0000000000000000000000000001) }}
+  n16_two: ${{ eq(parameters.o.n16, 0.0000000000000000000000000002) }}
+  n16_three: ${{ eq(parameters.o.n16, 0.0000000000000000000000000003) }}
+  n16_four: ${{ eq(parameters.o.n16, 0.0000000000000000000000000004) }}
+  n17_zero: ${{ eq(parameters.o.n17, 0) }}
+  n17_gt: ${{ gt(parameters.o.n17, 0) }}
+  n17_true: ${{ iif(parameters.o.n17, 'T', 'F') }}
+  n17_one: ${{ eq(parameters.o.n17, 0.0000000000000000000000000001) }}
+  n17_two: ${{ eq(parameters.o.n17, 0.0000000000000000000000000002) }}
+  n17_three: ${{ eq(parameters.o.n17, 0.0000000000000000000000000003) }}
+  n17_four: ${{ eq(parameters.o.n17, 0.0000000000000000000000000004) }}
+  n18_zero: ${{ eq(parameters.o.n18, 0) }}
+  n18_gt: ${{ gt(parameters.o.n18, 0) }}
+  n18_true: ${{ iif(parameters.o.n18, 'T', 'F') }}
+  n18_one: ${{ eq(parameters.o.n18, 0.0000000000000000000000000001) }}
+  n18_two: ${{ eq(parameters.o.n18, 0.0000000000000000000000000002) }}
+  n18_three: ${{ eq(parameters.o.n18, 0.0000000000000000000000000003) }}
+  n18_four: ${{ eq(parameters.o.n18, 0.0000000000000000000000000004) }}
+  n19_zero: ${{ eq(parameters.o.n19, 0) }}
+  n19_gt: ${{ gt(parameters.o.n19, 0) }}
+  n19_true: ${{ iif(parameters.o.n19, 'T', 'F') }}
+  n19_one: ${{ eq(parameters.o.n19, 0.0000000000000000000000000001) }}
+  n19_two: ${{ eq(parameters.o.n19, 0.0000000000000000000000000002) }}
+  n19_three: ${{ eq(parameters.o.n19, 0.0000000000000000000000000003) }}
+  n19_four: ${{ eq(parameters.o.n19, 0.0000000000000000000000000004) }}
+  n20_zero: ${{ eq(parameters.o.n20, 0) }}
+  n20_gt: ${{ gt(parameters.o.n20, 0) }}
+  n20_true: ${{ iif(parameters.o.n20, 'T', 'F') }}
+  n20_one: ${{ eq(parameters.o.n20, 0.0000000000000000000000000001) }}
+  n20_two: ${{ eq(parameters.o.n20, 0.0000000000000000000000000002) }}
+  n20_three: ${{ eq(parameters.o.n20, 0.0000000000000000000000000003) }}
+  n20_four: ${{ eq(parameters.o.n20, 0.0000000000000000000000000004) }}
+  n21_zero: ${{ eq(parameters.o.n21, 0) }}
+  n21_gt: ${{ gt(parameters.o.n21, 0) }}
+  n21_true: ${{ iif(parameters.o.n21, 'T', 'F') }}
+  n21_one: ${{ eq(parameters.o.n21, 0.0000000000000000000000000001) }}
+  n21_two: ${{ eq(parameters.o.n21, 0.0000000000000000000000000002) }}
+  n21_three: ${{ eq(parameters.o.n21, 0.0000000000000000000000000003) }}
+  n21_four: ${{ eq(parameters.o.n21, 0.0000000000000000000000000004) }}
+  n22_zero: ${{ eq(parameters.o.n22, 0) }}
+  n22_gt: ${{ gt(parameters.o.n22, 0) }}
+  n22_true: ${{ iif(parameters.o.n22, 'T', 'F') }}
+  n22_one: ${{ eq(parameters.o.n22, 0.0000000000000000000000000001) }}
+  n22_two: ${{ eq(parameters.o.n22, 0.0000000000000000000000000002) }}
+  n22_three: ${{ eq(parameters.o.n22, 0.0000000000000000000000000003) }}
+  n22_four: ${{ eq(parameters.o.n22, 0.0000000000000000000000000004) }}
+  exact00: ${{ eq(parameters.o.n19, 0.00000000000000123456789012345) }}
+  exact01: ${{ eq(parameters.o.n19, 0.0000000000000012345678901234) }}
+  exact02: ${{ eq(parameters.o.n19, 0.0000000000000012345678901235) }}
+  exact03: ${{ eq(parameters.o.n20, 0.0000000000000000000123456789) }}
+  exact04: ${{ eq(parameters.o.n20, 0.0000000000000000000123456790) }}
+  exact05: ${{ eq(parameters.o.n21, 0.123456789012346) }}
+  exact06: ${{ eq(parameters.o.n21, 0.123456789012345678) }}
+  exact07: ${{ eq(parameters.o.n22, 12345.6789012346) }}
+steps:
+  - script: echo

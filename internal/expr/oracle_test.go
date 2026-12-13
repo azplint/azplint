@@ -99,7 +99,7 @@ func evalToString(src string, ctx *Context) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	if err := v.badErr(true); err != nil {
+	if err := v.Used(); err != nil {
 		return "", err
 	}
 	switch v.Kind() {
@@ -141,7 +141,7 @@ func readCase(t *testing.T, path string) ([]exprVar, *Context, error) {
 	}
 	ctx := &Context{NamedValues: map[string]Value{
 		"parameters": ObjectOf(params),
-		"variables":  ObjectOf(NewObjectIgnoreCase()),
+		"variables":  ObjectOf(NewVariables()),
 	}}
 
 	var vars []exprVar

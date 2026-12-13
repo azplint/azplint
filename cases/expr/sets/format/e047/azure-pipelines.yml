@@ -1,0 +1,6 @@
+trigger: none
+pr: none
+variables:
+  v1: ${{ format('{0:x}', split('a', ',')) }}
+steps:
+  - script: echo

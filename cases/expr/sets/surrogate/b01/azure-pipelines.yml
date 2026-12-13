@@ -1,0 +1,12 @@
+trigger: none
+pr: none
+variables:
+  v1: ${{ substring('😀', 0, 2) }}
+  v2: ${{ substring('a😀b', 1, 2) }}
+  v3: ${{ substring('a😀b', 3) }}
+  v4: ${{ substring('a😀b', 0, 1) }}
+  v5: ${{ substring('a😀b', 2, 0) }}
+  v6: ${{ substring('😀', 2) }}
+  v7: ${{ length(substring('a😀b', 1)) }}
+steps:
+  - script: echo

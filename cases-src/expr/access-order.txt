@@ -1,0 +1,19 @@
+# Whether an index is evaluated when there is nothing to index.
+parameters.str[gt(1, 'abc')]
+parameters.num[gt(1, 'abc')]
+parameters.arr[gt(1, 'abc')]
+parameters.obj[gt(1, 'abc')]
+parameters.emptyArr[gt(1, 'abc')]
+parameters.emptyObj[gt(1, 'abc')]
+variables.missing[gt(1, 'abc')]
+join(',', parameters.arr.*[gt(1, 'abc')])
+join(',', parameters.nested.*[gt(1, 'abc')])
+join(',', parameters.emptyArr.*[gt(1, 'abc')])
+join(',', parameters.str.*[gt(1, 'abc')])
+split('a', ',')[gt(1, 'abc')]
+parameters.str[parameters.missing]
+parameters.arr[parameters.missing]
+variables.missing[parameters.missing]
+parameters.missing[gt(1, 'abc')]
+eq(1, 1)[gt(1, 'abc')]
+parameters.arr[99][gt(1, 'abc')]

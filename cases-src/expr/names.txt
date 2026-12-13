@@ -1,0 +1,15 @@
+# Names written with characters that fold to ASCII letters in Unicode but not on the server: ſ (s), İ and ı (i), the Kelvin sign K (k).
+falſe
+FALſE
+parameterſ.str
+variableſ.missing
+joİn(',', 'a')
+joın(',', 'a')
+containſ('abc', 'b')
+İn('a', 'a')
+İif(true, 'a', 'b')
+subſtring('abc', 1)
+Parameters.str
+VARIABLES.missing
+JOIN(',', 'a')
+ConvertTOJSON('a')

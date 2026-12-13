@@ -1,0 +1,62 @@
+parameters:
+- name: arr
+  type: object
+  default:
+  - a
+  - 1
+- name: emptyArr
+  type: object
+  default: []
+- name: obj
+  type: object
+  default:
+    a: 1
+    B: x
+- name: emptyObj
+  type: object
+  default: {}
+- name: nested
+  type: object
+  default:
+    list:
+    - x
+    - - y
+      - z
+    map:
+      k: v
+- name: str
+  type: string
+  default: abc
+- name: num
+  type: number
+  default: 5
+- name: bool
+  type: boolean
+  default: true
+trigger:
+  enabled: false
+pr:
+  enabled: false
+variables:
+- name: v1
+  value: ''
+- name: v2
+  value: ''
+- name: v3
+  value: ''
+- name: v4
+  value: ''
+- name: v5
+  value: ''
+- name: v6
+  value: ''
+- name: v7
+  value: ''
+stages:
+- stage: __default
+  jobs:
+  - job: Job
+    steps:
+    - task: CmdLine@2
+      inputs:
+        script: echo

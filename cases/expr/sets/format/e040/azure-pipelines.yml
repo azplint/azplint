@@ -1,0 +1,6 @@
+trigger: none
+pr: none
+variables:
+  v1: ${{ format('{5:a', 'a') }}
+steps:
+  - script: echo

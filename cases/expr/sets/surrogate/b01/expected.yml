@@ -1,0 +1,27 @@
+trigger:
+  enabled: false
+pr:
+  enabled: false
+variables:
+- name: v1
+  value: "\U0001F600"
+- name: v2
+  value: "\U0001F600"
+- name: v3
+  value: b
+- name: v4
+  value: a
+- name: v5
+  value: ''
+- name: v6
+  value: ''
+- name: v7
+  value: 3
+stages:
+- stage: __default
+  jobs:
+  - job: Job
+    steps:
+    - task: CmdLine@2
+      inputs:
+        script: echo

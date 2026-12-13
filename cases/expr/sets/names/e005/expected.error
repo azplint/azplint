@@ -1,0 +1,2 @@
+PipelineValidationException
+/azure-pipelines.yml (Line: 4, Col: 7): Unrecognized value: 'joİn'. Located at position 1 within expression: 'joİn(',', 'a')'. For more help, refer to https://go.microsoft.com/fwlink/?linkid=842996

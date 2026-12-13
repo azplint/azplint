@@ -1,0 +1,6 @@
+trigger: none
+pr: none
+variables:
+  v1: ${{ format('{1}{0}', gt(1, 'abc'), gt(2, 'def')) }}
+steps:
+  - script: echo

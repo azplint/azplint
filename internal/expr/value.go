@@ -57,6 +57,10 @@ func (v Value) badErr(deep bool) error {
 	return nil
 }
 
+// Used returns the error the server gives when v is written into the pipeline
+// and holds, anywhere in it, a YAML number that is out of the decimal range.
+func (v Value) Used() error { return v.badErr(true) }
+
 // Array is a sequence. It is a pointer in Value so that eq can compare
 // identity: an array equals only itself, not another with the same items.
 type Array struct {
@@ -82,6 +86,8 @@ type Object struct {
 	// requireKey makes a missing key an error, "Key not found 'x'", as in
 	// parameters; elsewhere a missing key is null.
 	requireKey bool
+	// notCollection makes length() fail, as on variables.
+	notCollection bool
 }
 
 // NewObject returns an empty object whose keys are looked up with case, like
@@ -94,6 +100,10 @@ func NewObjectIgnoreCase() *Object { return &Object{ignoreCase: true} }
 // NewParameters returns an empty parameters container: keys ignore case, and
 // reading one that isn't there is an error.
 func NewParameters() *Object { return &Object{ignoreCase: true, requireKey: true} }
+
+// NewVariables returns an empty variables container: keys ignore case, and
+// length() doesn't count it.
+func NewVariables() *Object { return &Object{ignoreCase: true, notCollection: true} }
 
 func (o *Object) find(key string) int {
 	for i, k := range o.keys {

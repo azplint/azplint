@@ -10,55 +10,117 @@ import (
 // braces. Unlike .NET String.Format there is no alignment, and a format
 // specifier after ':' is only accepted when empty; the server allows
 // specifiers only for dates, which templates don't have.
+//
+// The whole format string is checked first. Then the arguments are evaluated
+// in the order they are inserted, and those it doesn't name not at all.
 func fnFormat(c *callContext) (Value, error) {
-	vals, err := c.all()
+	v, err := c.arg(0)
 	if err != nil {
 		return Value{}, err
 	}
-	format, err := toString(vals[0])
+	format, err := toString(v)
 	if err != nil {
 		return Value{}, err
 	}
-	args := vals[1:]
-	invalid := &EvalError{Msg: "The following format string is invalid: " + format}
+	parts, err := parseFormat(format, c.n()-1)
+	if err != nil {
+		return Value{}, err
+	}
 
 	var b strings.Builder
-	for i := 0; i < len(format); i++ {
-		ch := format[i]
-		switch {
-		case ch != '{' && ch != '}':
-			b.WriteByte(ch)
-		case i+1 < len(format) && format[i+1] == ch: // {{ or }}
-			b.WriteByte(ch)
-			i++
-		case ch == '}':
-			return Value{}, invalid
-		default:
-			end := strings.IndexByte(format[i:], '}')
-			if end < 0 {
-				return Value{}, invalid
-			}
-			index, spec, _ := strings.Cut(format[i+1:i+end], ":")
-			i += end
-
-			n, ok := parseArgIndex(index)
-			if !ok {
-				return Value{}, invalid
-			}
-			if n >= len(args) {
-				return Value{}, &EvalError{Msg: "The following format string references more arguments than were supplied: " + format}
-			}
-			if spec != "" {
-				return Value{}, &EvalError{Msg: fmt.Sprintf("The format specifiers '%s' are not valid for objects of type '%s'", spec, errorKindName(args[n]))}
-			}
-			s, err := toString(args[n])
-			if err != nil {
+	args := map[int]Value{} // evaluated so far
+	for _, p := range parts {
+		if p.arg == 0 {
+			b.WriteString(p.text)
+			continue
+		}
+		v, done := args[p.arg]
+		if !done {
+			if v, err = c.arg(p.arg); err != nil {
 				return Value{}, err
 			}
-			b.WriteString(s)
+			args[p.arg] = v
 		}
+		s, err := toString(v)
+		if err != nil {
+			return Value{}, err
+		}
+		if p.spec != "" {
+			return Value{}, &EvalError{Msg: fmt.Sprintf("The format specifiers '%s' are not valid for objects of type '%s'", p.spec, v.kind)}
+		}
+		b.WriteString(s)
 	}
 	return Str(b.String()), nil
+}
+
+// formatPart is a piece of a format string: text, or a placeholder.
+type formatPart struct {
+	text string
+	arg  int    // which argument of format() to insert, 0 for text
+	spec string // what follows the ':' in a placeholder
+}
+
+// parseFormat splits a format string that has n arguments to insert.
+func parseFormat(format string, n int) ([]formatPart, error) {
+	invalid := &EvalError{Msg: "The following format string is invalid: " + format}
+	var parts []formatPart
+	rest := format
+	for rest != "" {
+		i := strings.IndexAny(rest, "{}")
+		if i < 0 {
+			return append(parts, formatPart{text: rest}), nil
+		}
+		if i+1 < len(rest) && rest[i+1] == rest[i] { // {{ or }}
+			parts = append(parts, formatPart{text: rest[:i+1]})
+			rest = rest[i+2:]
+			continue
+		}
+		if rest[i] == '}' {
+			return nil, invalid
+		}
+		parts = append(parts, formatPart{text: rest[:i]})
+
+		index, spec, after, ok := cutPlaceholder(rest[i+1:])
+		if !ok {
+			return nil, invalid
+		}
+		arg, ok := parseArgIndex(index)
+		if !ok {
+			return nil, invalid
+		}
+		if arg >= n {
+			return nil, &EvalError{Msg: "The following format string references more arguments than were supplied: " + format}
+		}
+		parts = append(parts, formatPart{arg: arg + 1, spec: spec})
+		rest = after
+	}
+	return parts, nil
+}
+
+// cutPlaceholder cuts s after the '}' that ends a placeholder, whose '{' is
+// already gone. In a specifier }} is a literal '}': {0:a}}b} has the
+// specifier a}b. ok is false if the placeholder doesn't end.
+func cutPlaceholder(s string) (index, spec, after string, ok bool) {
+	i := strings.IndexAny(s, ":}")
+	if i < 0 {
+		return "", "", "", false
+	}
+	index, after = s[:i], s[i+1:]
+	if s[i] == '}' {
+		return index, "", after, true
+	}
+	for {
+		before, rest, found := strings.Cut(after, "}")
+		if !found {
+			return "", "", "", false
+		}
+		spec += before
+		if !strings.HasPrefix(rest, "}") {
+			return index, spec, rest, true
+		}
+		spec += "}"
+		after = rest[1:]
+	}
 }
 
 // parseArgIndex reads an index the way the server does, as a byte: only

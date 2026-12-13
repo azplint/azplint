@@ -38,8 +38,9 @@ type ParseOptions struct {
 	// NamedValues are the names that can start a reference, such as
 	// "parameters" and "variables". Matched without regard to case.
 	NamedValues []string
-	// Functions are the functions that can be called. Nil means
-	// TemplateFunctions.
+	// Functions are the functions a runtime expression can call:
+	// ConditionFunctions or VariableRuntimeFunctions. Nil is for ${{ }},
+	// with TemplateFunctions.
 	Functions map[string]*function
 }
 
@@ -51,9 +52,13 @@ type parser struct {
 	// depth is the number of function calls and indexes open around the
 	// value being parsed.
 	depth int
-	// unknown is the first unknown name. The server reports it only if the
-	// rest of the expression has no syntax error: "foo(" is an unclosed
-	// function, "foo)" an unexpected ')'.
+	// runtime: the expression is a condition or $[ ]. The server reports an
+	// unknown name there as soon as it reads it. In ${{ }} it checks the
+	// syntax of the whole expression first: "foo(" is an unclosed function,
+	// and "1 foo" an unexpected 'foo'.
+	runtime bool
+	// unknown is the first unknown name in ${{ }}, kept until the rest is
+	// parsed.
 	unknown *ParseError
 }
 
@@ -66,10 +71,11 @@ func Parse(src string, opts ParseOptions) (*Expression, error) {
 	if utf16Len(src) > MaxExpressionLength {
 		return nil, &LimitError{What: "length", Limit: MaxExpressionLength}
 	}
-	if opts.Functions == nil {
+	runtime := opts.Functions != nil
+	if !runtime {
 		opts.Functions = TemplateFunctions
 	}
-	p := &parser{src: src, toks: lex(src), opts: opts}
+	p := &parser{src: src, toks: lex(src), opts: opts, runtime: runtime}
 	root, err := p.parseValue()
 	if err != nil {
 		return nil, err
@@ -101,7 +107,34 @@ func (p *parser) errorAt(err ServerError, t token) *ParseError {
 	if err == ErrUnexpectedSymbol && t.kind == tokNumber && !validNumberToken(t.raw) {
 		err = ErrUnrecognizedValue
 	}
+	// So is an unknown name in a runtime expression, such as the && of
+	// "succeeded() && true".
+	if err == ErrUnexpectedSymbol && t.kind == tokKeyword && p.runtime && !p.knownName(t.raw) {
+		err = ErrUnrecognizedValue
+	}
 	return &ParseError{Err: err, Token: t.raw, Pos: t.pos, Expr: p.src}
+}
+
+// knownName reports whether s is a boolean, a named value or a function.
+func (p *parser) knownName(s string) bool {
+	_, isBool := parseBool(s)
+	_, isNamedValue := p.namedValue(s)
+	return isBool || isNamedValue || lookupFunction(p.opts.Functions, s) != nil
+}
+
+func parseBool(s string) (value, ok bool) {
+	value = equalFoldOrdinal(s, "true")
+	return value, value || equalFoldOrdinal(s, "false")
+}
+
+// namedValue returns the named value s refers to, as written in the options.
+func (p *parser) namedValue(s string) (string, bool) {
+	for _, name := range p.opts.NamedValues {
+		if equalFoldOrdinal(name, s) {
+			return name, true
+		}
+	}
+	return "", false
 }
 
 func validNumberToken(s string) bool {
@@ -151,22 +184,23 @@ func (p *parser) parseValue() (node, error) {
 		return nil, p.errorAt(ErrUnrecognizedValue, t)
 
 	case tokKeyword:
-		if strings.EqualFold(t.raw, "true") || strings.EqualFold(t.raw, "false") {
-			return literalNode{Bool(strings.EqualFold(t.raw, "true"))}, nil
+		if b, ok := parseBool(t.raw); ok {
+			return literalNode{Bool(b)}, nil
 		}
-		for _, name := range p.opts.NamedValues {
-			if strings.EqualFold(name, t.raw) {
-				if p.parenAtEnd() {
-					return nil, p.errorAt(ErrUnclosedFunction, t)
-				}
-				return p.parsePostfix(namedValueNode{name: name})
+		if name, ok := p.namedValue(t.raw); ok {
+			if p.parenAtEnd() {
+				return nil, p.errorAt(ErrUnclosedFunction, t)
 			}
+			return p.parsePostfix(namedValueNode{name: name})
 		}
 		if lookupFunction(p.opts.Functions, t.raw) != nil {
 			if !p.isPunct(p.peek(), "(") {
 				return nil, p.errorAt(ErrExpectedOpenParen, t)
 			}
 			return p.parseCall(t)
+		}
+		if p.runtime {
+			return nil, p.errorAt(ErrUnrecognizedValue, t)
 		}
 		if p.unknown == nil {
 			p.unknown = p.errorAt(ErrUnrecognizedValue, t)
@@ -217,7 +251,7 @@ func (p *parser) parseCall(name token) (node, error) {
 		case t.kind == tokEOF:
 			return nil, p.errorAt(ErrUnclosedFunction, name)
 		case p.isPunct(t, ","):
-			if fn.max >= 0 && len(call.args) == fn.max {
+			if fn.max >= 0 && len(call.args) >= fn.max {
 				return nil, p.errorAt(ErrUnexpectedSymbol, t)
 			}
 		case p.isPunct(t, ")"):

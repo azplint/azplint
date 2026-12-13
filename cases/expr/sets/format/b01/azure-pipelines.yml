@@ -1,0 +1,37 @@
+parameters:
+  - name: arr
+    type: object
+    default: [a, 1]
+  - name: emptyArr
+    type: object
+    default: []
+  - name: obj
+    type: object
+    default: {a: 1, B: x}
+  - name: emptyObj
+    type: object
+    default: {}
+  - name: nested
+    type: object
+    default: {list: [x, [y, z]], map: {k: v}}
+  - name: str
+    type: string
+    default: abc
+  - name: num
+    type: number
+    default: 5
+  - name: bool
+    type: boolean
+    default: true
+trigger: none
+pr: none
+variables:
+  v1: ${{ format('x', gt(1, 'abc')) }}
+  v2: ${{ format('{1}', gt(1, 'abc'), 'b') }}
+  v3: ${{ format('{0}', 'a', gt(1, 'abc')) }}
+  v4: ${{ format('x', parameters.obj) }}
+  v5: ${{ format('{1}', parameters.obj, 'b') }}
+  v6: ${{ format('{0}', 'a', parameters.obj) }}
+  v7: ${{ format('{0}}}', 'x') }}
+steps:
+  - script: echo

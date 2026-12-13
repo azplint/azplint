@@ -1,0 +1,17 @@
+parameters:
+  - name: o
+    type: object
+    default:
+      x: 1e29
+      l: [a, b]
+      o: {a: 1, '1e29': found}
+      s: text
+      el: []
+      eo: {}
+      ss: [a, b]
+trigger: none
+pr: none
+variables:
+  v: ${{ parameters.o.eo[parameters.o.x] }}
+steps:
+  - script: echo

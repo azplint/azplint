@@ -1,0 +1,2 @@
+PipelineValidationException
+/azure-pipelines.yml (Line: 15, Col: 6): Value was either too large or too small for a Decimal.

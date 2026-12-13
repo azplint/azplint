@@ -16,7 +16,7 @@ type function struct {
 }
 
 func lookupFunction(fns map[string]*function, name string) *function {
-	if f, ok := fns[strings.ToLower(name)]; ok {
+	if f, ok := fns[toLowerInvariant(name)]; ok {
 		return f
 	}
 	return nil
@@ -25,7 +25,7 @@ func lookupFunction(fns map[string]*function, name string) *function {
 func newFunctions(fns ...*function) map[string]*function {
 	m := make(map[string]*function, len(fns))
 	for _, f := range fns {
-		m[strings.ToLower(f.name)] = f
+		m[toLowerInvariant(f.name)] = f
 	}
 	return m
 }
@@ -329,7 +329,7 @@ func fnLength(c *callContext) (Value, error) {
 		return Num(NumberFromInt(int64(utf16Len(v.s)))), nil
 	case v.kind == KindArray && !v.arr.filtered: // the server can't count the result of a wildcard
 		return Num(NumberFromInt(int64(len(v.arr.Items)))), nil
-	case v.kind == KindObject:
+	case v.kind == KindObject && !v.obj.notCollection:
 		return Num(NumberFromInt(int64(v.obj.Len()))), nil
 	default:
 		return Value{}, &EvalError{Msg: fmt.Sprintf("Kind '%s' not supported. Only arrays, strings, dictionaries, or collections are supported for the length function.", errorKindName(v))}
@@ -402,7 +402,17 @@ func fnSubstring(c *callContext) (Value, error) {
 	case start > len(u)-length:
 		return Value{}, argErr("Index and length must refer to a location within the string.", "length")
 	}
+	// The server works with half of a surrogate pair, but can't write it into
+	// the pipeline. A Go string can't hold it.
+	if length > 0 && (splitsPair(u, start) || splitsPair(u, start+length)) {
+		return Value{}, &NotImplementedError{What: "substring() that cuts a surrogate pair"}
+	}
 	return Str(string(utf16.Decode(u[start : start+length]))), nil
+}
+
+// splitsPair reports whether i is in the middle of a surrogate pair.
+func splitsPair(u []uint16, i int) bool {
+	return i > 0 && i < len(u) && utf16.DecodeRune(rune(u[i-1]), rune(u[i])) != unicode.ReplacementChar
 }
 
 // int32Arg converts a function argument to a number and rounds it, halves to

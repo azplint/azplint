@@ -39,6 +39,20 @@ func TestLiterals(t *testing.T) {
 	}
 }
 
+func TestSubstringCutsPair(t *testing.T) {
+	for _, src := range []string{"substring('😀', 0, 1)", "substring('😀', 1)", "substring('a😀b', 2, 1)"} {
+		e, err := Parse(src, ParseOptions{})
+		if err != nil {
+			t.Fatal(err)
+		}
+		_, err = e.Evaluate(&Context{})
+		var ni *NotImplementedError
+		if !errors.As(err, &ni) {
+			t.Errorf("%s: got error %v, want a NotImplementedError", src, err)
+		}
+	}
+}
+
 func TestParseErrors(t *testing.T) {
 	tests := []struct {
 		src   string
@@ -100,7 +114,17 @@ func TestRuntimeFunctions(t *testing.T) {
 		{"condition", ConditionFunctions, "succeededOrFailed('a')", ""},
 		{"condition", ConditionFunctions, "always(1)", "Unexpected symbol: ')'. Located at position 9"},
 		{"condition", ConditionFunctions, "canceled(1)", "Unexpected symbol: ')'. Located at position 11"},
+		{"condition", ConditionFunctions, "always(1, 2)", "Unexpected symbol: ','. Located at position 9"},
+		{"condition", ConditionFunctions, "always(1 2)", "Unexpected symbol: '2'. Located at position 10"},
 		{"condition", ConditionFunctions, "eq(counter('a', 1), 1)", "Unrecognized value: 'counter'. Located at position 4"},
+		// An unknown name is reported as soon as it is read.
+		{"condition", ConditionFunctions, "succeeded() && true", "Unrecognized value: '&&'. Located at position 13"},
+		{"condition", ConditionFunctions, "succeeded() true", "Unexpected symbol: 'true'. Located at position 13"},
+		{"condition", ConditionFunctions, "succeeded() eq(1, 1)", "Unexpected symbol: 'eq'. Located at position 13"},
+		{"condition", ConditionFunctions, "foo && bar", "Unrecognized value: 'foo'. Located at position 1"},
+		{"condition", ConditionFunctions, "foo(", "Unrecognized value: 'foo'. Located at position 1"},
+		{"condition", ConditionFunctions, "eq(foo,)", "Unrecognized value: 'foo'. Located at position 4"},
+		{"condition", ConditionFunctions, "1 2 foo", "Unexpected symbol: '2'. Located at position 3"},
 
 		{"variable", VariableRuntimeFunctions, "counter()", ""},
 		{"variable", VariableRuntimeFunctions, "counter('a')", ""},
@@ -108,6 +132,8 @@ func TestRuntimeFunctions(t *testing.T) {
 		{"variable", VariableRuntimeFunctions, "counter(1, 2, 3)", "Unexpected symbol: ','. Located at position 13"},
 		{"variable", VariableRuntimeFunctions, "always()", "Unrecognized value: 'always'. Located at position 1"},
 		{"variable", VariableRuntimeFunctions, "succeeded('a', 'b')", "Unrecognized value: 'succeeded'. Located at position 1"},
+		{"variable", VariableRuntimeFunctions, "foo(", "Unrecognized value: 'foo'. Located at position 1"},
+		{"variable", VariableRuntimeFunctions, "true == 1", "Unrecognized value: '=='. Located at position 6"},
 
 		{"template", nil, "counter()", "Unrecognized value: 'counter'. Located at position 1"},
 	}
