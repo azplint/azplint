@@ -1,0 +1,3 @@
+PipelineValidationException
+/azure-pipelines.yml: Expected mapping end
+Object reference not set to an instance of an object.

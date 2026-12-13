@@ -1,0 +1,20 @@
+parameters:
+- name: o
+  type: object
+  default:
+    x: "é\U0001F600 　﻿"
+trigger:
+  enabled: false
+pr:
+  enabled: false
+variables:
+- name: v
+  value: "{\n  \"x\": \"é\U0001F600 　﻿\"\n}"
+stages:
+- stage: __default
+  jobs:
+  - job: Job
+    steps:
+    - task: CmdLine@2
+      inputs:
+        script: echo

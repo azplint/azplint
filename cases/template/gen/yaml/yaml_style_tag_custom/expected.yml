@@ -1,0 +1,23 @@
+parameters:
+- name: o
+  type: object
+  default:
+    x: bar
+trigger:
+  enabled: false
+pr:
+  enabled: false
+variables:
+- name: v
+  value: >-
+    {
+      "x": "bar"
+    }
+stages:
+- stage: __default
+  jobs:
+  - job: Job
+    steps:
+    - task: CmdLine@2
+      inputs:
+        script: echo

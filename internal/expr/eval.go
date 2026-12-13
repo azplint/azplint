@@ -74,8 +74,15 @@ func (c *callContext) n() int { return len(c.args) }
 
 // arg evaluates one argument. and, or, in and coalesce use it to stop at the
 // first argument that decides the result: a later one that would fail is
-// never evaluated.
-func (c *callContext) arg(i int) (Value, error) { return eval(c.ctx, c.args[i]) }
+// never evaluated. A scalar out of the decimal range is an error here (not in
+// an object it is part of).
+func (c *callContext) arg(i int) (Value, error) {
+	v, err := eval(c.ctx, c.args[i])
+	if err != nil {
+		return Value{}, err
+	}
+	return v, v.badErr(false)
+}
 
 func (c *callContext) all() ([]Value, error) {
 	vals := make([]Value, len(c.args))

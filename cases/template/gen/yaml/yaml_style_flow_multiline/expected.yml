@@ -1,0 +1,37 @@
+parameters:
+- name: o
+  type: object
+  default:
+    x:
+    - a
+    - b
+    - c
+    y:
+      k: 1
+      j: 2
+trigger:
+  enabled: false
+pr:
+  enabled: false
+variables:
+- name: v
+  value: >-
+    {
+      "x": [
+        "a",
+        "b",
+        "c"
+      ],
+      "y": {
+        "k": 1,
+        "j": 2
+      }
+    }
+stages:
+- stage: __default
+  jobs:
+  - job: Job
+    steps:
+    - task: CmdLine@2
+      inputs:
+        script: echo

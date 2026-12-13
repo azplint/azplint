@@ -16,8 +16,13 @@ import (
 // sets one or more pipeline variables to ${{ expression }}. The expected
 // output was captured from Azure Pipelines: expected.yml holds the resulting
 // values, or expected.error the error for a case with a single expression.
+//
+// The cases in cases/template/gen/yaml have the same form. They check how the
+// defaults of parameters are read from YAML.
 
-const exprCasesDir = "../../cases/expr"
+const casesDir = "../../cases"
+
+var exprCases = []string{"expr", "template/gen/yaml"}
 
 var (
 	wholeExprRE = regexp.MustCompile(`(?s)^\$\{\{\s*(.*?)\s*\}\}$`)
@@ -30,18 +35,28 @@ type exprVar struct{ name, expr string }
 
 func TestOracleExpressions(t *testing.T) {
 	checked := 0
-	err := filepath.WalkDir(exprCasesDir, func(path string, d fs.DirEntry, err error) error {
+	walk := func(path string, d fs.DirEntry, err error) error {
 		if err != nil || d.Name() != "azure-pipelines.yml" {
 			return err
 		}
 		dir := filepath.Dir(path)
-		name, err := filepath.Rel(exprCasesDir, dir)
+		name, err := filepath.Rel(casesDir, dir)
 		if err != nil {
 			return err
 		}
 		t.Run(filepath.ToSlash(name), func(t *testing.T) {
-			vars, ctx := readCase(t, path)
+			vars, ctx, err := readCase(t, path)
 			wantErr, wantVals := readExpected(t, dir)
+			if err != nil {
+				// The server can add a line of its own trouble after such an
+				// error: "Object reference not set to an instance of an object."
+				want, _, _ := strings.Cut(wantErr, "\n")
+				if err.Error() != want {
+					t.Errorf("reading parameters: got error %q, server says %q", err, want)
+				}
+				checked++
+				return
+			}
 			if wantErr != "" && len(vars) != 1 {
 				t.Fatalf("a case that expects an error must have one expression, has %d", len(vars))
 			}
@@ -61,9 +76,11 @@ func TestOracleExpressions(t *testing.T) {
 			}
 		})
 		return nil
-	})
-	if err != nil {
-		t.Fatal(err)
+	}
+	for _, dir := range exprCases {
+		if err := filepath.WalkDir(filepath.Join(casesDir, dir), walk); err != nil {
+			t.Fatal(err)
+		}
 	}
 	if checked == 0 {
 		t.Fatal("no expression was checked")
@@ -82,6 +99,9 @@ func evalToString(src string, ctx *Context) (string, error) {
 	if err != nil {
 		return "", err
 	}
+	if err := v.badErr(true); err != nil {
+		return "", err
+	}
 	switch v.Kind() {
 	case KindArray:
 		return "", errors.New("A sequence was not expected")
@@ -95,11 +115,13 @@ func evalToString(src string, ctx *Context) (string, error) {
 // readCase returns the variables of a case, in order, and the values its
 // expressions can use: parameters, from their defaults, and variables, which
 // is empty while a variable is being read.
-func readCase(t *testing.T, path string) ([]exprVar, *Context) {
+// The error is that of a default the server rejects.
+func readCase(t *testing.T, path string) ([]exprVar, *Context, error) {
 	t.Helper()
 	var doc struct {
 		Parameters []struct {
 			Name    string    `yaml:"name"`
+			Type    string    `yaml:"type"`
 			Default yaml.Node `yaml:"default"`
 		} `yaml:"parameters"`
 		Variables yaml.Node `yaml:"variables"`
@@ -108,7 +130,14 @@ func readCase(t *testing.T, path string) ([]exprVar, *Context) {
 
 	params := NewParameters()
 	for _, p := range doc.Parameters {
-		params.Set(p.Name, testValue(t, &p.Default))
+		v := Str(p.Default.Value)
+		if p.Type != "string" {
+			var err error
+			if v, err = FromYAML(&p.Default); err != nil {
+				return nil, nil, err
+			}
+		}
+		params.Set(p.Name, v)
 	}
 	ctx := &Context{NamedValues: map[string]Value{
 		"parameters": ObjectOf(params),
@@ -128,37 +157,7 @@ func readCase(t *testing.T, path string) ([]exprVar, *Context) {
 	if len(vars) == 0 {
 		t.Fatal("no variables")
 	}
-	return vars, ctx
-}
-
-// testValue converts the default of a parameter, as far as the cases need.
-func testValue(t *testing.T, n *yaml.Node) Value {
-	t.Helper()
-	switch n.Kind {
-	case yaml.SequenceNode:
-		items := make([]Value, len(n.Content))
-		for i, c := range n.Content {
-			items[i] = testValue(t, c)
-		}
-		return ArrayOf(items...)
-	case yaml.MappingNode:
-		obj := NewObject()
-		for i := 0; i+1 < len(n.Content); i += 2 {
-			obj.Set(n.Content[i].Value, testValue(t, n.Content[i+1]))
-		}
-		return ObjectOf(obj)
-	}
-	switch n.Tag {
-	case "!!str":
-		return Str(n.Value)
-	case "!!bool":
-		return Bool(n.Value == "true")
-	case "!!int":
-		num, _ := parseNumberLiteral(n.Value)
-		return Num(num)
-	}
-	t.Fatalf("a parameter default of type %s isn't supported here", n.Tag)
-	return Value{}
+	return vars, ctx, nil
 }
 
 // readExpected returns the error the server gave, or the value of each

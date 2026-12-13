@@ -2,4 +2,5 @@
 
 # Generated cases and captured server output.
 cases/expr/sets/** linguist-generated=true
+cases/template/gen/** linguist-generated=true
 cases/**/expected.* linguist-generated=true

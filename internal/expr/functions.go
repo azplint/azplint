@@ -172,6 +172,9 @@ func fnContainsValue(c *callContext) (Value, error) {
 	// The value sought is the left side of the comparison, so its type
 	// wins: containsValue(split('1,a', ','), 1) compares numbers.
 	for _, item := range children(vals[0]) {
+		if err := item.badErr(false); err != nil {
+			return Value{}, err
+		}
 		if equal(vals[1], item) {
 			return Bool(true), nil
 		}
@@ -275,6 +278,9 @@ func fnJoin(c *callContext) (Value, error) {
 	}
 	parts := make([]string, len(vals[1].arr.Items))
 	for i, item := range vals[1].arr.Items {
+		if err := item.badErr(false); err != nil {
+			return Value{}, err
+		}
 		parts[i], _ = item.AsString()
 	}
 	// The separator is converted only when it is put between two items: one

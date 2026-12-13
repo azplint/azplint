@@ -88,6 +88,9 @@ func fnConvertToJSON(c *callContext) (Value, error) {
 	if err != nil {
 		return Value{}, err
 	}
+	if err := v.badErr(true); err != nil {
+		return Value{}, err
+	}
 	var b strings.Builder
 	writeJSON(&b, v, 0)
 	return Str(b.String()), nil

@@ -1,0 +1,11 @@
+parameters:
+  - name: o
+    type: object
+    default:
+      x: "t\tn\nr\rz\0a\ab\be\ef\fv\v"
+trigger: none
+pr: none
+variables:
+  v: ${{ convertToJson(parameters.o) }}
+steps:
+  - script: echo

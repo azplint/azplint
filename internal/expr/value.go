@@ -34,6 +34,27 @@ type Value struct {
 	v    Version
 	arr  *Array
 	obj  *Object
+	// bad marks a YAML scalar that doesn't fit a decimal. The server
+	// converts a scalar only when it is used, so the error comes where an
+	// expression uses it (badErr), not where the YAML is read.
+	bad bool
+}
+
+// badErr is the error of a value that holds a scalar out of the decimal
+// range: the value itself, or with deep, anything in it.
+func (v Value) badErr(deep bool) error {
+	if v.bad {
+		return &EvalError{Msg: "Value was either too large or too small for a Decimal."}
+	}
+	if !deep {
+		return nil
+	}
+	for _, c := range children(v) {
+		if err := c.badErr(true); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 // Array is a sequence. It is a pointer in Value so that eq can compare

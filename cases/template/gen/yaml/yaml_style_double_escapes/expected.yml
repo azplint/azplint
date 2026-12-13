@@ -1,0 +1,23 @@
+parameters:
+- name: o
+  type: object
+  default:
+    x: "t	n\nr\rz\0a\ab\be\ef\fv\v"
+trigger:
+  enabled: false
+pr:
+  enabled: false
+variables:
+- name: v
+  value: >-
+    {
+      "x": "t\tn\nr\rz\u0000a\u0007b\be\u001bf\fv\u000b"
+    }
+stages:
+- stage: __default
+  jobs:
+  - job: Job
+    steps:
+    - task: CmdLine@2
+      inputs:
+        script: echo

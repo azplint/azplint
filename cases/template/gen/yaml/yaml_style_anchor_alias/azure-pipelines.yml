@@ -1,0 +1,14 @@
+parameters:
+  - name: o
+    type: object
+    default:
+      a: &A {k: 1}
+      b: *A
+      c: &S str
+      d: *S
+trigger: none
+pr: none
+variables:
+  v: ${{ convertToJson(parameters.o) }}
+steps:
+  - script: echo
