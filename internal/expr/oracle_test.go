@@ -29,7 +29,7 @@ var (
 type exprVar struct{ name, expr string }
 
 func TestOracleExpressions(t *testing.T) {
-	passed, skipped := 0, 0
+	checked := 0
 	err := filepath.WalkDir(exprCasesDir, func(path string, d fs.DirEntry, err error) error {
 		if err != nil || d.Name() != "azure-pipelines.yml" {
 			return err
@@ -47,11 +47,7 @@ func TestOracleExpressions(t *testing.T) {
 			}
 			for _, v := range vars {
 				got, err := evalToString(v.expr, ctx)
-				var ni *NotImplementedError
 				switch {
-				case errors.As(err, &ni):
-					skipped++
-					continue
 				case wantErr != "" && err == nil:
 					t.Errorf("${{ %s }} = %q, server says error: %s", v.expr, got, wantErr)
 				case wantErr != "" && err.Error() != wantErr:
@@ -61,7 +57,7 @@ func TestOracleExpressions(t *testing.T) {
 				case wantErr == "" && got != wantVals[v.name]:
 					t.Errorf("${{ %s }} = %q, server says %q", v.expr, got, wantVals[v.name])
 				}
-				passed++
+				checked++
 			}
 		})
 		return nil
@@ -69,10 +65,10 @@ func TestOracleExpressions(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if passed == 0 {
+	if checked == 0 {
 		t.Fatal("no expression was checked")
 	}
-	t.Logf("%d expressions checked, %d skipped: not implemented yet", passed, skipped)
+	t.Logf("%d expressions checked", checked)
 }
 
 // evalToString evaluates src and converts the result to the string the
@@ -171,12 +167,14 @@ func readExpected(t *testing.T, dir string) (wantErr string, wantVals map[string
 	t.Helper()
 	data, err := os.ReadFile(filepath.Join(dir, "expected.error"))
 	if err == nil {
-		// The first line is the type of the error, the second the message.
-		lines := strings.Split(string(data), "\n")
-		if len(lines) < 2 {
+		// The first line is the type of the error, the rest the message.
+		// Another error after it starts with the name of the file.
+		_, msg, ok := strings.Cut(strings.TrimRight(string(data), "\n"), "\n")
+		if !ok {
 			t.Fatalf("bad expected.error: %q", data)
 		}
-		return errorPrefixRE.ReplaceAllString(lines[1], ""), nil
+		msg, _, _ = strings.Cut(msg, "\n/")
+		return errorPrefixRE.ReplaceAllString(msg, ""), nil
 	}
 	if !errors.Is(err, fs.ErrNotExist) {
 		t.Fatal(err)

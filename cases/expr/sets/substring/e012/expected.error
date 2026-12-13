@@ -1,0 +1,3 @@
+PipelineValidationException
+/azure-pipelines.yml (Line: 4, Col: 7): StartIndex cannot be less than zero.
+Parameter name: startIndex

@@ -5,6 +5,7 @@ import (
 	"slices"
 	"strings"
 	"unicode"
+	"unicode/utf16"
 )
 
 type function struct {
@@ -28,8 +29,7 @@ func newFunctions(fns ...*function) map[string]*function {
 	return m
 }
 
-// TemplateFunctions are the functions available in ${{ }} template
-// expressions. Those without eval are not implemented yet.
+// TemplateFunctions are the functions available in ${{ }} template expressions.
 var TemplateFunctions = newFunctions(
 	&function{name: "and", min: 2, max: -1, eval: fnAnd},
 	&function{name: "or", min: 2, max: -1, eval: fnOr},
@@ -56,9 +56,9 @@ var TemplateFunctions = newFunctions(
 	&function{name: "length", min: 1, max: 1, eval: fnLength},
 	&function{name: "coalesce", min: 2, max: -1, eval: fnCoalesce},
 	&function{name: "iif", min: 3, max: 3, eval: fnIif},
-	&function{name: "substring", min: 2, max: 3},
-	&function{name: "format", min: 1, max: -1},
-	&function{name: "convertToJson", min: 1, max: 1},
+	&function{name: "substring", min: 2, max: 3, eval: fnSubstring},
+	&function{name: "format", min: 1, max: -1, eval: fnFormat},
+	&function{name: "convertToJson", min: 1, max: 1, eval: fnConvertToJSON},
 )
 
 func fnAnd(c *callContext) (Value, error) {
@@ -333,4 +333,53 @@ func fnIif(c *callContext) (Value, error) {
 		return vals[1], nil
 	}
 	return vals[2], nil
+}
+
+// fnSubstring is .NET's String.Substring: substring(s, start) or
+// substring(s, start, length), in UTF-16 code units. The errors are .NET's,
+// with the name of its parameter on a second line, checked in .NET's order.
+func fnSubstring(c *callContext) (Value, error) {
+	vals, err := c.all()
+	if err != nil {
+		return Value{}, err
+	}
+	s, err := toString(vals[0])
+	if err != nil {
+		return Value{}, err
+	}
+	u := utf16.Encode([]rune(s))
+	start, err := int32Arg(vals[1])
+	if err != nil {
+		return Value{}, err
+	}
+	length := len(u) - start
+	if len(vals) == 3 {
+		if length, err = int32Arg(vals[2]); err != nil {
+			return Value{}, err
+		}
+	}
+	argErr := func(msg, param string) error {
+		return &EvalError{Msg: msg + "\nParameter name: " + param}
+	}
+	switch {
+	case start < 0:
+		return Value{}, argErr("StartIndex cannot be less than zero.", "startIndex")
+	case start > len(u):
+		return Value{}, argErr("startIndex cannot be larger than length of string.", "startIndex")
+	case length < 0:
+		return Value{}, argErr("Length cannot be less than zero.", "length")
+	case start > len(u)-length:
+		return Value{}, argErr("Index and length must refer to a location within the string.", "length")
+	}
+	return Str(string(utf16.Decode(u[start : start+length]))), nil
+}
+
+// int32Arg converts a function argument to a number and rounds it, halves to
+// the even integer.
+func int32Arg(v Value) (int, error) {
+	n, ok := v.asNumber()
+	if !ok {
+		return 0, conversionError(v, KindNumber)
+	}
+	return toInt32(roundHalfEven(n.rat()))
 }

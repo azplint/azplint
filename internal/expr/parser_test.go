@@ -81,10 +81,3 @@ func TestParseErrors(t *testing.T) {
 		t.Errorf("Parse of an empty expression: got %v, want %v", err, ErrExpressionExpected)
 	}
 }
-
-func TestNotImplemented(t *testing.T) {
-	_, err := evalToString("format('a')", &Context{})
-	if _, ok := errors.AsType[*NotImplementedError](err); !ok {
-		t.Errorf("got %v, want a NotImplementedError", err)
-	}
-}

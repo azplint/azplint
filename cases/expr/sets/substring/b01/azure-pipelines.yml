@@ -1,0 +1,31 @@
+trigger: none
+pr: none
+variables:
+  v01: ${{ substring('abcdef', 1, 3) }}
+  v02: ${{ substring('abcdef', 2) }}
+  v03: ${{ substring('abcdef', 0) }}
+  v04: ${{ substring('abcdef', 6) }}
+  v05: ${{ substring('abcdef', 6, 0) }}
+  v06: ${{ substring('abcdef', 0, 6) }}
+  v07: ${{ substring('', 0) }}
+  v08: ${{ substring('', 0, 0) }}
+  v09: ${{ substring(12345, 1, 2) }}
+  v10: ${{ substring(true, 0, 2) }}
+  v11: ${{ substring(1.2.3, 2) }}
+  v12: ${{ substring(variables.missing, 0, 0) }}
+  v13: ${{ substring('abcdef', '1', '2') }}
+  v14: ${{ substring('abcdef', ' 1 ', 2) }}
+  v15: ${{ substring('abcdef', '', 2) }}
+  v16: ${{ substring('abcdef', variables.missing, 2) }}
+  v17: ${{ substring('abcdef', true, 2) }}
+  v18: ${{ substring('abcdef', 0.5, 1) }}
+  v19: ${{ substring('abcdef', 1.5, 1) }}
+  v20: ${{ substring('abcdef', 2.5, 1) }}
+  v21: ${{ substring('abcdef', 2.51, 1) }}
+  v22: ${{ substring('abcdef', 1.7, 2.2) }}
+  v23: ${{ substring('abcdef', -0.5, 1) }}
+  v24: ${{ substring('abcdef', 0, 0.5) }}
+  v25: ${{ substring('añb😀c', 2, 3) }}
+  v26: ${{ substring('añb😀c', 5) }}
+steps:
+  - script: echo

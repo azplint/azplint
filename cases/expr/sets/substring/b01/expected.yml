@@ -1,0 +1,65 @@
+trigger:
+  enabled: false
+pr:
+  enabled: false
+variables:
+- name: v01
+  value: bcd
+- name: v02
+  value: cdef
+- name: v03
+  value: abcdef
+- name: v04
+  value: ''
+- name: v05
+  value: ''
+- name: v06
+  value: abcdef
+- name: v07
+  value: ''
+- name: v08
+  value: ''
+- name: v09
+  value: 23
+- name: v10
+  value: Tr
+- name: v11
+  value: 2.3
+- name: v12
+  value: ''
+- name: v13
+  value: bc
+- name: v14
+  value: bc
+- name: v15
+  value: ab
+- name: v16
+  value: ab
+- name: v17
+  value: bc
+- name: v18
+  value: a
+- name: v19
+  value: c
+- name: v20
+  value: c
+- name: v21
+  value: d
+- name: v22
+  value: cd
+- name: v23
+  value: a
+- name: v24
+  value: ''
+- name: v25
+  value: "b\U0001F600"
+- name: v26
+  value: c
+stages:
+- stage: __default
+  jobs:
+  - job: Job
+    steps:
+    - task: CmdLine@2
+      inputs:
+        script: echo

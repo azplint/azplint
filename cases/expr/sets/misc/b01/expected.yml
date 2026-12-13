@@ -1,0 +1,104 @@
+trigger:
+  enabled: false
+pr:
+  enabled: false
+variables:
+- name: v01
+  value: a
+- name: v02
+  value: >-
+    [
+      "a",
+      "b"
+    ]
+- name: v03
+  value: '"a\"b\\c"'
+- name: v04
+  value: '"a[\n  \"x\"\n]b"'
+- name: v05
+  value: 1.5
+- name: v06
+  value: x
+- name: v07
+  value: yes
+- name: v08
+  value: True
+- name: v09
+  value: True
+- name: v10
+  value: a
+- name: v11
+  value: '0'
+- name: v12
+  value: False
+- name: v13
+  value: z
+- name: v14
+  value: b
+- name: v15
+  value: a
+- name: v16
+  value: 2
+- name: v17
+  value: ' '
+- name: v18
+  value: 1.5
+- name: v19
+  value: d
+- name: v20
+  value: aba
+- name: v21
+  value: '{}'
+- name: v22
+  value: '{x}'
+- name: v23
+  value: a
+- name: v24
+  value: ''
+- name: v25
+  value: 1.2.3
+- name: v26
+  value: x
+- name: v27
+  value: False
+- name: v28
+  value: ba
+- name: v29
+  value: '0'
+- name: v30
+  value: 5
+- name: v31
+  value: a
+- name: v32
+  value: ''
+- name: v33
+  value: '""'
+- name: v34
+  value: '0'
+- name: v35
+  value: '"1.2.3"'
+- name: v36
+  value: false
+- name: v37
+  value: null
+- name: v38
+  value: "\"é/<>&'\""
+- name: v39
+  value: >-
+    [
+      ""
+    ]
+- name: v40
+  value: 12345678901234567890123
+- name: v41
+  value: "\"\U0001F600\""
+- name: v42
+  value: -0.5
+stages:
+- stage: __default
+  jobs:
+  - job: Job
+    steps:
+    - task: CmdLine@2
+      inputs:
+        script: echo

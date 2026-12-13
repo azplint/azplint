@@ -173,8 +173,13 @@ func (n Number) arrayIndex() (int, error) {
 	if q.Sign() < 0 {
 		return -1, nil
 	}
-	if q.Cmp(big.NewInt(math.MaxInt32)) > 0 {
+	return toInt32(q)
+}
+
+// toInt32 returns i as an int if it fits in an Int32.
+func toInt32(i *big.Int) (int, error) {
+	if i.Cmp(big.NewInt(math.MinInt32)) < 0 || i.Cmp(big.NewInt(math.MaxInt32)) > 0 {
 		return 0, &EvalError{Msg: "Value was either too large or too small for an Int32."}
 	}
-	return int(q.Int64()), nil
+	return int(i.Int64()), nil
 }

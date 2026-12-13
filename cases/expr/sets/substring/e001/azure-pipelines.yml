@@ -1,0 +1,6 @@
+trigger: none
+pr: none
+variables:
+  v1: ${{ substring(split('a', ','), 0) }}
+steps:
+  - script: echo

@@ -1,0 +1,2 @@
+PipelineValidationException
+/azure-pipelines.yml (Line: 4, Col: 7): The format specifiers 'yyyy' are not valid for objects of type 'String'

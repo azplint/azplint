@@ -1,0 +1,47 @@
+trigger: none
+pr: none
+variables:
+  v01: ${{ coalesce('a', gt(1, 'abc')) }}
+  v02: ${{ convertToJson(split('a,b', ',')) }}
+  v03: ${{ convertToJson('a"b\c') }}
+  v04: ${{ convertToJson(format('a{0}b', convertToJson(split('x', ',')))) }}
+  v05: ${{ convertToJson(1.50) }}
+  v06: ${{ format('{0:}', 'x') }}
+  v07: ${{ iif(eq(1, 1), 'yes', 'no') }}
+  v08: ${{ in('a', 'a', gt(1, 'abc')) }}
+  v09: ${{ or(true, gt(1, 'abc')) }}
+  v10: ${{ coalesce('a', 'b') }}
+  v11: ${{ coalesce(0, 'x') }}
+  v12: ${{ coalesce(false, 'x') }}
+  v13: ${{ coalesce('', '', 'z') }}
+  v14: ${{ iif('', 'a', 'b') }}
+  v15: ${{ iif('false', 'a', 'b') }}
+  v16: ${{ iif(0, 1, 2) }}
+  v17: ${{ coalesce(' ', 'x') }}
+  v18: ${{ iif(true, 1.50, 'x') }}
+  v19: ${{ coalesce(variables.missing, 'd') }}
+  v20: ${{ format('{0}{1}{0}', 'a', 'b') }}
+  v21: ${{ format('{{}}') }}
+  v22: ${{ format('{{{0}}}', 'x') }}
+  v23: ${{ format('a') }}
+  v24: ${{ format('{0}', '') }}
+  v25: ${{ format('{0}', 1.2.3) }}
+  v26: ${{ format('{00}', 'x') }}
+  v27: ${{ format('{0}', false) }}
+  v28: ${{ format('{1}{0}', 'a', 'b') }}
+  v29: ${{ format('{0}', 0.00000004) }}
+  v30: ${{ format(5) }}
+  v31: ${{ format('{0}', 'a', 'unused') }}
+  v32: ${{ format('{0}', variables.missing) }}
+  v33: ${{ convertToJson('') }}
+  v34: ${{ convertToJson(0.00000004) }}
+  v35: ${{ convertToJson(1.2.3) }}
+  v36: ${{ convertToJson(false) }}
+  v37: ${{ convertToJson(variables.missing) }}
+  v38: ${{ convertToJson('é/<>&''') }}
+  v39: ${{ convertToJson(split('', ',')) }}
+  v40: ${{ convertToJson(12345678901234567890123) }}
+  v41: ${{ convertToJson('😀') }}
+  v42: ${{ convertToJson(-0.5) }}
+steps:
+  - script: echo
