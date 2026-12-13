@@ -155,6 +155,15 @@ func conversionError(v Value, to Kind) error {
 	return &EvalError{Msg: fmt.Sprintf("Unable to convert from %s to %s. Value: %s", v.kind, to, v.display())}
 }
 
+// toString converts v to a string for a function argument.
+func toString(v Value) (string, error) {
+	s, ok := v.AsString()
+	if !ok {
+		return "", conversionError(v, KindString)
+	}
+	return s, nil
+}
+
 // equal implements eq: the right side is converted to the type of the left
 // side, and a failed conversion means not equal.
 func equal(l, r Value) bool {
@@ -205,13 +214,13 @@ func compare(l, r Value) (int, error) {
 	}
 }
 
-// upperRune is the server's upper case of a character: Unicode simple case
-// mapping with two limits, found by mapping every cased character:
+// The server's case mapping is Unicode simple case mapping with two limits,
+// found by mapping every cased character:
 //
 //   - only mappings that map back: σ↔Σ, but ς, ı, ſ, µ, ǅ, ẞ and the
 //     Kelvin, Angstrom and Ohm signs stay as they are;
-//   - the tables are old: noServerUpper lists the characters Go maps and
-//     the server doesn't.
+//   - the tables are old: noServerUpper and noServerLower list the
+//     characters Go maps and the server doesn't.
 func upperRune(r rune) rune {
 	m := unicode.ToUpper(r)
 	if m == r || unicode.ToLower(m) != r || unicode.Is(noServerUpper, r) {
@@ -219,6 +228,17 @@ func upperRune(r rune) rune {
 	}
 	return m
 }
+
+func lowerRune(r rune) rune {
+	m := unicode.ToLower(r)
+	if m == r || unicode.ToUpper(m) != r || unicode.Is(noServerLower, r) {
+		return r
+	}
+	return m
+}
+
+func toUpperInvariant(s string) string { return strings.Map(upperRune, s) }
+func toLowerInvariant(s string) string { return strings.Map(lowerRune, s) }
 
 // upperUTF16 maps s to upper case and returns UTF-16 code units for ordinal
 // comparison, as .NET OrdinalIgnoreCase does.

@@ -1,0 +1,71 @@
+parameters:
+  - name: arr
+    type: object
+    default: [a, 1]
+  - name: emptyArr
+    type: object
+    default: []
+  - name: obj
+    type: object
+    default: {a: 1, B: x}
+  - name: emptyObj
+    type: object
+    default: {}
+  - name: nested
+    type: object
+    default: {list: [x, [y, z]], map: {k: v}}
+  - name: str
+    type: string
+    default: abc
+  - name: num
+    type: number
+    default: 5
+  - name: bool
+    type: boolean
+    default: true
+trigger: none
+pr: none
+variables:
+  v01: ${{ format('{{{0}}}', 'a') }}
+  v02: ${{ format('}}{{', 'a') }}
+  v03: ${{ format('{0}', '{1}', 'x') }}
+  v04: ${{ format('{0}', 1.5) }}
+  v05: ${{ format('{0}', 0.00000001) }}
+  v06: ${{ format('{0}', 1.2.3) }}
+  v07: ${{ format('{0}', true) }}
+  v08: ${{ format('{0}', variables.missing) }}
+  v09: ${{ format('') }}
+  v10: ${{ format('', 'a') }}
+  v11: ${{ format('a{0}b{1}c{2}d', 1, 2, 3) }}
+  v12: ${{ length('😀') }}
+  v13: ${{ length('á') }}
+  v14: ${{ length('𐐨') }}
+  v15: ${{ length(parameters.nested) }}
+  v16: ${{ length(parameters.nested.list[1]) }}
+  v17: ${{ coalesce('', variables.missing, '', 'x') }}
+  v18: ${{ coalesce(variables.missing, variables.missing) }}
+  v19: ${{ coalesce('', '') }}
+  v20: ${{ coalesce(false, 'x') }}
+  v21: ${{ coalesce(0.0, 'x') }}
+  v22: ${{ iif('', 'T', 'F') }}
+  v23: ${{ iif(' ', 'T', 'F') }}
+  v24: ${{ iif(parameters.emptyArr, 'T', 'F') }}
+  v25: ${{ iif(0.00000001, 'T', 'F') }}
+  v26: ${{ iif(-0, 'T', 'F') }}
+  v27: ${{ startsWith('abc', '') }}
+  v28: ${{ endsWith('abc', '') }}
+  v29: ${{ contains('abc', '') }}
+  v30: ${{ contains('', '') }}
+  v31: ${{ startsWith('', 'a') }}
+  v32: ${{ startsWith('ABC', 'ab') }}
+  v33: ${{ endsWith('straße', 'SSE') }}
+  v34: ${{ contains('İ', 'i') }}
+  v35: ${{ contains('ǅ', 'ǆ') }}
+  v36: ${{ startsWith('😀a', '😀') }}
+  v37: ${{ eq(1, ' 1') }}
+  v38: "${{ eq(1, '\u00851') }}"
+  v39: "${{ eq(1, '\u000B1\u000C') }}"
+  v40: ${{ eq(1, '　1') }}
+  v41: "${{ eq(1, '\u20281') }}"
+steps:
+  - script: echo

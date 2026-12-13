@@ -1,0 +1,2 @@
+PipelineValidationException
+/azure-pipelines.yml (Line: 4, Col: 7): Kind 'Number' not supported. Only arrays, strings, dictionaries, or collections are supported for the length function.

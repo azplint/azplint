@@ -1,0 +1,130 @@
+parameters:
+  - name: arr
+    type: object
+    default: [a, 1]
+  - name: emptyArr
+    type: object
+    default: []
+  - name: obj
+    type: object
+    default: {a: 1, B: x}
+  - name: emptyObj
+    type: object
+    default: {}
+  - name: nested
+    type: object
+    default: {list: [x, [y, z]], map: {k: v}}
+  - name: str
+    type: string
+    default: abc
+  - name: num
+    type: number
+    default: 5
+  - name: bool
+    type: boolean
+    default: true
+trigger: none
+pr: none
+variables:
+  v001: ${{ join(parameters.arr, split('a', ',')) }}
+  v002: ${{ join(parameters.obj, split('a', ',')) }}
+  v003: ${{ join(parameters.obj, 'x') }}
+  v004: ${{ join(parameters.arr, parameters.obj) }}
+  v005: ${{ containsValue(parameters.arr, ' 1 ') }}
+  v006: ${{ containsValue(parameters.arr, '1') }}
+  v007: ${{ containsValue(parameters.arr, '01') }}
+  v008: ${{ containsValue(parameters.arr, true) }}
+  v009: ${{ containsValue(parameters.arr, 'A') }}
+  v010: ${{ containsValue(split('1,a', ','), 1) }}
+  v011: ${{ in(' 1 ', 1) }}
+  v012: ${{ in(1, ' 1 ') }}
+  v013: ${{ in(true, 'a') }}
+  v014: ${{ in('a', true) }}
+  v015: ${{ notIn(' 1 ', 1) }}
+  v016: '${{ length(trim(''	a	'')) }}'
+  v017: "${{ length(trim('\u000Aa\u000D')) }}"
+  v018: "${{ length(trim('\u000B\u000Ca')) }}"
+  v019: "${{ length(trim('\u001C\u001D\u001E\u001Fa')) }}"
+  v020: "${{ length(trim('\u0085a')) }}"
+  v021: ${{ length(trim(' a')) }}
+  v022: ${{ length(trim(' a')) }}
+  v023: ${{ length(trim('᠎a')) }}
+  v024: ${{ length(trim('  a')) }}
+  v025: ${{ length(trim('​a')) }}
+  v026: "${{ length(trim('\u2028\u2029a')) }}"
+  v027: ${{ length(trim('  a')) }}
+  v028: ${{ length(trim('　a')) }}
+  v029: "${{ length(trim('\uFEFFa')) }}"
+  v030: "${{ length(trim('\u0000a')) }}"
+  v031: ${{ trim('  a  b  ') }}
+  v032: ${{ trim('') }}
+  v033: ${{ trim('   ') }}
+  v034: ${{ length(trim('   ')) }}
+  v035: ${{ upper('á') }}
+  v036: ${{ upper('σς') }}
+  v037: ${{ lower('Σ') }}
+  v038: ${{ upper('ǆ') }}
+  v039: ${{ lower('Ǆ') }}
+  v040: ${{ upper('ŉ') }}
+  v041: ${{ upper('ΐ') }}
+  v042: ${{ lower('ẞ') }}
+  v043: ${{ upper('ɐ') }}
+  v044: ${{ upper('ꞔ') }}
+  v045: ${{ lower('Ɪ') }}
+  v046: ${{ upper('ᲀ') }}
+  v047: ${{ upper('ა') }}
+  v048: ${{ lower('Ა') }}
+  v049: ${{ upper('ꭰ') }}
+  v050: ${{ lower('Ꭰ') }}
+  v051: ${{ lower('Ω') }}
+  v052: ${{ lower('Ⅻ') }}
+  v053: ${{ upper('ⓐ') }}
+  v054: ${{ upper('𐐨') }}
+  v055: ${{ lower('𐐀') }}
+  v056: ${{ upper('𞤢') }}
+  v057: ${{ length(upper('𐐨')) }}
+  v058: ${{ eq('𐐨', '𐐀') }}
+  v059: ${{ eq('ⓐ', 'Ⓐ') }}
+  v060: ${{ eq('ꭰ', 'Ꭰ') }}
+  v061: ${{ eq('ა', 'Ა') }}
+  v062: ${{ lt('a', 'B') }}
+  v063: ${{ lt('B', 'a') }}
+  v064: ${{ lt('_', 'a') }}
+  v065: ${{ lt('_', 'A') }}
+  v066: ${{ lt('Z', '_') }}
+  v067: ${{ lt('é', 'f') }}
+  v068: "${{ lt('😀', '\uFFFF') }}"
+  v069: ${{ lt('', '😀') }}
+  v070: ${{ replace('aaa', 'aa', 'X') }}
+  v071: ${{ replace('aaaa', 'aa', 'X') }}
+  v072: ${{ replace('aaa', 'a', 'aa') }}
+  v073: ${{ replace('abc', 'ABC', 'X') }}
+  v074: ${{ replace('a.b.c', '.', '') }}
+  v075: ${{ replace('abcabc', 'bc', '') }}
+  v076: ${{ replace('abc', 'abcd', 'X') }}
+  v077: ${{ replace('', 'a', 'X') }}
+  v078: ${{ replace('😀😀', '😀', 'x') }}
+  v079: ${{ replace('abc', 'b', '{0}') }}
+  v080: "${{ replace('a\u000Ab', '\u000A', ' ') }}"
+  v081: ${{ replace('abc', 1, 2) }}
+  v082: ${{ join('|', split('a,,b', ',')) }}
+  v083: ${{ join('|', split(',a,', ',')) }}
+  v084: ${{ join('|', split(',', ',')) }}
+  v085: ${{ length(split('a,,b', ',')) }}
+  v086: ${{ length(split(',', ',')) }}
+  v087: ${{ length(split('', '')) }}
+  v088: ${{ join('|', split('abc', 'abc')) }}
+  v089: ${{ join('|', split('abc', 'abcd')) }}
+  v090: ${{ join('|', split('a, b', ', ')) }}
+  v091: ${{ join('|', split('aXbxc', 'x')) }}
+  v092: ${{ join('|', split('😀a😀', '😀')) }}
+  v093: ${{ join('|', split('aaa', 'aa')) }}
+  v094: ${{ join('|', split('a b', ' ')) }}
+  v095: "${{ join('|', split('a\u000Ab', '\u000A')) }}"
+  v096: ${{ length(split(parameters.str, 'b')) }}
+  v097: ${{ format('{0}{0}', 'a') }}
+  v098: ${{ format('{1}{0}', 'a', 'b') }}
+  v099: ${{ format('{00000000000000000000}', 'a') }}
+  v100: ${{ format('{{0}}', 'a') }}
+steps:
+  - script: echo

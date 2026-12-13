@@ -29,7 +29,9 @@ type callContext struct {
 
 func (c *callContext) n() int { return len(c.args) }
 
-// arg evaluates an argument.
+// arg evaluates one argument. and, or, in and coalesce use it to stop at the
+// first argument that decides the result: a later one that would fail is
+// never evaluated.
 func (c *callContext) arg(i int) (Value, error) { return eval(c.args[i]) }
 
 func (c *callContext) all() ([]Value, error) {

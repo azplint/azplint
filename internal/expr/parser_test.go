@@ -79,7 +79,7 @@ func TestParseErrors(t *testing.T) {
 }
 
 func TestNotImplemented(t *testing.T) {
-	for _, src := range []string{"upper('a')", "parameters.x", "not(true).x"} {
+	for _, src := range []string{"split('a', ',')", "parameters.x", "not(true).x"} {
 		_, err := evalToString(src)
 		var ni *NotImplementedError
 		if !errors.As(err, &ni) {

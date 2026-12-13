@@ -1,0 +1,87 @@
+trigger: none
+pr: none
+variables:
+  v01: ${{ contains('Hello', 'ELL') }}
+  v02: ${{ contains(123, 2) }}
+  v03: ${{ contains('STRASSE', 'straße') }}
+  v04: ${{ endsWith('Hello', 'LO') }}
+  v05: ${{ format('{0}-{1}', 'a', 2) }}
+  v06: ${{ format('{0}', 1.50) }}
+  v07: ${{ join(';', split('a,b,c', ',')) }}
+  v08: ${{ length(split('a,b', ',')) }}
+  v09: ${{ length('hello') }}
+  v10: ${{ length('ab😀') }}
+  v11: ${{ lower('ABC') }}
+  v12: ${{ lower('ÀÉÎ') }}
+  v13: ${{ upper('ı') }}
+  v14: ${{ lower('İ') }}
+  v15: ${{ upper('ǆ') }}
+  v16: ${{ lower(true) }}
+  v17: ${{ upper(1.5) }}
+  v18: ${{ lower(1.2.3) }}
+  v19: ${{ upper('ß') }}
+  v20: ${{ lower('ΣΑΣ') }}
+  v21: ${{ upper('ﬁ') }}
+  v22: ${{ lower('') }}
+  v23: ${{ contains('abc', '') }}
+  v24: ${{ contains('', '') }}
+  v25: ${{ contains(true, 'ru') }}
+  v26: ${{ contains(1.50, '.5') }}
+  v27: ${{ contains(1.2.3, '2.3') }}
+  v28: ${{ startsWith('abc', '') }}
+  v29: ${{ endsWith('', 'a') }}
+  v30: ${{ startsWith(10, 1) }}
+  v31: ${{ contains('ǅ', 'ǆ') }}
+  v32: ${{ endsWith('İ', 'i') }}
+  v33: ${{ startsWith('abc', 'ABCD') }}
+  v34: ${{ contains('a.b', '.') }}
+  v35: ${{ replace('aaa', 'aa', 'b') }}
+  v36: ${{ replace('abc', 'b', '') }}
+  v37: ${{ replace(123, 2, 9) }}
+  v38: ${{ replace('a.b', '.', '..') }}
+  v39: ${{ replace(true, 'ru', 'RU') }}
+  v40: ${{ replace('', 'a', 'b') }}
+  v41: ${{ replace('aXa', 'x', 'y') }}
+  v42: ${{ join(',', split('', ',')) }}
+  v43: ${{ length(split('', ',')) }}
+  v44: ${{ join('|', split('a,b', '')) }}
+  v45: ${{ join('', split('a,b,c', ',')) }}
+  v46: ${{ join(', ', split('a b', ' ')) }}
+  v47: ${{ length(split('a,b,', ',')) }}
+  v48: ${{ join(1, split('a,b', ',')) }}
+  v49: ${{ join(',', 5) }}
+  v50: ${{ join(',', true) }}
+  v51: ${{ join(',', split(123, 2)) }}
+  v52: ${{ join('-', split('aXbxc', 'x')) }}
+  v53: ${{ join(',', split('a,b', ',')[1]) }}
+  v54: ${{ upper('ǅ') }}
+  v55: ${{ lower('ǅ') }}
+  v56: ${{ eq('ǅ', 'Ǆ') }}
+  v57: ${{ eq('ǆ', 'Ǆ') }}
+  v58: ${{ eq('ǅ', 'ǆ') }}
+  v59: ${{ upper('ſ') }}
+  v60: ${{ eq('ſ', 'S') }}
+  v61: ${{ eq('ı', 'I') }}
+  v62: ${{ eq('ß', 'ẞ') }}
+  v63: ${{ upper('ǳ') }}
+  v64: ${{ eq('µ', 'Μ') }}
+  v65: ${{ upper('µ') }}
+  v66: ${{ eq('K', 'K') }}
+  v67: ${{ lower('K') }}
+  v68: ${{ eq('ǈ', 'ǉ') }}
+  v69: ${{ trim(' a b ') }}
+  v70: ${{ trim('') }}
+  v71: ${{ trim(5) }}
+  v72: ${{ length('') }}
+  v73: ${{ length('é') }}
+  v74: ${{ trim(true) }}
+  v75: ${{ length(trim('  x  ')) }}
+  v76: ${{ replace('a-b-c', '-', '_') }}
+  v77: ${{ replace('aAa', 'a', 'x') }}
+  v78: ${{ replace('abc', '', 'x') }}
+  v79: ${{ join('|', split('a--b-c', '--')) }}
+  v80: ${{ startsWith('Hello', 'he') }}
+  v81: ${{ trim('  x  ') }}
+  v82: ${{ upper('straße ä') }}
+steps:
+  - script: echo

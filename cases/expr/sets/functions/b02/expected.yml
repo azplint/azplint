@@ -1,0 +1,130 @@
+parameters:
+- name: arr
+  type: object
+  default:
+  - a
+  - 1
+- name: emptyArr
+  type: object
+  default: []
+- name: obj
+  type: object
+  default:
+    a: 1
+    B: x
+- name: emptyObj
+  type: object
+  default: {}
+- name: nested
+  type: object
+  default:
+    list:
+    - x
+    - - y
+      - z
+    map:
+      k: v
+- name: str
+  type: string
+  default: abc
+- name: num
+  type: number
+  default: 5
+- name: bool
+  type: boolean
+  default: true
+trigger:
+  enabled: false
+pr:
+  enabled: false
+variables:
+- name: v01
+  value: '{a}'
+- name: v02
+  value: '}{'
+- name: v03
+  value: '{1}'
+- name: v04
+  value: 1.5
+- name: v05
+  value: '0'
+- name: v06
+  value: 1.2.3
+- name: v07
+  value: True
+- name: v08
+  value: ''
+- name: v09
+  value: ''
+- name: v10
+  value: ''
+- name: v11
+  value: a1b2c3d
+- name: v12
+  value: 2
+- name: v13
+  value: 2
+- name: v14
+  value: 2
+- name: v15
+  value: 2
+- name: v16
+  value: 2
+- name: v17
+  value: x
+- name: v18
+  value: ''
+- name: v19
+  value: ''
+- name: v20
+  value: False
+- name: v21
+  value: '0'
+- name: v22
+  value: F
+- name: v23
+  value: T
+- name: v24
+  value: T
+- name: v25
+  value: T
+- name: v26
+  value: F
+- name: v27
+  value: True
+- name: v28
+  value: True
+- name: v29
+  value: True
+- name: v30
+  value: True
+- name: v31
+  value: False
+- name: v32
+  value: True
+- name: v33
+  value: False
+- name: v34
+  value: False
+- name: v35
+  value: False
+- name: v36
+  value: True
+- name: v37
+  value: False
+- name: v38
+  value: False
+- name: v39
+  value: True
+- name: v40
+  value: False
+- name: v41
+  value: False
+stages:
+- stage: __default
+  jobs:
+  - job: Job
+    steps:
+    - task: CmdLine@2
+      inputs:
+        script: echo

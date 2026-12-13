@@ -1,6 +1,10 @@
 package expr
 
-import "strings"
+import (
+	"slices"
+	"strings"
+	"unicode"
+)
 
 type function struct {
 	name     string
@@ -36,28 +40,25 @@ var TemplateFunctions = newFunctions(
 	&function{name: "ge", min: 2, max: 2, eval: compareFn(func(c int) bool { return c >= 0 })},
 	&function{name: "lt", min: 2, max: 2, eval: compareFn(func(c int) bool { return c < 0 })},
 	&function{name: "le", min: 2, max: 2, eval: compareFn(func(c int) bool { return c <= 0 })},
-	&function{name: "in", min: 2, max: -1},
-	&function{name: "notIn", min: 2, max: -1},
+	&function{name: "in", min: 2, max: -1, eval: fnIn},
+	&function{name: "notIn", min: 2, max: -1, eval: fnNotIn},
 	&function{name: "containsValue", min: 2, max: 2},
-	&function{name: "contains", min: 2, max: 2},
-	&function{name: "startsWith", min: 2, max: 2},
-	&function{name: "endsWith", min: 2, max: 2},
-	&function{name: "lower", min: 1, max: 1},
-	&function{name: "upper", min: 1, max: 1},
-	&function{name: "trim", min: 1, max: 1},
-	&function{name: "replace", min: 2, max: 3},
+	&function{name: "contains", min: 2, max: 2, eval: stringTest(containsUTF16)},
+	&function{name: "startsWith", min: 2, max: 2, eval: stringTest(func(s, p []uint16) bool { return len(p) <= len(s) && slices.Equal(s[:len(p)], p) })},
+	&function{name: "endsWith", min: 2, max: 2, eval: stringTest(func(s, p []uint16) bool { return len(p) <= len(s) && slices.Equal(s[len(s)-len(p):], p) })},
+	&function{name: "lower", min: 1, max: 1, eval: stringMap(toLowerInvariant)},
+	&function{name: "upper", min: 1, max: 1, eval: stringMap(toUpperInvariant)},
+	&function{name: "trim", min: 1, max: 1, eval: stringMap(func(s string) string { return strings.TrimFunc(s, unicode.IsSpace) })},
+	&function{name: "replace", min: 2, max: 3, eval: fnReplace},
 	&function{name: "split", min: 2, max: 2},
 	&function{name: "join", min: 2, max: 2},
 	&function{name: "length", min: 1, max: 1},
-	&function{name: "coalesce", min: 2, max: -1},
-	&function{name: "iif", min: 3, max: 3},
+	&function{name: "coalesce", min: 2, max: -1, eval: fnCoalesce},
+	&function{name: "iif", min: 3, max: 3, eval: fnIif},
 	&function{name: "substring", min: 2, max: 3},
 	&function{name: "format", min: 1, max: -1},
 	&function{name: "convertToJson", min: 1, max: 1},
 )
-
-// and and or stop at the first argument that decides the result, so a later
-// argument that would fail is never evaluated.
 
 func fnAnd(c *callContext) (Value, error) {
 	for i := 0; i < c.n(); i++ {
@@ -131,4 +132,125 @@ func compareFn(match func(int) bool) func(c *callContext) (Value, error) {
 		}
 		return Bool(match(cmp)), nil
 	}
+}
+
+func isIn(c *callContext) (bool, error) {
+	needle, err := c.arg(0)
+	if err != nil {
+		return false, err
+	}
+	for i := 1; i < c.n(); i++ {
+		v, err := c.arg(i)
+		if err != nil {
+			return false, err
+		}
+		if equal(needle, v) {
+			return true, nil
+		}
+	}
+	return false, nil
+}
+
+func fnIn(c *callContext) (Value, error) {
+	found, err := isIn(c)
+	return Bool(found), err
+}
+
+func fnNotIn(c *callContext) (Value, error) {
+	found, err := isIn(c)
+	return Bool(!found), err
+}
+
+// stringTest makes contains, startsWith and endsWith, which ignore case:
+// match gets both strings in upper case.
+func stringTest(match func(s, sub []uint16) bool) func(c *callContext) (Value, error) {
+	return func(c *callContext) (Value, error) {
+		s, err := allStrings(c)
+		if err != nil {
+			return Value{}, err
+		}
+		return Bool(match(upperUTF16(s[0]), upperUTF16(s[1]))), nil
+	}
+}
+
+func containsUTF16(s, sub []uint16) bool {
+	for i := 0; i+len(sub) <= len(s); i++ {
+		if slices.Equal(s[i:i+len(sub)], sub) {
+			return true
+		}
+	}
+	return false
+}
+
+// stringMap makes a function of one string that gives a string.
+func stringMap(f func(string) string) func(c *callContext) (Value, error) {
+	return func(c *callContext) (Value, error) {
+		s, err := allStrings(c)
+		if err != nil {
+			return Value{}, err
+		}
+		return Str(f(s[0])), nil
+	}
+}
+
+// allStrings evaluates the arguments and converts them to strings.
+func allStrings(c *callContext) ([]string, error) {
+	vals, err := c.all()
+	if err != nil {
+		return nil, err
+	}
+	out := make([]string, len(vals))
+	for i, v := range vals {
+		if out[i], err = toString(v); err != nil {
+			return nil, err
+		}
+	}
+	return out, nil
+}
+
+// fnReplace replaces every occurrence, with case. An empty search string
+// leaves the input as it is. The replacement is optional and defaults to "",
+// which the documentation doesn't mention.
+func fnReplace(c *callContext) (Value, error) {
+	s, err := allStrings(c)
+	if err != nil {
+		return Value{}, err
+	}
+	if len(s) == 2 {
+		s = append(s, "")
+	}
+	if s[1] == "" {
+		return Str(s[0]), nil
+	}
+	return Str(strings.ReplaceAll(s[0], s[1], s[2])), nil
+}
+
+// fnCoalesce gives the first argument that is neither null nor "", or the
+// last one.
+func fnCoalesce(c *callContext) (Value, error) {
+	var last Value
+	for i := 0; i < c.n(); i++ {
+		v, err := c.arg(i)
+		if err != nil {
+			return Value{}, err
+		}
+		if v.kind != KindNull && (v.kind != KindString || v.s != "") {
+			return v, nil
+		}
+		last = v
+	}
+	return last, nil
+}
+
+// fnIif evaluates all three arguments, unlike and/or: an error in the branch
+// that isn't taken is still raised.
+func fnIif(c *callContext) (Value, error) {
+	vals, err := c.all()
+	if err != nil {
+		return Value{}, err
+	}
+	if vals[0].Truthy() {
+		return vals[1], nil
+	}
+	return vals[2], nil
 }
