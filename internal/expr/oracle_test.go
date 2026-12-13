@@ -40,13 +40,13 @@ func TestOracleExpressions(t *testing.T) {
 			return err
 		}
 		t.Run(filepath.ToSlash(name), func(t *testing.T) {
-			vars := readVars(t, path)
+			vars, ctx := readCase(t, path)
 			wantErr, wantVals := readExpected(t, dir)
 			if wantErr != "" && len(vars) != 1 {
 				t.Fatalf("a case that expects an error must have one expression, has %d", len(vars))
 			}
 			for _, v := range vars {
-				got, err := evalToString(v.expr)
+				got, err := evalToString(v.expr, ctx)
 				var ni *NotImplementedError
 				switch {
 				case errors.As(err, &ni):
@@ -77,29 +77,48 @@ func TestOracleExpressions(t *testing.T) {
 
 // evalToString evaluates src and converts the result to the string the
 // server puts into a variable.
-func evalToString(src string) (string, error) {
-	e, err := Parse(src)
+func evalToString(src string, ctx *Context) (string, error) {
+	e, err := Parse(src, ParseOptions{NamedValues: []string{"parameters", "variables"}})
 	if err != nil {
 		return "", err
 	}
-	v, err := e.Evaluate()
+	v, err := e.Evaluate(ctx)
 	if err != nil {
 		return "", err
 	}
-	if v.Kind() == KindArray {
+	switch v.Kind() {
+	case KindArray:
 		return "", errors.New("A sequence was not expected")
+	case KindObject:
+		return "", errors.New("A mapping was not expected")
 	}
 	s, _ := v.AsString()
 	return s, nil
 }
 
-// readVars returns the variables of a case, in order.
-func readVars(t *testing.T, path string) []exprVar {
+// readCase returns the variables of a case, in order, and the values its
+// expressions can use: parameters, from their defaults, and variables, which
+// is empty while a variable is being read.
+func readCase(t *testing.T, path string) ([]exprVar, *Context) {
 	t.Helper()
 	var doc struct {
+		Parameters []struct {
+			Name    string    `yaml:"name"`
+			Default yaml.Node `yaml:"default"`
+		} `yaml:"parameters"`
 		Variables yaml.Node `yaml:"variables"`
 	}
 	readYAML(t, path, &doc)
+
+	params := NewParameters()
+	for _, p := range doc.Parameters {
+		params.Set(p.Name, testValue(t, &p.Default))
+	}
+	ctx := &Context{NamedValues: map[string]Value{
+		"parameters": ObjectOf(params),
+		"variables":  ObjectOf(NewObjectIgnoreCase()),
+	}}
+
 	var vars []exprVar
 	// A mapping node holds its keys and values in turn.
 	for i := 0; i+1 < len(doc.Variables.Content); i += 2 {
@@ -113,7 +132,37 @@ func readVars(t *testing.T, path string) []exprVar {
 	if len(vars) == 0 {
 		t.Fatal("no variables")
 	}
-	return vars
+	return vars, ctx
+}
+
+// testValue converts the default of a parameter, as far as the cases need.
+func testValue(t *testing.T, n *yaml.Node) Value {
+	t.Helper()
+	switch n.Kind {
+	case yaml.SequenceNode:
+		items := make([]Value, len(n.Content))
+		for i, c := range n.Content {
+			items[i] = testValue(t, c)
+		}
+		return ArrayOf(items...)
+	case yaml.MappingNode:
+		obj := NewObject()
+		for i := 0; i+1 < len(n.Content); i += 2 {
+			obj.Set(n.Content[i].Value, testValue(t, n.Content[i+1]))
+		}
+		return ObjectOf(obj)
+	}
+	switch n.Tag {
+	case "!!str":
+		return Str(n.Value)
+	case "!!bool":
+		return Bool(n.Value == "true")
+	case "!!int":
+		num, _ := parseNumberLiteral(n.Value)
+		return Num(num)
+	}
+	t.Fatalf("a parameter default of type %s isn't supported here", n.Tag)
+	return Value{}
 }
 
 // readExpected returns the error the server gave, or the value of each

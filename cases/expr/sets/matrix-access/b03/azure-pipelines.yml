@@ -1,0 +1,125 @@
+parameters:
+  - name: arr
+    type: object
+    default: [a, 1]
+  - name: emptyArr
+    type: object
+    default: []
+  - name: obj
+    type: object
+    default: {a: 1, B: x}
+  - name: emptyObj
+    type: object
+    default: {}
+  - name: nested
+    type: object
+    default: {list: [x, [y, z]], map: {k: v}}
+  - name: str
+    type: string
+    default: abc
+  - name: num
+    type: number
+    default: 5
+  - name: bool
+    type: boolean
+    default: true
+trigger: none
+pr: none
+variables:
+  v01: ${{ parameters.str[-1] }}
+  v02: ${{ parameters.str[1.5] }}
+  v03: ${{ parameters.str[2] }}
+  v04: ${{ parameters.str['0'] }}
+  v05: ${{ parameters.str['1'] }}
+  v06: ${{ parameters.str[' 1 '] }}
+  v07: ${{ parameters.str['a'] }}
+  v08: ${{ parameters.str['A'] }}
+  v09: ${{ parameters.str['b'] }}
+  v10: ${{ parameters.str['B'] }}
+  v11: ${{ parameters.str[true] }}
+  v12: ${{ parameters.str[false] }}
+  v13: ${{ parameters.str[''] }}
+  v14: ${{ parameters.str[variables.missing] }}
+  v15: ${{ parameters.str[1.2.3] }}
+  v16: ${{ parameters.str[1.10.0] }}
+  v17: ${{ parameters.str[parameters.arr] }}
+  v18: ${{ parameters.str[parameters.emptyArr] }}
+  v19: ${{ parameters.str[parameters.obj] }}
+  v20: ${{ parameters.str[parameters.emptyObj] }}
+  v21: ${{ parameters.num.a }}
+  v22: ${{ parameters.num.B }}
+  v23: ${{ parameters.num.length }}
+  v24: ${{ parameters.num[0] }}
+  v25: ${{ parameters.num[1] }}
+  v26: ${{ parameters.num[-1] }}
+  v27: ${{ parameters.num[1.5] }}
+  v28: ${{ parameters.num[2] }}
+  v29: ${{ parameters.num['0'] }}
+  v30: ${{ parameters.num['1'] }}
+  v31: ${{ parameters.num[' 1 '] }}
+  v32: ${{ parameters.num['a'] }}
+  v33: ${{ parameters.num['A'] }}
+  v34: ${{ parameters.num['b'] }}
+  v35: ${{ parameters.num['B'] }}
+  v36: ${{ parameters.num[true] }}
+  v37: ${{ parameters.num[false] }}
+  v38: ${{ parameters.num[''] }}
+  v39: ${{ parameters.num[variables.missing] }}
+  v40: ${{ parameters.num[1.2.3] }}
+  v41: ${{ parameters.num[1.10.0] }}
+  v42: ${{ parameters.num[parameters.arr] }}
+  v43: ${{ parameters.num[parameters.emptyArr] }}
+  v44: ${{ parameters.num[parameters.obj] }}
+  v45: ${{ parameters.num[parameters.emptyObj] }}
+  v46: ${{ parameters.bool.a }}
+  v47: ${{ parameters.bool.B }}
+  v48: ${{ parameters.bool.length }}
+  v49: ${{ parameters.bool[0] }}
+  v50: ${{ parameters.bool[1] }}
+  v51: ${{ parameters.bool[-1] }}
+  v52: ${{ parameters.bool[1.5] }}
+  v53: ${{ parameters.bool[2] }}
+  v54: ${{ parameters.bool['0'] }}
+  v55: ${{ parameters.bool['1'] }}
+  v56: ${{ parameters.bool[' 1 '] }}
+  v57: ${{ parameters.bool['a'] }}
+  v58: ${{ parameters.bool['A'] }}
+  v59: ${{ parameters.bool['b'] }}
+  v60: ${{ parameters.bool['B'] }}
+  v61: ${{ parameters.bool[true] }}
+  v62: ${{ parameters.bool[false] }}
+  v63: ${{ parameters.bool[''] }}
+  v64: ${{ parameters.bool[variables.missing] }}
+  v65: ${{ parameters.bool[1.2.3] }}
+  v66: ${{ parameters.bool[1.10.0] }}
+  v67: ${{ parameters.bool[parameters.arr] }}
+  v68: ${{ parameters.bool[parameters.emptyArr] }}
+  v69: ${{ parameters.bool[parameters.obj] }}
+  v70: ${{ parameters.bool[parameters.emptyObj] }}
+  v71: ${{ split('a', ',').a }}
+  v72: ${{ split('a', ',').B }}
+  v73: ${{ split('a', ',').length }}
+  v74: ${{ split('a', ',')[0] }}
+  v75: ${{ split('a', ',')[1] }}
+  v76: ${{ split('a', ',')[-1] }}
+  v77: ${{ split('a', ',')[1.5] }}
+  v78: ${{ split('a', ',')[2] }}
+  v79: ${{ split('a', ',')['0'] }}
+  v80: ${{ split('a', ',')['1'] }}
+  v81: ${{ split('a', ',')[' 1 '] }}
+  v82: ${{ split('a', ',')['a'] }}
+  v83: ${{ split('a', ',')['A'] }}
+  v84: ${{ split('a', ',')['b'] }}
+  v85: ${{ split('a', ',')['B'] }}
+  v86: ${{ split('a', ',')[true] }}
+  v87: ${{ split('a', ',')[false] }}
+  v88: ${{ split('a', ',')[''] }}
+  v89: ${{ split('a', ',')[variables.missing] }}
+  v90: ${{ split('a', ',')[1.2.3] }}
+  v91: ${{ split('a', ',')[1.10.0] }}
+  v92: ${{ split('a', ',')[parameters.arr] }}
+  v93: ${{ split('a', ',')[parameters.emptyArr] }}
+  v94: ${{ split('a', ',')[parameters.obj] }}
+  v95: ${{ split('a', ',')[parameters.emptyObj] }}
+steps:
+  - script: echo

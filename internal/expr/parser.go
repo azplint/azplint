@@ -6,13 +6,26 @@ type node any
 
 type literalNode struct{ v Value }
 
+// namedValueNode is parameters, variables and the like.
+type namedValueNode struct{ name string }
+
 type callNode struct {
 	fn   *function
 	args []node
 }
 
+// propertyNode is target.name.
+type propertyNode struct {
+	target node
+	name   string
+}
+
 // indexNode is target[index].
 type indexNode struct{ target, index node }
+
+// wildcardNode is target.* or target[*]: every item of an array or value of
+// an object.
+type wildcardNode struct{ target node }
 
 // Expression is a parsed expression.
 type Expression struct {
@@ -20,10 +33,18 @@ type Expression struct {
 	root node
 }
 
+// ParseOptions say which names an expression may use.
+type ParseOptions struct {
+	// NamedValues are the names that can start a reference, such as
+	// "parameters" and "variables". Matched without regard to case.
+	NamedValues []string
+}
+
 type parser struct {
 	src  string
 	toks []token
 	i    int
+	opts ParseOptions
 	// unknown is the first unknown name. The server reports it only if the
 	// rest of the expression has no syntax error: "foo(" is an unclosed
 	// function, "foo)" an unexpected ')'.
@@ -35,8 +56,8 @@ type unknownNode struct{}
 
 // Parse parses an expression, the text between ${{ and }} without the
 // surrounding whitespace.
-func Parse(src string) (*Expression, error) {
-	p := &parser{src: src, toks: lex(src)}
+func Parse(src string, opts ParseOptions) (*Expression, error) {
+	p := &parser{src: src, toks: lex(src), opts: opts}
 	root, err := p.parseValue()
 	if err != nil {
 		return nil, err
@@ -89,6 +110,13 @@ func parseVersionLiteral(s string) (Version, bool) {
 	return parseVersion(s)
 }
 
+// parenAtEnd reports whether the next tokens are '(' and the end. A named
+// value is then "Unclosed function" (parameters(), while parameters(1) is
+// an unexpected '('); a boolean isn't (true( is an unexpected '(').
+func (p *parser) parenAtEnd() bool {
+	return p.isPunct(p.peek(), "(") && p.toks[p.i+1].kind == tokEOF
+}
+
 func (p *parser) parseValue() (node, error) {
 	t := p.next()
 	switch t.kind {
@@ -114,8 +142,13 @@ func (p *parser) parseValue() (node, error) {
 		if strings.EqualFold(t.raw, "true") || strings.EqualFold(t.raw, "false") {
 			return literalNode{Bool(strings.EqualFold(t.raw, "true"))}, nil
 		}
-		if strings.EqualFold(t.raw, "parameters") || strings.EqualFold(t.raw, "variables") {
-			return nil, &NotImplementedError{What: t.raw}
+		for _, name := range p.opts.NamedValues {
+			if strings.EqualFold(name, t.raw) {
+				if p.parenAtEnd() {
+					return nil, p.errorAt(ErrUnclosedFunction, t)
+				}
+				return p.parsePostfix(namedValueNode{name: name})
+			}
 		}
 		if lookupFunction(TemplateFunctions, t.raw) != nil {
 			if !p.isPunct(p.peek(), "(") {
@@ -182,20 +215,51 @@ func (p *parser) parseCall(name token) (node, error) {
 	}
 }
 
-// parsePostfix parses .name and [index] after a name or a call.
+// parsePostfix parses any number of .name, .*, [index] and [*] after a named
+// value or a call.
 func (p *parser) parsePostfix(target node) (node, error) {
 	for {
-		open := p.peek()
-		if p.isPunct(open, ".") {
-			return nil, &NotImplementedError{What: open.raw}
-		}
-		if !p.isPunct(open, "[") {
+		var err error
+		switch t := p.peek(); {
+		case p.isPunct(t, "."):
+			target, err = p.parseProperty(target)
+		case p.isPunct(t, "["):
+			target, err = p.parseIndex(target)
+		default:
 			return target, nil
 		}
-		p.next()
-		if star := p.peek(); p.isPunct(star, "*") {
-			return nil, &NotImplementedError{What: star.raw}
+		if err != nil {
+			return nil, err
 		}
+	}
+}
+
+// parseProperty parses .name or .* after target.
+func (p *parser) parseProperty(target node) (node, error) {
+	dot := p.next()
+	name := p.next()
+	switch {
+	case name.kind == tokEOF:
+		return nil, p.errorAt(ErrExpectedPropertyName, dot)
+	case p.isPunct(name, "*"):
+		return wildcardNode{target: target}, nil
+	case name.kind == tokKeyword && isIdentifier(name.raw):
+		return propertyNode{target: target, name: name.raw}, nil
+	default:
+		// Not errorAt: even a malformed number is unexpected here, as in
+		// parameters.-
+		return nil, &ParseError{Err: ErrUnexpectedSymbol, Token: name.raw, Pos: name.pos, Expr: p.src}
+	}
+}
+
+// parseIndex parses [index] or [*] after target.
+func (p *parser) parseIndex(target node) (node, error) {
+	open := p.next()
+	var result node
+	if p.isPunct(p.peek(), "*") {
+		p.next()
+		result = wildcardNode{target: target}
+	} else {
 		index, err := p.parseValue()
 		if err == ErrExpressionExpected {
 			return nil, p.errorAt(ErrUnclosedIndexer, open)
@@ -203,13 +267,29 @@ func (p *parser) parsePostfix(target node) (node, error) {
 		if err != nil {
 			return nil, err
 		}
-		end := p.next()
-		if end.kind == tokEOF {
-			return nil, p.errorAt(ErrUnclosedIndexer, open)
-		}
-		if !p.isPunct(end, "]") {
-			return nil, p.errorAt(ErrUnexpectedSymbol, end)
-		}
-		target = indexNode{target: target, index: index}
+		result = indexNode{target: target, index: index}
 	}
+	end := p.next()
+	if end.kind == tokEOF {
+		return nil, p.errorAt(ErrUnclosedIndexer, open)
+	}
+	if !p.isPunct(end, "]") {
+		return nil, p.errorAt(ErrUnexpectedSymbol, end)
+	}
+	return result, nil
+}
+
+// isIdentifier reports whether s can be a property name after '.': ASCII
+// letters, digits and '_', not starting with a digit. parameters.a-b and
+// parameters.é are unexpected symbols; parameters['a-b'] works.
+func isIdentifier(s string) bool {
+	for i, c := range s {
+		switch {
+		case c == '_', c >= 'a' && c <= 'z', c >= 'A' && c <= 'Z':
+		case c >= '0' && c <= '9' && i > 0:
+		default:
+			return false
+		}
+	}
+	return s != ""
 }

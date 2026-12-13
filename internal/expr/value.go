@@ -18,10 +18,11 @@ const (
 	KindString
 	KindVersion
 	KindArray
+	KindObject
 )
 
 func (k Kind) String() string {
-	return [...]string{"Null", "Boolean", "Number", "String", "Version", "Array"}[k]
+	return [...]string{"Null", "Boolean", "Number", "String", "Version", "Array", "Object"}[k]
 }
 
 // Value is the result of an expression. Only the field of its kind is set.
@@ -32,6 +33,7 @@ type Value struct {
 	s    string
 	v    Version
 	arr  *Array
+	obj  *Object
 }
 
 // Array is a sequence. It is a pointer in Value so that eq can compare
@@ -42,17 +44,91 @@ type Array struct {
 	// server calls it "Object" in conversion errors, and a YAML sequence
 	// "Array".
 	collection bool
+	// filtered marks the result of a wildcard (.* or [*]): a property or
+	// index after it applies to each item.
+	filtered bool
 }
 
-func Null() Value         { return Value{kind: KindNull} }
-func Bool(b bool) Value   { return Value{kind: KindBoolean, b: b} }
-func Num(n Number) Value  { return Value{kind: KindNumber, n: n} }
-func Str(s string) Value  { return Value{kind: KindString, s: s} }
-func Ver(v Version) Value { return Value{kind: KindVersion, v: v} }
+// Object is a mapping that keeps the order of its keys.
+//
+// The keys of a YAML mapping are looked up with case: parameters.o.key
+// doesn't find Key. The containers the server builds, such as parameters
+// itself, ignore case.
+type Object struct {
+	keys       []string
+	vals       []Value
+	ignoreCase bool
+	// requireKey makes a missing key an error, "Key not found 'x'", as in
+	// parameters; elsewhere a missing key is null.
+	requireKey bool
+}
+
+// NewObject returns an empty object whose keys are looked up with case, like
+// a mapping read from YAML.
+func NewObject() *Object { return &Object{} }
+
+// NewObjectIgnoreCase returns an empty object whose keys ignore case.
+func NewObjectIgnoreCase() *Object { return &Object{ignoreCase: true} }
+
+// NewParameters returns an empty parameters container: keys ignore case, and
+// reading one that isn't there is an error.
+func NewParameters() *Object { return &Object{ignoreCase: true, requireKey: true} }
+
+func (o *Object) find(key string) int {
+	for i, k := range o.keys {
+		if k == key || (o.ignoreCase && equalFoldOrdinal(k, key)) {
+			return i
+		}
+	}
+	return -1
+}
+
+// Set adds or replaces a property.
+func (o *Object) Set(key string, v Value) {
+	if i := o.find(key); i >= 0 {
+		o.vals[i] = v
+		return
+	}
+	o.keys = append(o.keys, key)
+	o.vals = append(o.vals, v)
+}
+
+// Get returns a property.
+func (o *Object) Get(key string) (Value, bool) {
+	if i := o.find(key); i >= 0 {
+		return o.vals[i], true
+	}
+	return Null(), false
+}
+
+// Len returns the number of properties.
+func (o *Object) Len() int { return len(o.keys) }
+
+// lookup reads a property for an expression.
+func (o *Object) lookup(key string) (Value, error) {
+	v, ok := o.Get(key)
+	if !ok && o.requireKey {
+		return Value{}, &EvalError{Msg: fmt.Sprintf("Key not found '%s'", key)}
+	}
+	return v, nil
+}
+
+func Null() Value                  { return Value{kind: KindNull} }
+func Bool(b bool) Value            { return Value{kind: KindBoolean, b: b} }
+func Num(n Number) Value           { return Value{kind: KindNumber, n: n} }
+func Str(s string) Value           { return Value{kind: KindString, s: s} }
+func Ver(v Version) Value          { return Value{kind: KindVersion, v: v} }
+func ArrayOf(items ...Value) Value { return Value{kind: KindArray, arr: &Array{Items: items}} }
+func ObjectOf(o *Object) Value     { return Value{kind: KindObject, obj: o} }
 
 // collectionOf returns an array made by a function, such as split().
 func collectionOf(items ...Value) Value {
 	return Value{kind: KindArray, arr: &Array{Items: items, collection: true}}
+}
+
+// filteredOf returns the result of a wildcard.
+func filteredOf(items []Value) Value {
+	return Value{kind: KindArray, arr: &Array{Items: items, collection: true, filtered: true}}
 }
 
 func (v Value) Kind() Kind { return v.kind }
@@ -73,7 +149,7 @@ func (v Value) Truthy() bool {
 	}
 }
 
-// AsString converts v to a string. An array can't be converted.
+// AsString converts v to a string. Arrays and objects can't be converted.
 func (v Value) AsString() (string, bool) {
 	switch v.kind {
 	case KindNull:
@@ -162,7 +238,7 @@ func errorKindName(v Value) string {
 // display formats v for an error message: a string in quotes, a number,
 // boolean or null bare ("Value: 1.5", "Value: True", "Value: Null"), a
 // version with a v ("Value: v1.2.3"), and the type name for an array
-// ("Value: Object").
+// or object ("Value: Object").
 func (v Value) display() string {
 	switch v.kind {
 	case KindString:
@@ -210,18 +286,20 @@ func equal(l, r Value) bool {
 		return equalFoldOrdinal(l.s, rc.s)
 	case KindVersion:
 		return l.v.Cmp(rc.v) == 0
-	default: // KindArray
+	case KindArray:
 		return l.arr == rc.arr
+	default: // KindObject
+		return l.obj == rc.obj
 	}
 }
 
 // compare implements gt, ge, lt and le. Unlike eq, a failed conversion is an
 // error. A left side that isn't a boolean, number, string or version is
-// first converted to a number: null is 0, and an array is an error whatever
-// the right side is.
+// first converted to a number: null is 0, and an array or object is an error
+// whatever the right side is.
 func compare(l, r Value) (int, error) {
 	switch l.kind {
-	case KindNull, KindArray:
+	case KindNull, KindArray, KindObject:
 		n, ok := l.asNumber()
 		if !ok {
 			return 0, conversionError(l, KindNumber)

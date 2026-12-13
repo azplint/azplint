@@ -1,0 +1,2 @@
+PipelineValidationException
+/azure-pipelines.yml (Line: 29, Col: 7): Unexpected symbol: '['. Located at position 2 within expression: '1[parameters.emptyObj]'. For more help, refer to https://go.microsoft.com/fwlink/?linkid=842996

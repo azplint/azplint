@@ -1,0 +1,6 @@
+trigger: none
+pr: none
+variables:
+  v1: ${{ true['1'] }}
+steps:
+  - script: echo

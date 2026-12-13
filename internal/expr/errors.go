@@ -15,11 +15,12 @@ const (
 	ErrExpressionExpected = ServerError("An expression was expected")
 
 	// These are shown with their place, in a ParseError.
-	ErrUnrecognizedValue = ServerError("Unrecognized value")
-	ErrUnexpectedSymbol  = ServerError("Unexpected symbol")
-	ErrUnclosedFunction  = ServerError("Unclosed function")
-	ErrUnclosedIndexer   = ServerError("Unclosed indexer")
-	ErrExpectedOpenParen = ServerError("Expected '(' to follow a function")
+	ErrUnrecognizedValue    = ServerError("Unrecognized value")
+	ErrUnexpectedSymbol     = ServerError("Unexpected symbol")
+	ErrUnclosedFunction     = ServerError("Unclosed function")
+	ErrUnclosedIndexer      = ServerError("Unclosed indexer")
+	ErrExpectedPropertyName = ServerError("Expected a property name to follow the dereference operator '.'")
+	ErrExpectedOpenParen    = ServerError("Expected '(' to follow a function")
 )
 
 // ParseError is a server error with its place in the expression.

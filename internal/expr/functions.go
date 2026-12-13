@@ -162,19 +162,16 @@ func fnNotIn(c *callContext) (Value, error) {
 	return Bool(!found), err
 }
 
-// fnContainsValue looks for a value among the items of an array. Anything
-// else contains nothing.
+// fnContainsValue looks for a value among the items of an array or the
+// property values of an object. Anything else contains nothing.
 func fnContainsValue(c *callContext) (Value, error) {
 	vals, err := c.all()
 	if err != nil {
 		return Value{}, err
 	}
-	if vals[0].kind != KindArray {
-		return Bool(false), nil
-	}
 	// The value sought is the left side of the comparison, so its type
 	// wins: containsValue(split('1,a', ','), 1) compares numbers.
-	for _, item := range vals[0].arr.Items {
+	for _, item := range children(vals[0]) {
 		if equal(vals[1], item) {
 			return Bool(true), nil
 		}
@@ -264,8 +261,9 @@ func fnSplit(c *callContext) (Value, error) {
 	return collectionOf(items...), nil
 }
 
-// fnJoin joins the items of an array; an item that is an array becomes an
-// empty string. Any other value is returned as a string.
+// fnJoin joins the items of an array; an item that is an array or object
+// becomes an empty string. Any other value is returned as a string, an
+// object as an empty one.
 func fnJoin(c *callContext) (Value, error) {
 	vals, err := c.all()
 	if err != nil {
@@ -295,13 +293,15 @@ func fnLength(c *callContext) (Value, error) {
 	if err != nil {
 		return Value{}, err
 	}
-	switch v.kind {
-	case KindString:
+	switch {
+	case v.kind == KindString:
 		return Num(NumberFromInt(int64(utf16Len(v.s)))), nil
-	case KindArray:
+	case v.kind == KindArray && !v.arr.filtered: // the server can't count the result of a wildcard
 		return Num(NumberFromInt(int64(len(v.arr.Items)))), nil
+	case v.kind == KindObject:
+		return Num(NumberFromInt(int64(v.obj.Len()))), nil
 	default:
-		return Value{}, &EvalError{Msg: fmt.Sprintf("Kind '%s' not supported. Only arrays, strings, dictionaries, or collections are supported for the length function.", v.kind)}
+		return Value{}, &EvalError{Msg: fmt.Sprintf("Kind '%s' not supported. Only arrays, strings, dictionaries, or collections are supported for the length function.", errorKindName(v))}
 	}
 }
 

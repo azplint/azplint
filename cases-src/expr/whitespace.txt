@@ -1,0 +1,16 @@
+# Whitespace: tabs and runs of spaces between tokens. Lines are trimmed, so
+# whitespace at the ends of ${{ }} belongs to the template tests.
+eq(	1,	1)
+eq	(1, 1)
+parameters	.str
+parameters.	str
+parameters[	0]
+not(	true	)
+'a	b'
+length('	')
+eq(1,			1)
+eq(1,          1)
+eq(1, 1 )
+eq( 1, 1)
+param eters.str
+eq(1, 1)eq

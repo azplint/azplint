@@ -22,12 +22,12 @@ func TestLiterals(t *testing.T) {
 		{"1.2.3", KindVersion, "1.2.3"},
 	}
 	for _, tt := range tests {
-		e, err := Parse(tt.src)
+		e, err := Parse(tt.src, ParseOptions{})
 		if err != nil {
 			t.Errorf("Parse(%q): %v", tt.src, err)
 			continue
 		}
-		v, err := e.Evaluate()
+		v, err := e.Evaluate(&Context{})
 		if err != nil {
 			t.Errorf("Evaluate(%q): %v", tt.src, err)
 			continue
@@ -65,7 +65,7 @@ func TestParseErrors(t *testing.T) {
 		{"foo)", ErrUnexpectedSymbol, ")", 4},
 	}
 	for _, tt := range tests {
-		_, err := Parse(tt.src)
+		_, err := Parse(tt.src, ParseOptions{})
 		var pe *ParseError
 		if !errors.As(err, &pe) {
 			t.Errorf("Parse(%q): got %v, want a ParseError", tt.src, err)
@@ -77,16 +77,14 @@ func TestParseErrors(t *testing.T) {
 		}
 	}
 
-	if _, err := Parse(""); err != ErrExpressionExpected {
+	if _, err := Parse("", ParseOptions{}); err != ErrExpressionExpected {
 		t.Errorf("Parse of an empty expression: got %v, want %v", err, ErrExpressionExpected)
 	}
 }
 
 func TestNotImplemented(t *testing.T) {
-	for _, src := range []string{"format('a')", "parameters.x", "not(true).x", "not(true)[*]"} {
-		_, err := evalToString(src)
-		if _, ok := errors.AsType[*NotImplementedError](err); !ok {
-			t.Errorf("%q: got %v, want a NotImplementedError", src, err)
-		}
+	_, err := evalToString("format('a')", &Context{})
+	if _, ok := errors.AsType[*NotImplementedError](err); !ok {
+		t.Errorf("got %v, want a NotImplementedError", err)
 	}
 }

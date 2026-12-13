@@ -1,0 +1,130 @@
+parameters:
+  - name: arr
+    type: object
+    default: [a, 1]
+  - name: emptyArr
+    type: object
+    default: []
+  - name: obj
+    type: object
+    default: {a: 1, B: x}
+  - name: emptyObj
+    type: object
+    default: {}
+  - name: nested
+    type: object
+    default: {list: [x, [y, z]], map: {k: v}}
+  - name: str
+    type: string
+    default: abc
+  - name: num
+    type: number
+    default: 5
+  - name: bool
+    type: boolean
+    default: true
+trigger: none
+pr: none
+variables:
+  v001: ${{ variables.missing.a }}
+  v002: ${{ variables.missing.B }}
+  v003: ${{ variables.missing.length }}
+  v004: ${{ variables.missing[0] }}
+  v005: ${{ variables.missing[1] }}
+  v006: ${{ variables.missing[-1] }}
+  v007: ${{ variables.missing[1.5] }}
+  v008: ${{ variables.missing[2] }}
+  v009: ${{ variables.missing['0'] }}
+  v010: ${{ variables.missing['1'] }}
+  v011: ${{ variables.missing[' 1 '] }}
+  v012: ${{ variables.missing['a'] }}
+  v013: ${{ variables.missing['A'] }}
+  v014: ${{ variables.missing['b'] }}
+  v015: ${{ variables.missing['B'] }}
+  v016: ${{ variables.missing[true] }}
+  v017: ${{ variables.missing[false] }}
+  v018: ${{ variables.missing[''] }}
+  v019: ${{ variables.missing[variables.missing] }}
+  v020: ${{ variables.missing[1.2.3] }}
+  v021: ${{ variables.missing[1.10.0] }}
+  v022: ${{ variables.missing[parameters.arr] }}
+  v023: ${{ variables.missing[parameters.emptyArr] }}
+  v024: ${{ variables.missing[parameters.obj] }}
+  v025: ${{ variables.missing[parameters.emptyObj] }}
+  v026: ${{ parameters.arr.a }}
+  v027: ${{ parameters.arr.B }}
+  v028: ${{ parameters.arr.length }}
+  v029: ${{ parameters.arr[0] }}
+  v030: ${{ parameters.arr[1] }}
+  v031: ${{ parameters.arr[-1] }}
+  v032: ${{ parameters.arr[1.5] }}
+  v033: ${{ parameters.arr[2] }}
+  v034: ${{ parameters.arr['0'] }}
+  v035: ${{ parameters.arr['1'] }}
+  v036: ${{ parameters.arr[' 1 '] }}
+  v037: ${{ parameters.arr['a'] }}
+  v038: ${{ parameters.arr['A'] }}
+  v039: ${{ parameters.arr['b'] }}
+  v040: ${{ parameters.arr['B'] }}
+  v041: ${{ parameters.arr[true] }}
+  v042: ${{ parameters.arr[false] }}
+  v043: ${{ parameters.arr[''] }}
+  v044: ${{ parameters.arr[variables.missing] }}
+  v045: ${{ parameters.arr[1.2.3] }}
+  v046: ${{ parameters.arr[1.10.0] }}
+  v047: ${{ parameters.arr[parameters.arr] }}
+  v048: ${{ parameters.arr[parameters.emptyArr] }}
+  v049: ${{ parameters.arr[parameters.obj] }}
+  v050: ${{ parameters.arr[parameters.emptyObj] }}
+  v051: ${{ parameters.emptyArr.a }}
+  v052: ${{ parameters.emptyArr.B }}
+  v053: ${{ parameters.emptyArr.length }}
+  v054: ${{ parameters.emptyArr[0] }}
+  v055: ${{ parameters.emptyArr[1] }}
+  v056: ${{ parameters.emptyArr[-1] }}
+  v057: ${{ parameters.emptyArr[1.5] }}
+  v058: ${{ parameters.emptyArr[2] }}
+  v059: ${{ parameters.emptyArr['0'] }}
+  v060: ${{ parameters.emptyArr['1'] }}
+  v061: ${{ parameters.emptyArr[' 1 '] }}
+  v062: ${{ parameters.emptyArr['a'] }}
+  v063: ${{ parameters.emptyArr['A'] }}
+  v064: ${{ parameters.emptyArr['b'] }}
+  v065: ${{ parameters.emptyArr['B'] }}
+  v066: ${{ parameters.emptyArr[true] }}
+  v067: ${{ parameters.emptyArr[false] }}
+  v068: ${{ parameters.emptyArr[''] }}
+  v069: ${{ parameters.emptyArr[variables.missing] }}
+  v070: ${{ parameters.emptyArr[1.2.3] }}
+  v071: ${{ parameters.emptyArr[1.10.0] }}
+  v072: ${{ parameters.emptyArr[parameters.arr] }}
+  v073: ${{ parameters.emptyArr[parameters.emptyArr] }}
+  v074: ${{ parameters.emptyArr[parameters.obj] }}
+  v075: ${{ parameters.emptyArr[parameters.emptyObj] }}
+  v076: ${{ parameters.obj.a }}
+  v077: ${{ parameters.obj.B }}
+  v078: ${{ parameters.obj.length }}
+  v079: ${{ parameters.obj[0] }}
+  v080: ${{ parameters.obj[1] }}
+  v081: ${{ parameters.obj[-1] }}
+  v082: ${{ parameters.obj[1.5] }}
+  v083: ${{ parameters.obj[2] }}
+  v084: ${{ parameters.obj['0'] }}
+  v085: ${{ parameters.obj['1'] }}
+  v086: ${{ parameters.obj[' 1 '] }}
+  v087: ${{ parameters.obj['a'] }}
+  v088: ${{ parameters.obj['A'] }}
+  v089: ${{ parameters.obj['b'] }}
+  v090: ${{ parameters.obj['B'] }}
+  v091: ${{ parameters.obj[true] }}
+  v092: ${{ parameters.obj[false] }}
+  v093: ${{ parameters.obj[''] }}
+  v094: ${{ parameters.obj[variables.missing] }}
+  v095: ${{ parameters.obj[1.2.3] }}
+  v096: ${{ parameters.obj[1.10.0] }}
+  v097: ${{ parameters.obj[parameters.arr] }}
+  v098: ${{ parameters.obj[parameters.emptyArr] }}
+  v099: ${{ parameters.obj[parameters.obj] }}
+  v100: ${{ parameters.obj[parameters.emptyObj] }}
+steps:
+  - script: echo

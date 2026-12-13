@@ -1,0 +1,130 @@
+parameters:
+  - name: arr
+    type: object
+    default: [a, 1]
+  - name: emptyArr
+    type: object
+    default: []
+  - name: obj
+    type: object
+    default: {a: 1, B: x}
+  - name: emptyObj
+    type: object
+    default: {}
+  - name: nested
+    type: object
+    default: {list: [x, [y, z]], map: {k: v}}
+  - name: str
+    type: string
+    default: abc
+  - name: num
+    type: number
+    default: 5
+  - name: bool
+    type: boolean
+    default: true
+trigger: none
+pr: none
+variables:
+  v001: ${{ parameters.emptyObj.a }}
+  v002: ${{ parameters.emptyObj.B }}
+  v003: ${{ parameters.emptyObj.length }}
+  v004: ${{ parameters.emptyObj[0] }}
+  v005: ${{ parameters.emptyObj[1] }}
+  v006: ${{ parameters.emptyObj[-1] }}
+  v007: ${{ parameters.emptyObj[1.5] }}
+  v008: ${{ parameters.emptyObj[2] }}
+  v009: ${{ parameters.emptyObj['0'] }}
+  v010: ${{ parameters.emptyObj['1'] }}
+  v011: ${{ parameters.emptyObj[' 1 '] }}
+  v012: ${{ parameters.emptyObj['a'] }}
+  v013: ${{ parameters.emptyObj['A'] }}
+  v014: ${{ parameters.emptyObj['b'] }}
+  v015: ${{ parameters.emptyObj['B'] }}
+  v016: ${{ parameters.emptyObj[true] }}
+  v017: ${{ parameters.emptyObj[false] }}
+  v018: ${{ parameters.emptyObj[''] }}
+  v019: ${{ parameters.emptyObj[variables.missing] }}
+  v020: ${{ parameters.emptyObj[1.2.3] }}
+  v021: ${{ parameters.emptyObj[1.10.0] }}
+  v022: ${{ parameters.emptyObj[parameters.arr] }}
+  v023: ${{ parameters.emptyObj[parameters.emptyArr] }}
+  v024: ${{ parameters.emptyObj[parameters.obj] }}
+  v025: ${{ parameters.emptyObj[parameters.emptyObj] }}
+  v026: ${{ parameters.nested.a }}
+  v027: ${{ parameters.nested.B }}
+  v028: ${{ parameters.nested.length }}
+  v029: ${{ parameters.nested[0] }}
+  v030: ${{ parameters.nested[1] }}
+  v031: ${{ parameters.nested[-1] }}
+  v032: ${{ parameters.nested[1.5] }}
+  v033: ${{ parameters.nested[2] }}
+  v034: ${{ parameters.nested['0'] }}
+  v035: ${{ parameters.nested['1'] }}
+  v036: ${{ parameters.nested[' 1 '] }}
+  v037: ${{ parameters.nested['a'] }}
+  v038: ${{ parameters.nested['A'] }}
+  v039: ${{ parameters.nested['b'] }}
+  v040: ${{ parameters.nested['B'] }}
+  v041: ${{ parameters.nested[true] }}
+  v042: ${{ parameters.nested[false] }}
+  v043: ${{ parameters.nested[''] }}
+  v044: ${{ parameters.nested[variables.missing] }}
+  v045: ${{ parameters.nested[1.2.3] }}
+  v046: ${{ parameters.nested[1.10.0] }}
+  v047: ${{ parameters.nested[parameters.arr] }}
+  v048: ${{ parameters.nested[parameters.emptyArr] }}
+  v049: ${{ parameters.nested[parameters.obj] }}
+  v050: ${{ parameters.nested[parameters.emptyObj] }}
+  v051: ${{ parameters.nested.list.a }}
+  v052: ${{ parameters.nested.list.B }}
+  v053: ${{ parameters.nested.list.length }}
+  v054: ${{ parameters.nested.list[0] }}
+  v055: ${{ parameters.nested.list[-1] }}
+  v056: ${{ parameters.nested.list[2] }}
+  v057: ${{ parameters.nested.list['0'] }}
+  v058: ${{ parameters.nested.list['a'] }}
+  v059: ${{ parameters.nested.list['A'] }}
+  v060: ${{ parameters.nested.list['b'] }}
+  v061: ${{ parameters.nested.list['B'] }}
+  v062: ${{ parameters.nested.list[false] }}
+  v063: ${{ parameters.nested.list[''] }}
+  v064: ${{ parameters.nested.list[variables.missing] }}
+  v065: ${{ parameters.nested.list[1.2.3] }}
+  v066: ${{ parameters.nested.list[1.10.0] }}
+  v067: ${{ parameters.nested.list[parameters.arr] }}
+  v068: ${{ parameters.nested.list[parameters.emptyArr] }}
+  v069: ${{ parameters.nested.list[parameters.obj] }}
+  v070: ${{ parameters.nested.list[parameters.emptyObj] }}
+  v071: ${{ parameters.nested.map.a }}
+  v072: ${{ parameters.nested.map.B }}
+  v073: ${{ parameters.nested.map.length }}
+  v074: ${{ parameters.nested.map[0] }}
+  v075: ${{ parameters.nested.map[1] }}
+  v076: ${{ parameters.nested.map[-1] }}
+  v077: ${{ parameters.nested.map[1.5] }}
+  v078: ${{ parameters.nested.map[2] }}
+  v079: ${{ parameters.nested.map['0'] }}
+  v080: ${{ parameters.nested.map['1'] }}
+  v081: ${{ parameters.nested.map[' 1 '] }}
+  v082: ${{ parameters.nested.map['a'] }}
+  v083: ${{ parameters.nested.map['A'] }}
+  v084: ${{ parameters.nested.map['b'] }}
+  v085: ${{ parameters.nested.map['B'] }}
+  v086: ${{ parameters.nested.map[true] }}
+  v087: ${{ parameters.nested.map[false] }}
+  v088: ${{ parameters.nested.map[''] }}
+  v089: ${{ parameters.nested.map[variables.missing] }}
+  v090: ${{ parameters.nested.map[1.2.3] }}
+  v091: ${{ parameters.nested.map[1.10.0] }}
+  v092: ${{ parameters.nested.map[parameters.arr] }}
+  v093: ${{ parameters.nested.map[parameters.emptyArr] }}
+  v094: ${{ parameters.nested.map[parameters.obj] }}
+  v095: ${{ parameters.nested.map[parameters.emptyObj] }}
+  v096: ${{ parameters.str.a }}
+  v097: ${{ parameters.str.B }}
+  v098: ${{ parameters.str.length }}
+  v099: ${{ parameters.str[0] }}
+  v100: ${{ parameters.str[1] }}
+steps:
+  - script: echo

@@ -1,0 +1,6 @@
+trigger: none
+pr: none
+variables:
+  v1: ${{ param eters.str }}
+steps:
+  - script: echo

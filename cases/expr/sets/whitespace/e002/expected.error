@@ -1,0 +1,2 @@
+PipelineValidationException
+/azure-pipelines.yml (Line: 4, Col: 7): Unexpected symbol: 'eters'. Located at position 7 within expression: 'param eters.str'. For more help, refer to https://go.microsoft.com/fwlink/?linkid=842996
