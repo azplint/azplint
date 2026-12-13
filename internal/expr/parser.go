@@ -45,6 +45,9 @@ type parser struct {
 	toks []token
 	i    int
 	opts ParseOptions
+	// depth is the number of function calls and indexes open around the
+	// value being parsed.
+	depth int
 	// unknown is the first unknown name. The server reports it only if the
 	// rest of the expression has no syntax error: "foo(" is an unclosed
 	// function, "foo)" an unexpected ')'.
@@ -57,6 +60,9 @@ type unknownNode struct{}
 // Parse parses an expression, the text between ${{ and }} without the
 // surrounding whitespace.
 func Parse(src string, opts ParseOptions) (*Expression, error) {
+	if utf16Len(src) > MaxExpressionLength {
+		return nil, &LimitError{What: "length", Limit: MaxExpressionLength}
+	}
 	p := &parser{src: src, toks: lex(src), opts: opts}
 	root, err := p.parseValue()
 	if err != nil {
@@ -178,12 +184,16 @@ func (p *parser) parseCall(name token) (node, error) {
 		fn = &function{min: 0, max: -1} // unknown: any number of arguments
 	}
 	p.next() // (
+	if err := p.enter(); err != nil {
+		return nil, err
+	}
 	call := callNode{fn: fn}
 	if t := p.peek(); p.isPunct(t, ")") {
 		if fn.min > 0 {
 			return nil, p.errorAt(ErrUnexpectedSymbol, t)
 		}
 		p.next()
+		p.leave()
 		return p.parsePostfix(call)
 	}
 	for {
@@ -208,6 +218,7 @@ func (p *parser) parseCall(name token) (node, error) {
 			if len(call.args) < fn.min {
 				return nil, p.errorAt(ErrUnexpectedSymbol, t)
 			}
+			p.leave() // an index after the call isn't inside it
 			return p.parsePostfix(call)
 		default:
 			return nil, p.errorAt(ErrUnexpectedSymbol, t)
@@ -255,6 +266,10 @@ func (p *parser) parseProperty(target node) (node, error) {
 // parseIndex parses [index] or [*] after target.
 func (p *parser) parseIndex(target node) (node, error) {
 	open := p.next()
+	if err := p.enter(); err != nil {
+		return nil, err
+	}
+	defer p.leave()
 	var result node
 	if p.isPunct(p.peek(), "*") {
 		p.next()
@@ -278,6 +293,18 @@ func (p *parser) parseIndex(target node) (node, error) {
 	}
 	return result, nil
 }
+
+// enter opens a function call or an index. The server allows 49 of them
+// nested; the 50th is "Exceeded max expression depth 50".
+func (p *parser) enter() error {
+	p.depth++
+	if p.depth >= MaxExpressionDepth {
+		return &LimitError{What: "depth", Limit: MaxExpressionDepth}
+	}
+	return nil
+}
+
+func (p *parser) leave() { p.depth-- }
 
 // isIdentifier reports whether s can be a property name after '.': ASCII
 // letters, digits and '_', not starting with a digit. parameters.a-b and

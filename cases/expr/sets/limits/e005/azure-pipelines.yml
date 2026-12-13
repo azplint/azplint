@@ -1,0 +1,6 @@
+trigger: none
+pr: none
+variables:
+  v1: ${{ length(format('{0}', length(format('{0}', length(format('{0}', length(format('{0}', length(format('{0}', length(format('{0}', length(format('{0}', length(format('{0}', length(format('{0}', length(format('{0}', length(format('{0}', length(format('{0}', length(format('{0}', length(format('{0}', length(format('{0}', length(format('{0}', length(format('{0}', length(format('{0}', length(format('{0}', length(format('{0}', length(format('{0}', length(format('{0}', length(format('{0}', length(format('{0}', length(format('{0}', length(format('{0}', length(format('{0}', length(format('{0}', length(format('{0}', length(format('{0}', length(format('{0}', length(format('{0}', length(format('{0}', length(format('{0}', length(format('{0}', length(format('{0}', length(format('{0}', length(format('{0}', length(format('{0}', length(format('{0}', length(format('{0}', length(format('{0}', length(format('{0}', length(format('{0}', length(format('{0}', length(format('{0}', length(format('{0}', length(format('{0}', length(format('{0}', length(format('{0}', 1)))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))) }}
+steps:
+  - script: echo

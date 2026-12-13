@@ -1,0 +1,6 @@
+trigger: none
+pr: none
+variables:
+  v1: ${{ not(not(not(not(not(not(not(not(not(not(not(not(not(not(not(not(not(not(not(not(not(not(not(not(not(not(not(not(not(not(not(not(not(not(not(not(not(not(not(not(not(not(not(not(not(not(not(not(not(eq(1, 1)))))))))))))))))))))))))))))))))))))))))))))))))) }}
+steps:
+  - script: echo

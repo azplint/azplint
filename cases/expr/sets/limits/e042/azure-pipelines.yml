@@ -1,0 +1,6 @@
+trigger: none
+pr: none
+variables:
+  v1: ${{ not(not(not(not(not(not(not(not(not(not(not(not(not(not(not(not(not(not(not(not(not(not(not(not(not(not(not(not(not(not(not(not(not(not(not(not(not(not(not(not(not(not(not(not(not(not(not(not(not(split('a', ',')[0]))))))))))))))))))))))))))))))))))))))))))))))))) }}
+steps:
+  - script: echo

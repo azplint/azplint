@@ -36,6 +36,23 @@ func (e *ParseError) Error() string {
 		e.Err, e.Token, e.Pos, e.Expr)
 }
 
+// Limits on an expression, checked before and while parsing.
+const (
+	MaxExpressionLength = 21000 // UTF-16 code units
+	MaxExpressionDepth  = 50    // nested function calls and indexes
+)
+
+// LimitError is an expression that is too long or too deep. Its message has
+// no position.
+type LimitError struct {
+	What  string // "length" or "depth"
+	Limit int
+}
+
+func (e *LimitError) Error() string {
+	return fmt.Sprintf("Exceeded max expression %s %d. For more help, refer to https://go.microsoft.com/fwlink/?linkid=842996", e.What, e.Limit)
+}
+
 // EvalError is an error raised while evaluating, such as a failed conversion.
 type EvalError struct {
 	Msg string
