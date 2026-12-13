@@ -1,0 +1,23 @@
+trigger: none
+pr: none
+steps:
+  - script: "echo"
+    displayName: 'd'
+    env:
+      'A': "1"
+      "B": 'x'
+      C: |
+        multi
+        line
+      D: >-
+        folded
+  - script: |
+      echo a
+      echo b
+  - bash: echo ${{ 'x' }}
+    condition: eq(1, 1)
+  - task: CmdLine@2
+    inputs:
+      a: ${{ 'x' }}
+      b: "${{ 'x' }}"
+      c: 'pre ${{ ''x'' }}'

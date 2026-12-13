@@ -1,0 +1,172 @@
+parameters:
+- name: str
+  type: string
+  default: abc
+- name: num
+  type: number
+  default: 1.50
+- name: yes
+  type: boolean
+  default: true
+- name: arr
+  type: object
+  default:
+  - a
+  - 1
+- name: obj
+  type: object
+  default:
+    a: 1
+    B: x
+- name: empty
+  type: object
+  default: []
+trigger:
+  enabled: false
+pr:
+  enabled: false
+variables:
+- name: v01
+  value: '-'
+- name: v02
+  value: --
+- name: v03
+  value: '---'
+- name: v04
+  value: '- a'
+- name: v05
+  value: -a
+- name: v06
+  value: a-
+- name: v07
+  value: '?'
+- name: v08
+  value: '? a'
+- name: v09
+  value: ?a
+- name: v10
+  value: ':'
+- name: v11
+  value: ': a'
+- name: v12
+  value: :a
+- name: v13
+  value: 'a:'
+- name: v14
+  value: 'a: b'
+- name: v15
+  value: a:b
+- name: v16
+  value: a :b
+- name: v17
+  value: 'a #b'
+- name: v18
+  value: a#b
+- name: v19
+  value: '#a'
+- name: v20
+  value: '@a'
+- name: v21
+  value: '`a'
+- name: v22
+  value: '%a'
+- name: v23
+  value: '!a'
+- name: v24
+  value: '&a'
+- name: v25
+  value: '*a'
+- name: v26
+  value: '|'
+- name: v27
+  value: '|a'
+- name: v28
+  value: '>'
+- name: v29
+  value: '>a'
+- name: v30
+  value: "'"
+- name: v31
+  value: "'a"
+- name: v32
+  value: a'
+- name: v33
+  value: '"'
+- name: v34
+  value: '"a'
+- name: v35
+  value: a"
+- name: v36
+  value: '['
+- name: v37
+  value: '[a'
+- name: v38
+  value: a[
+- name: v39
+  value: ']'
+- name: v40
+  value: '{'
+- name: v41
+  value: '{a'
+- name: v42
+  value: a{
+- name: v43
+  value: '}'
+- name: v44
+  value: ','
+- name: v45
+  value: ',a'
+- name: v46
+  value: a,
+- name: v47
+  value: a, b
+- name: v48
+  value: a ,b
+- name: v49
+  value: '...'
+- name: v50
+  value: '....'
+- name: v51
+  value: a\b
+- name: v52
+  value: '\'
+- name: v53
+  value: $
+- name: v54
+  value: $(a)
+- name: v55
+  value: $[ variables.a ]
+- name: v56
+  value: a]
+- name: v57
+  value: a}
+- name: v58
+  value: a[b]
+- name: v59
+  value: a{b}
+- name: v60
+  value: a?
+- name: v61
+  value: a!
+- name: v62
+  value: a&b
+- name: v63
+  value: a*b
+- name: v64
+  value: a|b
+- name: v65
+  value: a>b
+- name: v66
+  value: a%b
+- name: v67
+  value: a@b
+- name: v68
+  value: a`b
+stages:
+- stage: __default
+  jobs:
+  - job: Job
+    steps:
+    - task: CmdLine@2
+      inputs:
+        script: echo

@@ -1,0 +1,48 @@
+parameters:
+  - name: str
+    type: string
+    default: abc
+  - name: num
+    type: number
+    default: 1.50
+  - name: yes
+    type: boolean
+    default: true
+  - name: arr
+    type: object
+    default: [a, 1]
+  - name: obj
+    type: object
+    default: {a: 1, B: x}
+  - name: empty
+    type: object
+    default: []
+trigger: none
+pr: none
+variables:
+  n0: ${{ 0 }}
+  s0: ${{ '0' }}
+  n1: ${{ 1 }}
+  s1: ${{ '1' }}
+  n05: ${{ 0.5 }}
+  s05: ${{ '0.5' }}
+  nm1: ${{ -1 }}
+  sm1: ${{ '-1' }}
+  nm05: ${{ -0.5 }}
+  n10: ${{ 10 }}
+  n15: ${{ 1.5 }}
+  b: ${{ true }}
+  sb: ${{ 'True' }}
+  bf: ${{ false }}
+  ver: ${{ 1.2.3 }}
+  sver: ${{ '1.2.3' }}
+  ver0: ${{ 0.1.2 }}
+  sver0: ${{ '0.1.2' }}
+  fmt0: ${{ format('{0}', 0) }}
+  text0: 0${{ '' }}
+  text00: ${{ 0 }}${{ 0 }}
+  textx0: x${{ 0 }}
+  len0: ${{ length('') }}
+  null: ${{ variables.missing }}
+steps:
+  - script: echo

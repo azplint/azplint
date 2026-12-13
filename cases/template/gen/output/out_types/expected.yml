@@ -1,0 +1,84 @@
+parameters:
+- name: str
+  type: string
+  default: abc
+- name: num
+  type: number
+  default: 1.50
+- name: yes
+  type: boolean
+  default: true
+- name: arr
+  type: object
+  default:
+  - a
+  - 1
+- name: obj
+  type: object
+  default:
+    a: 1
+    B: x
+- name: empty
+  type: object
+  default: []
+trigger:
+  enabled: false
+pr:
+  enabled: false
+variables:
+- name: n0
+  value: '0'
+- name: s0
+  value: 0
+- name: n1
+  value: 1
+- name: s1
+  value: 1
+- name: n05
+  value: '0.5'
+- name: s05
+  value: 0.5
+- name: nm1
+  value: -1
+- name: sm1
+  value: -1
+- name: nm05
+  value: -0.5
+- name: n10
+  value: 10
+- name: n15
+  value: 1.5
+- name: b
+  value: True
+- name: sb
+  value: True
+- name: bf
+  value: False
+- name: ver
+  value: 1.2.3
+- name: sver
+  value: 1.2.3
+- name: ver0
+  value: '0.1.2'
+- name: sver0
+  value: 0.1.2
+- name: fmt0
+  value: '0'
+- name: text0
+  value: '0'
+- name: text00
+  value: '00'
+- name: textx0
+  value: x0
+- name: len0
+  value: '0'
+- name: null
+  value: ''
+stages:
+- stage: __default
+  jobs:
+  - job: Job
+    steps:
+    - task: CmdLine@2
+      inputs:
+        script: echo

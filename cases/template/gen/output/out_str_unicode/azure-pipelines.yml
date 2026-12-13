@@ -1,0 +1,50 @@
+parameters:
+  - name: str
+    type: string
+    default: abc
+  - name: num
+    type: number
+    default: 1.50
+  - name: yes
+    type: boolean
+    default: true
+  - name: arr
+    type: object
+    default: [a, 1]
+  - name: obj
+    type: object
+    default: {a: 1, B: x}
+  - name: empty
+    type: object
+    default: []
+trigger: none
+pr: none
+variables:
+  v01: "${{ '\xE9' }}"
+  v02: "${{ '\xA0' }}"
+  v03: "${{ 'a\xA0' }}"
+  v04: "${{ '\xA0a' }}"
+  v05: "${{ '\x85' }}"
+  v06: "${{ '\x7F' }}"
+  v07: "${{ '\x01' }}"
+  v08: "${{ '\x00' }}"
+  v09: "${{ '\x1F' }}"
+  v10: "${{ '\uFEFF' }}"
+  v11: "${{ 'a\uFEFF' }}"
+  v12: "${{ '\u2028' }}"
+  v13: "${{ '\uE000' }}"
+  v14: "${{ '\uFFFD' }}"
+  v15: "${{ '\uFFFE' }}"
+  v16: "${{ '\uFFFF' }}"
+  v17: "${{ '\U0001F600' }}"
+  v18: "${{ 'a\U0001F600' }}"
+  v19: "${{ '\u65E5\u672C' }}"
+  v20: "${{ '\u200B' }}"
+  v21: "${{ 'a\xADb' }}"
+  v22: "${{ '\x80' }}"
+  v23: "${{ '\x9F' }}"
+  v24: "${{ '\xA1' }}"
+  v25: "${{ '\uD7FF' }}"
+  v26: "${{ '\u3000' }}"
+steps:
+  - script: echo

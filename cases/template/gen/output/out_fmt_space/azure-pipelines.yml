@@ -1,0 +1,36 @@
+parameters:
+  - name: str
+    type: string
+    default: abc
+  - name: num
+    type: number
+    default: 1.50
+  - name: yes
+    type: boolean
+    default: true
+  - name: arr
+    type: object
+    default: [a, 1]
+  - name: obj
+    type: object
+    default: {a: 1, B: x}
+  - name: empty
+    type: object
+    default: []
+trigger: none
+pr: none
+variables:
+  v01: "${{ format('{0}', ' ') }}"
+  v02: "${{ format('{0}', '  ') }}"
+  v03: "${{ format('{0}', ' a') }}"
+  v04: "${{ format('{0}', 'a ') }}"
+  v05: "${{ format('{0}', ' a ') }}"
+  v06: "${{ format('{0}', 'a  b') }}"
+  v07: "${{ format('{0}', '\x09') }}"
+  v08: "${{ format('{0}', '\x09a') }}"
+  v09: "${{ format('{0}', 'a\x09') }}"
+  v10: "${{ format('{0}', 'a\x09b') }}"
+  v11: "${{ format('{0}', ' \x09') }}"
+  v12: "${{ format('{0}', 'a \x09') }}"
+steps:
+  - script: echo

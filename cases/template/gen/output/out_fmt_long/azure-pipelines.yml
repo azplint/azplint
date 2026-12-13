@@ -1,0 +1,38 @@
+parameters:
+  - name: str
+    type: string
+    default: abc
+  - name: num
+    type: number
+    default: 1.50
+  - name: yes
+    type: boolean
+    default: true
+  - name: arr
+    type: object
+    default: [a, 1]
+  - name: obj
+    type: object
+    default: {a: 1, B: x}
+  - name: empty
+    type: object
+    default: []
+trigger: none
+pr: none
+variables:
+  v01: "${{ format('{0}', 'word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word end') }}"
+  v02: "${{ format('{0}', 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa') }}"
+  v03: "${{ format('{0}', 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa bbbbbbbbbb') }}"
+  v04: "${{ format('{0}', 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa bbbbbbbbbb') }}"
+  v05: "${{ format('{0}', 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa bbbbbbbbbb') }}"
+  v06: "${{ format('{0}', 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa  bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb') }}"
+  v07: "${{ format('{0}', '#word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word end') }}"
+  v08: "${{ format('{0}', '''word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word end') }}"
+  v09: "${{ format('{0}', ' word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word end') }}"
+  v10: "${{ format('{0}', 'word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word end\x0Aword word word word word word word word word word word word word word word word word word word word word word word word word word word word word word end') }}"
+  v11: "${{ format('{0}', 'word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word end\x0A') }}"
+  v12: "${{ format('{0}', 'ab ab ab ab ab ab ab ab ab ab ab ab ab ab ab ab ab ab ab ab ab ab ab ab ab ab ab ab ab ab ab ab ab ab ab ab ab ab ab ab ab ab ab ab ab ab ab ab ab ab ab ab ab ab ab ab ab ab ab ab \x0Ax') }}"
+  v13: "${{ format('{0}', '\xE9 \xE9 \xE9 \xE9 \xE9 \xE9 \xE9 \xE9 \xE9 \xE9 \xE9 \xE9 \xE9 \xE9 \xE9 \xE9 \xE9 \xE9 \xE9 \xE9 \xE9 \xE9 \xE9 \xE9 \xE9 \xE9 \xE9 \xE9 \xE9 \xE9 \xE9 \xE9 \xE9 \xE9 \xE9 \xE9 \xE9 \xE9 \xE9 \xE9 \xE9 \xE9 \xE9 \xE9 \xE9 \xE9 \xE9 \xE9 \xE9 \xE9 \xE9 \xE9 \xE9 \xE9 \xE9 \xE9 \xE9 \xE9 \xE9 \xE9 ') }}"
+  v14: "${{ format('{0}', '\U0001F600 \U0001F600 \U0001F600 \U0001F600 \U0001F600 \U0001F600 \U0001F600 \U0001F600 \U0001F600 \U0001F600 \U0001F600 \U0001F600 \U0001F600 \U0001F600 \U0001F600 \U0001F600 \U0001F600 \U0001F600 \U0001F600 \U0001F600 \U0001F600 \U0001F600 \U0001F600 \U0001F600 \U0001F600 \U0001F600 \U0001F600 \U0001F600 \U0001F600 \U0001F600 \U0001F600 \U0001F600 \U0001F600 \U0001F600 \U0001F600 \U0001F600 \U0001F600 \U0001F600 \U0001F600 \U0001F600 \U0001F600 \U0001F600 \U0001F600 \U0001F600 \U0001F600 \U0001F600 \U0001F600 \U0001F600 \U0001F600 \U0001F600 \U0001F600 \U0001F600 \U0001F600 \U0001F600 \U0001F600 \U0001F600 \U0001F600 \U0001F600 \U0001F600 \U0001F600 ') }}"
+steps:
+  - script: echo

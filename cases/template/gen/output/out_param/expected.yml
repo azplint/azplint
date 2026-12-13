@@ -1,0 +1,79 @@
+parameters:
+- name: o
+  type: object
+  default:
+    s0: '0'
+    d0: "0"
+    p0: 0
+    ps: a
+    ss: 'a'
+    ds: "a"
+    e: ''
+    n: ''
+- name: s
+  type: string
+  default: '0'
+- name: n
+  type: number
+  default: 0
+- name: b
+  type: boolean
+  default: false
+trigger:
+  enabled: false
+pr:
+  enabled: false
+variables:
+- name: s0
+  value: '0'
+- name: d0
+  value: '0'
+- name: p0
+  value: '0'
+- name: ss
+  value: a
+- name: ds
+  value: a
+- name: e
+  value: ''
+- name: n
+  value: ''
+- name: s
+  value: '0'
+- name: num
+  value: '0'
+- name: b
+  value: False
+- name: k_s0
+  value: '0'
+- name: k_d0
+  value: '0'
+- name: k_p0
+  value: '0'
+- name: k_ps
+  value: a
+- name: k_ss
+  value: a
+- name: k_ds
+  value: a
+- name: k_e
+  value: ''
+- name: k_n
+  value: ''
+stages:
+- stage: __default
+  jobs:
+  - job: Job
+    steps:
+    - task: CmdLine@2
+      env:
+        s0: '0'
+        d0: '0'
+        p0: '0'
+        ps: a
+        ss: a
+        ds: a
+        e: ''
+        n: ''
+      inputs:
+        script: echo

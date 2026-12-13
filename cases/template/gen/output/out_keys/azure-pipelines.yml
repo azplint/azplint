@@ -1,0 +1,40 @@
+trigger: none
+pr: none
+variables:
+  L: llllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllll
+steps:
+  - script: echo
+    env:
+        "${{ '0' }}": x
+        "${{ '1' }}": x
+        "${{ '0.5' }}": x
+        "${{ 'true' }}": x
+        "${{ 'null' }}": x
+        "${{ '~' }}": x
+        "${{ 'a b' }}": x
+        "${{ ' a' }}": x
+        "${{ 'a ' }}": x
+        "${{ '-' }}": x
+        "${{ '- a' }}": x
+        "${{ '?' }}": x
+        "${{ ': a' }}": x
+        "${{ 'a:' }}": x
+        "${{ 'a: b' }}": x
+        "${{ '#a' }}": x
+        "${{ 'a #b' }}": x
+        "${{ '''' }}": x
+        "${{ '\"' }}": x
+        "${{ '[' }}": x
+        "${{ '{' }}": x
+        "${{ ',' }}": x
+        "${{ '|' }}": x
+        "${{ '>' }}": x
+        "${{ '@a' }}": x
+        "${{ '\xE9' }}": x
+        "${{ '\U0001F600' }}": x
+        "${{ '\x09' }}": x
+        "${{ 'a\x0Ab' }}": x
+        "${{ '\xA0' }}": x
+        "${{ 'kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk' }}": x
+        "${{ 'word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word end' }}": x
+        ${{ variables.L }}: x

@@ -1,0 +1,117 @@
+parameters:
+- name: str
+  type: string
+  default: abc
+- name: num
+  type: number
+  default: 1.50
+- name: yes
+  type: boolean
+  default: true
+- name: arr
+  type: object
+  default:
+  - a
+  - 1
+- name: obj
+  type: object
+  default:
+    a: 1
+    B: x
+- name: empty
+  type: object
+  default: []
+trigger:
+  enabled: false
+pr:
+  enabled: false
+variables:
+- name: plain
+  value: a
+- name: single
+  value: 'a'
+- name: double
+  value: "a"
+- name: single_num
+  value: '1'
+- name: double_num
+  value: "1"
+- name: double_esc
+  value: "a	b"
+- name: double_nl
+  value: "a\nb"
+- name: double_uni
+  value: "é"
+- name: double_emoji
+  value: "\U0001F600"
+- name: single_quote
+  value: 'it''s'
+- name: literal
+  value: |
+    a
+    b
+- name: literal_strip
+  value: |-
+    a
+    b
+- name: literal_keep
+  value: |+
+    a
+
+- name: folded
+  value: >
+    a b
+- name: folded_strip
+  value: >-
+    a
+
+    b
+- name: literal_one
+  value: |
+    a
+- name: folded_one
+  value: >-
+    a
+- name: indent_ind
+  value: |2
+     a
+- name: tagged
+  value: 1
+- name: tagged_custom
+  value: x
+- name: comment
+  value: a
+- name: plain_multi
+  value: a b
+- name: single_multi
+  value: 'a b'
+- name: empty_single
+  value: ''
+- name: empty_double
+  value: ""
+- name: empty_plain
+  value: ''
+- name: long_plain
+  value: word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word end
+- name: long_single
+  value: 'word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word end'
+- name: long_double
+  value: "word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word end"
+- name: zero
+  value: 0
+- name: zero_single
+  value: '0'
+- name: true_plain
+  value: true
+- name: null_plain
+  value: null
+- name: tilde
+  value: ~
+stages:
+- stage: __default
+  jobs:
+  - job: Job
+    steps:
+    - task: CmdLine@2
+      inputs:
+        script: echo

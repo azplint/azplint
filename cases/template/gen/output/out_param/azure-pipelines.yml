@@ -1,0 +1,39 @@
+parameters:
+  - name: o
+    type: object
+    default:
+      s0: '0'
+      d0: "0"
+      p0: 0
+      ps: a
+      ss: 'a'
+      ds: "a"
+      e: ''
+      n:
+  - name: s
+    type: string
+    default: '0'
+  - name: n
+    type: number
+    default: 0
+  - name: b
+    type: boolean
+    default: false
+trigger: none
+pr: none
+variables:
+  s0: ${{ parameters.o.s0 }}
+  d0: ${{ parameters.o.d0 }}
+  p0: ${{ parameters.o.p0 }}
+  ss: ${{ parameters.o.ss }}
+  ds: ${{ parameters.o.ds }}
+  e: ${{ parameters.o.e }}
+  n: ${{ parameters.o.n }}
+  s: ${{ parameters.s }}
+  num: ${{ parameters.n }}
+  b: ${{ parameters.b }}
+  ${{ each kv in parameters.o }}:
+    k_${{ kv.key }}: ${{ kv.value }}
+steps:
+  - script: echo
+    env: ${{ parameters.o }}

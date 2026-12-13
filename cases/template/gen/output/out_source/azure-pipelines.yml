@@ -1,0 +1,74 @@
+parameters:
+  - name: str
+    type: string
+    default: abc
+  - name: num
+    type: number
+    default: 1.50
+  - name: yes
+    type: boolean
+    default: true
+  - name: arr
+    type: object
+    default: [a, 1]
+  - name: obj
+    type: object
+    default: {a: 1, B: x}
+  - name: empty
+    type: object
+    default: []
+trigger: none
+pr: none
+variables:
+  plain: a
+  single: 'a'
+  double: "a"
+  single_num: '1'
+  double_num: "1"
+  double_esc: "a\tb"
+  double_nl: "a\nb"
+  double_uni: "\u00e9"
+  double_emoji: "\U0001f600"
+  single_quote: 'it''s'
+  literal: |
+    a
+    b
+  literal_strip: |-
+    a
+    b
+  literal_keep: |+
+    a
+
+  folded: >
+    a
+    b
+  folded_strip: >-
+    a
+
+    b
+  literal_one: |
+    a
+  folded_one: >-
+    a
+  indent_ind: |2
+     a
+  tagged: !!str 1
+  tagged_custom: !foo x
+  comment: a # c
+  plain_multi: a
+    b
+  single_multi: 'a
+    b'
+  empty_single: ''
+  empty_double: ""
+  empty_plain:
+  long_plain: word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word end
+  long_single: 'word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word end'
+  long_double: "word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word end"
+  zero: 0
+  zero_single: '0'
+  true_plain: true
+  null_plain: null
+  tilde: ~
+steps:
+  - script: echo

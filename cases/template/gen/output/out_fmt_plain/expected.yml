@@ -1,0 +1,166 @@
+parameters:
+- name: str
+  type: string
+  default: abc
+- name: num
+  type: number
+  default: 1.50
+- name: yes
+  type: boolean
+  default: true
+- name: arr
+  type: object
+  default:
+  - a
+  - 1
+- name: obj
+  type: object
+  default:
+    a: 1
+    B: x
+- name: empty
+  type: object
+  default: []
+trigger:
+  enabled: false
+pr:
+  enabled: false
+variables:
+- name: v01
+  value: '0'
+- name: v02
+  value: '00'
+- name: v03
+  value: '01'
+- name: v04
+  value: '07'
+- name: v05
+  value: '08'
+- name: v06
+  value: '0a'
+- name: v07
+  value: a0
+- name: v08
+  value: '0x1F'
+- name: v09
+  value: '0o7'
+- name: v10
+  value: '0b1'
+- name: v11
+  value: -0
+- name: v12
+  value: +0
+- name: v13
+  value: -1
+- name: v14
+  value: +1
+- name: v15
+  value: 1
+- name: v16
+  value: 9
+- name: v17
+  value: 10
+- name: v18
+  value: '0.5'
+- name: v19
+  value: '00.5'
+- name: v20
+  value: .5
+- name: v21
+  value: -.5
+- name: v22
+  value: -0.5
+- name: v23
+  value: 1.5
+- name: v24
+  value: 1.
+- name: v25
+  value: 1e3
+- name: v26
+  value: 1E3
+- name: v27
+  value: '0e1'
+- name: v28
+  value: 1_000
+- name: v29
+  value: 1,000
+- name: v30
+  value: '0,5'
+- name: v31
+  value: .inf
+- name: v32
+  value: -.inf
+- name: v33
+  value: .nan
+- name: v34
+  value: NaN
+- name: v35
+  value: true
+- name: v36
+  value: false
+- name: v37
+  value: True
+- name: v38
+  value: TRUE
+- name: v39
+  value: null
+- name: v40
+  value: Null
+- name: v41
+  value: NULL
+- name: v42
+  value: ~
+- name: v43
+  value: yes
+- name: v44
+  value: no
+- name: v45
+  value: on
+- name: v46
+  value: off
+- name: v47
+  value: y
+- name: v48
+  value: n
+- name: v49
+  value: Y
+- name: v50
+  value: Yes
+- name: v51
+  value: 1:30
+- name: v52
+  value: '0:30'
+- name: v53
+  value: 2001-12-14
+- name: v54
+  value: 2001-12-14t21:59:43.10-05:00
+- name: v55
+  value: =
+- name: v56
+  value: <<
+- name: v57
+  value: '0.0.0'
+- name: v58
+  value: 1.2.3
+- name: v59
+  value: '0.1'
+- name: v60
+  value: '0 a'
+- name: v61
+  value: a 0
+- name: v62
+  value: '0a.b'
+- name: v63
+  value: 1a
+- name: v64
+  value: abc
+- name: v65
+  value: a b
+stages:
+- stage: __default
+  jobs:
+  - job: Job
+    steps:
+    - task: CmdLine@2
+      inputs:
+        script: echo

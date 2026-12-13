@@ -1,0 +1,50 @@
+parameters:
+  - name: str
+    type: string
+    default: abc
+  - name: num
+    type: number
+    default: 1.50
+  - name: yes
+    type: boolean
+    default: true
+  - name: arr
+    type: object
+    default: [a, 1]
+  - name: obj
+    type: object
+    default: {a: 1, B: x}
+  - name: empty
+    type: object
+    default: []
+trigger: none
+pr: none
+variables:
+  v01: "${{ format('{0}', '\xE9') }}"
+  v02: "${{ format('{0}', '\xA0') }}"
+  v03: "${{ format('{0}', 'a\xA0') }}"
+  v04: "${{ format('{0}', '\xA0a') }}"
+  v05: "${{ format('{0}', '\x85') }}"
+  v06: "${{ format('{0}', '\x7F') }}"
+  v07: "${{ format('{0}', '\x01') }}"
+  v08: "${{ format('{0}', '\x00') }}"
+  v09: "${{ format('{0}', '\x1F') }}"
+  v10: "${{ format('{0}', '\uFEFF') }}"
+  v11: "${{ format('{0}', 'a\uFEFF') }}"
+  v12: "${{ format('{0}', '\u2028') }}"
+  v13: "${{ format('{0}', '\uE000') }}"
+  v14: "${{ format('{0}', '\uFFFD') }}"
+  v15: "${{ format('{0}', '\uFFFE') }}"
+  v16: "${{ format('{0}', '\uFFFF') }}"
+  v17: "${{ format('{0}', '\U0001F600') }}"
+  v18: "${{ format('{0}', 'a\U0001F600') }}"
+  v19: "${{ format('{0}', '\u65E5\u672C') }}"
+  v20: "${{ format('{0}', '\u200B') }}"
+  v21: "${{ format('{0}', 'a\xADb') }}"
+  v22: "${{ format('{0}', '\x80') }}"
+  v23: "${{ format('{0}', '\x9F') }}"
+  v24: "${{ format('{0}', '\xA1') }}"
+  v25: "${{ format('{0}', '\uD7FF') }}"
+  v26: "${{ format('{0}', '\u3000') }}"
+steps:
+  - script: echo

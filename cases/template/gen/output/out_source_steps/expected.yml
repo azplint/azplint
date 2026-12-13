@@ -1,0 +1,36 @@
+trigger:
+  enabled: false
+pr:
+  enabled: false
+stages:
+- stage: __default
+  jobs:
+  - job: Job
+    steps:
+    - task: CmdLine@2
+      displayName: 'd'
+      env:
+        'A': "1"
+        "B": 'x'
+        C: |
+          multi
+          line
+        D: >-
+          folded
+      inputs:
+        script: "echo"
+    - task: CmdLine@2
+      inputs:
+        script: |
+          echo a
+          echo b
+    - task: Bash@3
+      condition: eq(1, 1)
+      inputs:
+        targetType: inline
+        script: echo x
+    - task: CmdLine@2
+      inputs:
+        a: x
+        b: x
+        c: pre x

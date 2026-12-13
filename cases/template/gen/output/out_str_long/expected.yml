@@ -1,0 +1,68 @@
+parameters:
+- name: str
+  type: string
+  default: abc
+- name: num
+  type: number
+  default: 1.50
+- name: yes
+  type: boolean
+  default: true
+- name: arr
+  type: object
+  default:
+  - a
+  - 1
+- name: obj
+  type: object
+  default:
+    a: 1
+    B: x
+- name: empty
+  type: object
+  default: []
+trigger:
+  enabled: false
+pr:
+  enabled: false
+variables:
+- name: v01
+  value: word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word end
+- name: v02
+  value: aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+- name: v03
+  value: aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa bbbbbbbbbb
+- name: v04
+  value: aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa bbbbbbbbbb
+- name: v05
+  value: aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa bbbbbbbbbb
+- name: v06
+  value: aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa  bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb
+- name: v07
+  value: '#word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word end'
+- name: v08
+  value: "'word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word end"
+- name: v09
+  value: ' word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word end'
+- name: v10
+  value: >-
+    word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word end
+
+    word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word end
+- name: v11
+  value: >
+    word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word end
+- name: v12
+  value: "ab ab ab ab ab ab ab ab ab ab ab ab ab ab ab ab ab ab ab ab ab ab ab ab ab ab ab ab ab ab ab ab ab ab ab ab ab ab ab ab ab ab ab ab ab ab ab ab ab ab ab ab ab ab ab ab ab ab ab ab \nx"
+- name: v13
+  value: 'é é é é é é é é é é é é é é é é é é é é é é é é é é é é é é é é é é é é é é é é é é é é é é é é é é é é é é é é é é é é '
+- name: v14
+  value: "\U0001F600 \U0001F600 \U0001F600 \U0001F600 \U0001F600 \U0001F600 \U0001F600 \U0001F600 \U0001F600 \U0001F600 \U0001F600 \U0001F600 \U0001F600 \U0001F600 \U0001F600 \U0001F600 \U0001F600 \U0001F600 \U0001F600 \U0001F600 \U0001F600 \U0001F600 \U0001F600 \U0001F600 \U0001F600 \U0001F600 \U0001F600 \U0001F600 \U0001F600 \U0001F600 \U0001F600 \U0001F600 \U0001F600 \U0001F600 \U0001F600 \U0001F600 \U0001F600 \U0001F600 \U0001F600 \U0001F600 \U0001F600 \U0001F600 \U0001F600 \U0001F600 \U0001F600 \U0001F600 \U0001F600 \U0001F600 \U0001F600 \U0001F600 \U0001F600 \U0001F600 \U0001F600 \U0001F600 \U0001F600 \U0001F600 \U0001F600 \U0001F600 \U0001F600 \U0001F600 "
+stages:
+- stage: __default
+  jobs:
+  - job: Job
+    steps:
+    - task: CmdLine@2
+      inputs:
+        script: echo

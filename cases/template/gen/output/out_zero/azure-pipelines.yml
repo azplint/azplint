@@ -1,0 +1,46 @@
+parameters:
+  - name: str
+    type: string
+    default: abc
+  - name: num
+    type: number
+    default: 1.50
+  - name: yes
+    type: boolean
+    default: true
+  - name: arr
+    type: object
+    default: [a, 1]
+  - name: obj
+    type: object
+    default: {a: 1, B: x}
+  - name: empty
+    type: object
+    default: []
+trigger: none
+pr: none
+variables:
+  v01: "${{ format('{0}', '0') }}"
+  v02: "${{ format('{0}', '0\x0Aa') }}"
+  v03: "${{ format('{0}', '0\x0A') }}"
+  v04: "${{ format('{0}', '0''a') }}"
+  v05: "${{ format('{0}', '0 ') }}"
+  v06: "${{ format('{0}', '0 a') }}"
+  v07: "${{ format('{0}', '0\x01') }}"
+  v08: "${{ format('{0}', '0#') }}"
+  v09: "${{ format('{0}', '0 #a') }}"
+  v10: "${{ format('{0}', '0\u2028a') }}"
+  v11: "${{ format('{0}', '0\U0001F600') }}"
+  v12: "${{ format('{0}', '\\a') }}"
+  v13: "${{ format('{0}', '\\') }}"
+  v14: "${{ format('{0}', 'a\\') }}"
+  v15: "${{ format('{0}', '''') }}"
+  v16: "${{ format('{0}', 'a'' ') }}"
+  v17: "${{ format('{0}', ' 0') }}"
+  v18: "${{ format('{0}', '-0') }}"
+  v19: "${{ format('{0}', '\xA00') }}"
+  v20: "${{ format('{0}', '\uFF10') }}"
+  v21: "${{ format('{0}', 'O') }}"
+  v22: "${{ format('{0}', '\x090') }}"
+steps:
+  - script: echo

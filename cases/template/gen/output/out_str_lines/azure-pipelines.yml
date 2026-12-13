@@ -1,0 +1,54 @@
+parameters:
+  - name: str
+    type: string
+    default: abc
+  - name: num
+    type: number
+    default: 1.50
+  - name: yes
+    type: boolean
+    default: true
+  - name: arr
+    type: object
+    default: [a, 1]
+  - name: obj
+    type: object
+    default: {a: 1, B: x}
+  - name: empty
+    type: object
+    default: []
+trigger: none
+pr: none
+variables:
+  v01: "${{ '\x0A' }}"
+  v02: "${{ '\x0A\x0A' }}"
+  v03: "${{ 'a\x0A' }}"
+  v04: "${{ 'a\x0Ab' }}"
+  v05: "${{ 'a\x0A\x0Ab' }}"
+  v06: "${{ 'a\x0Ab\x0A' }}"
+  v07: "${{ 'a\x0Ab\x0A\x0A' }}"
+  v08: "${{ '\x0Aa' }}"
+  v09: "${{ '\x0A\x0Aa' }}"
+  v10: "${{ ' a\x0Ab' }}"
+  v11: "${{ 'a\x0A b' }}"
+  v12: "${{ 'a \x0Ab' }}"
+  v13: "${{ 'a\x0A\x09b' }}"
+  v14: "${{ 'a\x0D\x0Ab' }}"
+  v15: "${{ 'a\x0Db' }}"
+  v16: "${{ 'a\x85b' }}"
+  v17: "${{ 'a\u2028b' }}"
+  v18: "${{ 'a\u2029b' }}"
+  v19: "${{ 'a\x0A#b' }}"
+  v20: "${{ 'a\x0A- b' }}"
+  v21: "${{ '- a\x0Ab' }}"
+  v22: "${{ 'a\x0A...' }}"
+  v23: "${{ 'a\x0A---' }}"
+  v24: "${{ '''a''\x0Ab' }}"
+  v25: "${{ 'a\x0A ' }}"
+  v26: "${{ 'a\x0A\x0A ' }}"
+  v27: "${{ '\x09a\x0Ab' }}"
+  v28: "${{ 'a\x0A\x0A\x0Ab' }}"
+  v29: "${{ ' \x0A' }}"
+  v30: "${{ 'a\x0A \x0Ab' }}"
+steps:
+  - script: echo

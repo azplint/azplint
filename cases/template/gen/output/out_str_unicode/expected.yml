@@ -1,0 +1,89 @@
+parameters:
+- name: str
+  type: string
+  default: abc
+- name: num
+  type: number
+  default: 1.50
+- name: yes
+  type: boolean
+  default: true
+- name: arr
+  type: object
+  default:
+  - a
+  - 1
+- name: obj
+  type: object
+  default:
+    a: 1
+    B: x
+- name: empty
+  type: object
+  default: []
+trigger:
+  enabled: false
+pr:
+  enabled: false
+variables:
+- name: v01
+  value: é
+- name: v02
+  value:  
+- name: v03
+  value: a 
+- name: v04
+  value:  a
+- name: v05
+  value: >2
+
+- name: v06
+  value: "\x7F"
+- name: v07
+  value: "\x01"
+- name: v08
+  value: "\0"
+- name: v09
+  value: "\x1F"
+- name: v10
+  value: ﻿
+- name: v11
+  value: a﻿
+- name: v12
+  value: >2
+ - name: v13
+  value: 
+- name: v14
+  value: �
+- name: v15
+  value: "\uFFFE"
+- name: v16
+  value: "\uFFFF"
+- name: v17
+  value: "\U0001F600"
+- name: v18
+  value: "a\U0001F600"
+- name: v19
+  value: 日本
+- name: v20
+  value: ​
+- name: v21
+  value: a­b
+- name: v22
+  value: "\x80"
+- name: v23
+  value: "\x9F"
+- name: v24
+  value: ¡
+- name: v25
+  value: ퟿
+- name: v26
+  value: 　
+stages:
+- stage: __default
+  jobs:
+  - job: Job
+    steps:
+    - task: CmdLine@2
+      inputs:
+        script: echo
