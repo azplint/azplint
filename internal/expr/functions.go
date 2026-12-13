@@ -2,6 +2,7 @@ package expr
 
 import (
 	"fmt"
+	"maps"
 	"slices"
 	"strings"
 	"unicode"
@@ -60,6 +61,30 @@ var TemplateFunctions = newFunctions(
 	&function{name: "format", min: 1, max: -1, eval: fnFormat},
 	&function{name: "convertToJson", min: 1, max: 1, eval: fnConvertToJSON},
 )
+
+// VariableRuntimeFunctions are the functions available in a $[ ] expression
+// in the value of a variable.
+var VariableRuntimeFunctions = runtimeFunctions(
+	&function{name: "counter", min: 0, max: 2},
+)
+
+// ConditionFunctions are the functions available in the condition of a stage
+// or a job.
+var ConditionFunctions = runtimeFunctions(
+	&function{name: "always", min: 0, max: 0},
+	&function{name: "canceled", min: 0, max: 0},
+	&function{name: "failed", min: 0, max: -1},
+	&function{name: "succeeded", min: 0, max: -1},
+	&function{name: "succeededOrFailed", min: 0, max: -1},
+)
+
+// runtimeFunctions returns the template functions and fns. The server only
+// parses runtime expressions before a run, so fns need no eval.
+func runtimeFunctions(fns ...*function) map[string]*function {
+	m := newFunctions(fns...)
+	maps.Copy(m, TemplateFunctions)
+	return m
+}
 
 func fnAnd(c *callContext) (Value, error) {
 	for i := 0; i < c.n(); i++ {

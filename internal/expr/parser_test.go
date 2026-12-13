@@ -2,6 +2,7 @@ package expr
 
 import (
 	"errors"
+	"strings"
 	"testing"
 )
 
@@ -79,5 +80,45 @@ func TestParseErrors(t *testing.T) {
 
 	if _, err := Parse("", ParseOptions{}); err != ErrExpressionExpected {
 		t.Errorf("Parse of an empty expression: got %v, want %v", err, ErrExpressionExpected)
+	}
+}
+
+// The server's answers for conditions of jobs and for $[ ] in variables.
+func TestRuntimeFunctions(t *testing.T) {
+	tests := []struct {
+		name string
+		fns  map[string]*function
+		src  string
+		want string // the error without its position, "" for none
+	}{
+		{"condition", ConditionFunctions, "always()", ""},
+		{"condition", ConditionFunctions, "or(failed(), always())", ""},
+		{"condition", ConditionFunctions, "not(canceled())", ""},
+		{"condition", ConditionFunctions, "failed('a', 'b')", ""},
+		{"condition", ConditionFunctions, "succeeded('a', 'b', 'c')", ""},
+		{"condition", ConditionFunctions, "succeeded('a').x", ""},
+		{"condition", ConditionFunctions, "succeededOrFailed('a')", ""},
+		{"condition", ConditionFunctions, "always(1)", "Unexpected symbol: ')'. Located at position 9"},
+		{"condition", ConditionFunctions, "canceled(1)", "Unexpected symbol: ')'. Located at position 11"},
+		{"condition", ConditionFunctions, "eq(counter('a', 1), 1)", "Unrecognized value: 'counter'. Located at position 4"},
+
+		{"variable", VariableRuntimeFunctions, "counter()", ""},
+		{"variable", VariableRuntimeFunctions, "counter('a')", ""},
+		{"variable", VariableRuntimeFunctions, "format('{0}', counter('a', 1))", ""},
+		{"variable", VariableRuntimeFunctions, "counter(1, 2, 3)", "Unexpected symbol: ','. Located at position 13"},
+		{"variable", VariableRuntimeFunctions, "always()", "Unrecognized value: 'always'. Located at position 1"},
+		{"variable", VariableRuntimeFunctions, "succeeded('a', 'b')", "Unrecognized value: 'succeeded'. Located at position 1"},
+
+		{"template", nil, "counter()", "Unrecognized value: 'counter'. Located at position 1"},
+	}
+	for _, tt := range tests {
+		_, err := Parse(tt.src, ParseOptions{Functions: tt.fns})
+		got := ""
+		if err != nil {
+			got, _, _ = strings.Cut(err.Error(), " within expression: ")
+		}
+		if got != tt.want {
+			t.Errorf("%s: Parse(%q): got error %q, want %q", tt.name, tt.src, got, tt.want)
+		}
 	}
 }

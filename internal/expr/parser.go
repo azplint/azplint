@@ -38,6 +38,9 @@ type ParseOptions struct {
 	// NamedValues are the names that can start a reference, such as
 	// "parameters" and "variables". Matched without regard to case.
 	NamedValues []string
+	// Functions are the functions that can be called. Nil means
+	// TemplateFunctions.
+	Functions map[string]*function
 }
 
 type parser struct {
@@ -62,6 +65,9 @@ type unknownNode struct{}
 func Parse(src string, opts ParseOptions) (*Expression, error) {
 	if utf16Len(src) > MaxExpressionLength {
 		return nil, &LimitError{What: "length", Limit: MaxExpressionLength}
+	}
+	if opts.Functions == nil {
+		opts.Functions = TemplateFunctions
 	}
 	p := &parser{src: src, toks: lex(src), opts: opts}
 	root, err := p.parseValue()
@@ -156,7 +162,7 @@ func (p *parser) parseValue() (node, error) {
 				return p.parsePostfix(namedValueNode{name: name})
 			}
 		}
-		if lookupFunction(TemplateFunctions, t.raw) != nil {
+		if lookupFunction(p.opts.Functions, t.raw) != nil {
 			if !p.isPunct(p.peek(), "(") {
 				return nil, p.errorAt(ErrExpectedOpenParen, t)
 			}
@@ -179,7 +185,7 @@ func (p *parser) parseValue() (node, error) {
 // a missing or extra argument is a syntax error at the ')' or ',' where it
 // shows, as on the server.
 func (p *parser) parseCall(name token) (node, error) {
-	fn := lookupFunction(TemplateFunctions, name.raw)
+	fn := lookupFunction(p.opts.Functions, name.raw)
 	if fn == nil {
 		fn = &function{min: 0, max: -1} // unknown: any number of arguments
 	}
@@ -215,7 +221,9 @@ func (p *parser) parseCall(name token) (node, error) {
 				return nil, p.errorAt(ErrUnexpectedSymbol, t)
 			}
 		case p.isPunct(t, ")"):
-			if len(call.args) < fn.min {
+			// The second test is for functions without arguments: the ')' of
+			// always(1) is unexpected, not the 1.
+			if len(call.args) < fn.min || fn.max >= 0 && len(call.args) > fn.max {
 				return nil, p.errorAt(ErrUnexpectedSymbol, t)
 			}
 			p.leave() // an index after the call isn't inside it
