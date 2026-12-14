@@ -1,0 +1,7 @@
+parameters:
+  - name: p
+    type: step
+trigger: none
+pr: none
+steps:
+  - ${{ parameters.p }}

@@ -1,0 +1,27 @@
+parameters:
+- name: p
+  type: containerList
+  default:
+  - container: c
+    image: ubuntu
+trigger:
+  enabled: false
+pr:
+  enabled: false
+variables:
+- name: v
+  value: >-
+    [
+      {
+        "container": "c",
+        "image": "ubuntu"
+      }
+    ]
+stages:
+- stage: __default
+  jobs:
+  - job: Job
+    steps:
+    - task: CmdLine@2
+      inputs:
+        script: echo

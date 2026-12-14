@@ -1,0 +1,8 @@
+parameters:
+  - name: p
+    type: job
+    default: {template: t.yml, parameters: {x: given}}
+trigger: none
+pr: none
+jobs:
+  - ${{ parameters.p }}

@@ -1,0 +1,29 @@
+parameters:
+- name: p
+  type: step
+  default:
+    powershell: echo
+    retryCountOnTaskFailure: 3
+trigger:
+  enabled: false
+pr:
+  enabled: false
+variables:
+- name: v
+  value: >-
+    {
+      "task": "PowerShell@2",
+      "retryCountOnTaskFailure": "3",
+      "inputs": {
+        "targetType": "inline",
+        "script": "echo"
+      }
+    }
+stages:
+- stage: __default
+  jobs:
+  - job: Job
+    steps:
+    - task: CmdLine@2
+      inputs:
+        script: echo

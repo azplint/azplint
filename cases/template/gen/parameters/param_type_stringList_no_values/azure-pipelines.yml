@@ -1,0 +1,8 @@
+trigger: none
+pr: none
+parameters:
+  - name: p
+    type: stringList
+    default: [a]
+steps:
+  - script: ${{ convertToJson(parameters.p) }}

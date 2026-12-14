@@ -1,0 +1,7 @@
+parameters:
+  - name: p
+    type: legacyObject
+    default: a
+    values: [a, b]
+steps:
+  - script: ${{ parameters.p }}

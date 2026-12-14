@@ -1,0 +1,15 @@
+parameters:
+  - name: p
+    type: step
+    default:
+      download: current
+      patterns: p
+      displayName: d
+      artifact: a
+      condition: c
+trigger: none
+pr: none
+variables:
+  v: ${{ convertToJson(parameters.p) }}
+steps:
+  - script: echo

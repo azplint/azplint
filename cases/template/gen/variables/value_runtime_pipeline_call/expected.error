@@ -1,0 +1,2 @@
+PipelineValidationException
+An error occurred while loading the YAML build pipeline. Unexpected symbol: '('. Located at position 9 within expression: 'pipeline()'. For more help, refer to https://go.microsoft.com/fwlink/?linkid=842996

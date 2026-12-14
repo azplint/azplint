@@ -1,0 +1,23 @@
+parameters:
+- name: p
+  type: pool
+  default:
+    vmImage: ubuntu-latest
+trigger:
+  enabled: false
+pr:
+  enabled: false
+variables:
+- name: v
+  value: >-
+    {
+      "vmImage": "ubuntu-latest"
+    }
+stages:
+- stage: __default
+  jobs:
+  - job: Job
+    steps:
+    - task: CmdLine@2
+      inputs:
+        script: echo

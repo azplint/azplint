@@ -1,0 +1,15 @@
+PipelineValidationException
+/azure-pipelines.yml (Line: 24, Col: 5): Expected a mapping
+/azure-pipelines.yml (Line: 23, Col: 5): Expected at least one key-value pair in the mapping
+/azure-pipelines.yml: Unexpected state while attempting to read the mapping end. State:
+
+SequenceState:
+  IsStart: False
+  Index: 1
+  IsEnd: True
+
+MappingState:
+  IsStart: False
+  Index: 3
+  IsKey: False
+  IsEnd: False

@@ -1,0 +1,4 @@
+PipelineValidationException
+The 'p' parameter is not a valid StepList.
+/azure-pipelines.yml (Line: 5, Col: 9): Unexpected value 'foo'
+/azure-pipelines.yml (Line: 6, Col: 9): Unexpected value 'bar'

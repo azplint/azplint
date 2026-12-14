@@ -1,0 +1,7 @@
+parameters:
+  - name: x
+    default: d
+jobs:
+  - job: ${{ parameters.x }}
+    steps:
+      - script: echo ${{ parameters.x }}

@@ -1,0 +1,7 @@
+trigger: none
+pr: none
+steps:
+  - ${{ each i in split('1,2', ',') }}:
+    - foo: x
+    - script: ${{ format('{9}', i) }}
+    - bar: x

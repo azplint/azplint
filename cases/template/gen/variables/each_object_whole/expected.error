@@ -1,0 +1,34 @@
+PipelineValidationException
+/azure-pipelines.yml (Line: 25, Col: 22): A mapping was not expected
+/azure-pipelines.yml (Line: 25, Col: 22): A mapping was not expected
+/azure-pipelines.yml (Line: 25, Col: 22): Unexpected value 'value'
+/azure-pipelines.yml: Expected end of template object. State:
+
+LiteralState
+
+BasicExpressionState:
+  IsStart: False
+
+MappingState:
+  IsStart: False
+  Index: 0
+  IsKey: True
+  IsEnd: False
+
+EachExpressionState:
+  IsSequenceInsertion: False
+  IsStart: False
+  Index: 1
+  IsEnd: False
+
+MappingState:
+  IsStart: False
+  Index: 1
+  IsKey: True
+  IsEnd: False
+
+MappingState:
+  IsStart: False
+  Index: 3
+  IsKey: False
+  IsEnd: False

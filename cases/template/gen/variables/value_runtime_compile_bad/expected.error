@@ -1,0 +1,2 @@
+PipelineValidationException
+/azure-pipelines.yml (Line: 23, Col: 6): Unrecognized value: 'foo'. Located at position 20 within expression: 'format('$[ {0} ]', foo)'. For more help, refer to https://go.microsoft.com/fwlink/?linkid=842996

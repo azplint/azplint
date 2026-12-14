@@ -1,0 +1,5 @@
+parameters:
+  - name: x
+    default: d
+steps:
+  - script: ${{ parameters.x }}

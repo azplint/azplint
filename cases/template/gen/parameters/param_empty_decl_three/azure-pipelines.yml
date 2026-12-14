@@ -1,0 +1,8 @@
+parameters:
+  - {}
+  - {}
+  - {}
+trigger: none
+pr: none
+steps:
+  - script: a

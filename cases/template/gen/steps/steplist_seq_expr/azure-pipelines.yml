@@ -1,0 +1,11 @@
+trigger: none
+pr: none
+parameters:
+  - name: s
+    type: stepList
+    default:
+      - script: a
+      - script: b
+steps:
+  - ${{ parameters.s }}
+  - script: c

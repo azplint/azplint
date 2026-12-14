@@ -1,0 +1,4 @@
+PipelineValidationException
+/azure-pipelines.yml (Line: 23, Col: 6): A mapping was not expected
+/azure-pipelines.yml (Line: 23, Col: 9):  While parsing a block mapping, did not find expected key.
+Object reference not set to an instance of an object.

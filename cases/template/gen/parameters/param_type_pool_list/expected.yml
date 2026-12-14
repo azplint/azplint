@@ -1,0 +1,23 @@
+parameters:
+- name: p
+  type: pool
+  default:
+  - p
+trigger:
+  enabled: false
+pr:
+  enabled: false
+variables:
+- name: v
+  value: >-
+    [
+      "p"
+    ]
+stages:
+- stage: __default
+  jobs:
+  - job: Job
+    steps:
+    - task: CmdLine@2
+      inputs:
+        script: echo

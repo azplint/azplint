@@ -1,0 +1,9 @@
+trigger: none
+pr: none
+parameters:
+  - name: s
+    type: object
+    default:
+      - - script: a
+steps:
+  - ${{ parameters.s }}

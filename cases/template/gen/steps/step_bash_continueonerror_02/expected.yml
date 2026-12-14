@@ -1,0 +1,29 @@
+parameters:
+- name: p
+  type: step
+  default:
+    bash: echo
+    continueOnError: yes
+trigger:
+  enabled: false
+pr:
+  enabled: false
+variables:
+- name: v
+  value: >-
+    {
+      "task": "Bash@3",
+      "continueOnError": "true",
+      "inputs": {
+        "targetType": "inline",
+        "script": "echo"
+      }
+    }
+stages:
+- stage: __default
+  jobs:
+  - job: Job
+    steps:
+    - task: CmdLine@2
+      inputs:
+        script: echo

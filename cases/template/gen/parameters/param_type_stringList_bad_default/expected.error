@@ -1,0 +1,2 @@
+PipelineValidationException
+/azure-pipelines.yml (Line: 6, Col: 14): The 'p' parameter value 'c' is not a valid value.

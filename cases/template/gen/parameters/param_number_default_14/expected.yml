@@ -1,0 +1,19 @@
+parameters:
+- name: p
+  type: number
+  default: 79228162514264337593543950335
+trigger:
+  enabled: false
+pr:
+  enabled: false
+variables:
+- name: v
+  value: 79228162514264337593543950335
+stages:
+- stage: __default
+  jobs:
+  - job: Job
+    steps:
+    - task: CmdLine@2
+      inputs:
+        script: echo

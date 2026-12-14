@@ -1,0 +1,11 @@
+parameters:
+  - name: p
+    type: object
+    default: b
+    values: [a]
+trigger: none
+pr: none
+variables:
+  v: ${{ convertToJson(parameters.p) }}
+steps:
+  - script: echo

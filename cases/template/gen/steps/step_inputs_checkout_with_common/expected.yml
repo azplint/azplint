@@ -1,0 +1,34 @@
+parameters:
+- name: p
+  type: step
+  default:
+    checkout: self
+    workspaceRepo: w
+    displayName: d
+    clean: c
+    condition: c
+trigger:
+  enabled: false
+pr:
+  enabled: false
+variables:
+- name: v
+  value: >-
+    {
+      "task": "6d15af64-176c-496d-b583-fd2ae21d4df4@1",
+      "displayName": "d",
+      "condition": "c",
+      "inputs": {
+        "repository": "self",
+        "workspaceRepo": "w",
+        "clean": "c"
+      }
+    }
+stages:
+- stage: __default
+  jobs:
+  - job: Job
+    steps:
+    - task: CmdLine@2
+      inputs:
+        script: echo

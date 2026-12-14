@@ -1,0 +1,28 @@
+parameters:
+- name: p
+  type: step
+  default:
+    script: echo
+    timeoutInMinutes: 0
+trigger:
+  enabled: false
+pr:
+  enabled: false
+variables:
+- name: v
+  value: >-
+    {
+      "task": "CmdLine@2",
+      "timeoutInMinutes": "0",
+      "inputs": {
+        "script": "echo"
+      }
+    }
+stages:
+- stage: __default
+  jobs:
+  - job: Job
+    steps:
+    - task: CmdLine@2
+      inputs:
+        script: echo

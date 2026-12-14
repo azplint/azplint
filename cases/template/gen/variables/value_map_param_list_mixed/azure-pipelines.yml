@@ -1,0 +1,11 @@
+trigger: none
+pr: none
+parameters:
+  - name: p
+    type: object
+    default: {a: 1, system.culture: 2}
+variables:
+  - name: probe
+    value: ${{ parameters.p }}
+steps:
+  - script: a

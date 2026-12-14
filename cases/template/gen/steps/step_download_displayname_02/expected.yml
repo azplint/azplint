@@ -1,0 +1,28 @@
+parameters:
+- name: p
+  type: step
+  default:
+    download: current
+    displayName: 1
+trigger:
+  enabled: false
+pr:
+  enabled: false
+variables:
+- name: v
+  value: >-
+    {
+      "task": "30f35852-3f7e-4c0c-9a88-e127b4f97211@1",
+      "displayName": "1",
+      "inputs": {
+        "alias": "current"
+      }
+    }
+stages:
+- stage: __default
+  jobs:
+  - job: Job
+    steps:
+    - task: CmdLine@2
+      inputs:
+        script: echo

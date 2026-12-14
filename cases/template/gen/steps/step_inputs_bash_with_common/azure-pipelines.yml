@@ -1,0 +1,15 @@
+parameters:
+  - name: p
+    type: step
+    default:
+      bash: echo
+      workingDirectory: w
+      displayName: d
+      failOnStderr: f
+      condition: c
+trigger: none
+pr: none
+variables:
+  v: ${{ convertToJson(parameters.p) }}
+steps:
+  - script: echo

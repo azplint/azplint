@@ -1,0 +1,23 @@
+parameters:
+- name: p
+  type: step
+  default:
+    task: Nope@1
+trigger:
+  enabled: false
+pr:
+  enabled: false
+variables:
+- name: v
+  value: >-
+    {
+      "task": "Nope@1"
+    }
+stages:
+- stage: __default
+  jobs:
+  - job: Job
+    steps:
+    - task: CmdLine@2
+      inputs:
+        script: echo

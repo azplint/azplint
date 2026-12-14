@@ -1,0 +1,2 @@
+PipelineValidationException
+/azure-pipelines.yml (Line: 23, Col: 6): Unexpected symbol: ''a''. Located at position 3 within expression: '{ 'a''. For more help, refer to https://go.microsoft.com/fwlink/?linkid=842996

@@ -1,0 +1,9 @@
+trigger: none
+pr: none
+parameters:
+  - name: vs
+    default: x
+variables:
+  - ${{ parameters.vs }}
+steps:
+  - script: a

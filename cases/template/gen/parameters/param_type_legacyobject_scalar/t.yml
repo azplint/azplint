@@ -1,0 +1,6 @@
+parameters:
+  - name: p
+    type: legacyObject
+    default: 5
+steps:
+  - script: ${{ convertToJson(parameters.p) }}

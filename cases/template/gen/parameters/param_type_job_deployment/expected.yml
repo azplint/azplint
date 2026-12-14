@@ -1,0 +1,46 @@
+parameters:
+- name: p
+  type: job
+  default:
+    deployment: d
+    environment: e
+    strategy:
+      runOnce:
+        deploy:
+          steps:
+          - script: echo
+trigger:
+  enabled: false
+pr:
+  enabled: false
+variables:
+- name: v
+  value: >-
+    {
+      "deployment": "d",
+      "environment": {
+        "name": "e"
+      },
+      "strategy": {
+        "runOnce": {
+          "deploy": {
+            "steps": [
+              {
+                "task": "CmdLine@2",
+                "inputs": {
+                  "script": "echo"
+                }
+              }
+            ]
+          }
+        }
+      }
+    }
+stages:
+- stage: __default
+  jobs:
+  - job: Job
+    steps:
+    - task: CmdLine@2
+      inputs:
+        script: echo

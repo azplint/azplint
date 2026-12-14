@@ -1,0 +1,3 @@
+PipelineValidationException
+/azure-pipelines.yml (Line: 24, Col: 3): Exactly 3 parameter(s) were expected following the directive 'each'. Actual parameter count: 1
+/azure-pipelines.yml (Line: 25, Col: 5): A mapping was not expected

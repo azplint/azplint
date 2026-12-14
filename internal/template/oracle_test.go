@@ -1,6 +1,7 @@
 package template
 
 import (
+	"encoding/json"
 	"errors"
 	"io/fs"
 	"os"
@@ -17,7 +18,7 @@ import (
 // Each case is a folder with a pipeline and the answer of Azure Pipelines:
 // expected.yml holds the expanded pipeline, or expected.error the type of the
 // error and its message. A case that needs something azplint can't expand yet
-// is skipped.
+// is skipped. case.json has the parameters the run was started with.
 
 const casesDir = "../../cases/template"
 
@@ -64,7 +65,17 @@ func expandFile(path string) (*yaml.Node, error) {
 	if err != nil {
 		return nil, err
 	}
-	return ExpandPipeline(root, &Env{File: "/azure-pipelines.yml"})
+	var run struct{ TemplateParameters map[string]string }
+	if data, err := os.ReadFile(filepath.Join(filepath.Dir(path), "case.json")); err == nil {
+		if err := json.Unmarshal(data, &run); err != nil {
+			return nil, err
+		}
+	}
+	return ExpandPipeline(root, &Env{
+		File:       "/azure-pipelines.yml",
+		System:     SystemVariables("refs/heads/main", "<commit>"),
+		Parameters: run.TemplateParameters,
+	})
 }
 
 // checkCase compares the result of a case, got or gotErr, with the server's.
@@ -74,10 +85,14 @@ func checkCase(t *testing.T, dir string, got *yaml.Node, gotErr error) {
 	if err == nil {
 		_, want, _ := strings.Cut(strings.TrimRight(string(data), "\n"), "\n")
 		want = taskVersionRE.ReplaceAllString(want, "$1")
+		if strings.Contains(want, "Variable group ") {
+			t.Skip("azplint doesn't know the variable groups of the organization")
+		}
 		_, isSyntax := errors.AsType[*YAMLError](gotErr)
 		switch {
 		case isSyntax:
 			// Both say it isn't YAML, in different words.
+		case gotErr != nil && isStartOfDump(gotErr.Error(), want):
 		case gotErr == nil:
 			t.Errorf("no error, the server says:\n%s", want)
 		case gotErr.Error() != want:
@@ -94,4 +109,12 @@ func checkCase(t *testing.T, dir string, got *yaml.Node, gotErr error) {
 	if text := yamlout.Marshal(got); text != string(data) {
 		t.Errorf("got:\n%s\nthe server's:\n%s", text, data)
 	}
+}
+
+// isStartOfDump reports whether want is a list of errors that ends with the
+// state of the server's parser, which has failed, and got is the start of the
+// list. After the first errors the server lists what its parser trips over.
+func isStartOfDump(got, want string) bool {
+	errors, _, dumped := strings.Cut(want, " State:\n")
+	return dumped && strings.HasPrefix(errors, got+"\n")
 }

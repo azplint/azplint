@@ -1,0 +1,8 @@
+parameters:
+  - {}
+  - name: p
+    default: a
+trigger: none
+pr: none
+steps:
+  - script: a

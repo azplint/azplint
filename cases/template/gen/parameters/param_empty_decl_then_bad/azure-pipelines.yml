@@ -1,0 +1,8 @@
+parameters:
+  - {}
+  - name: p
+    foo: a
+trigger: none
+pr: none
+steps:
+  - script: a

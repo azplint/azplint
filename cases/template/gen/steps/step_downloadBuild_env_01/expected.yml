@@ -1,0 +1,31 @@
+parameters:
+- name: p
+  type: step
+  default:
+    downloadBuild: r
+    env:
+      A: 1
+trigger:
+  enabled: false
+pr:
+  enabled: false
+variables:
+- name: v
+  value: >-
+    {
+      "downloadBuild": "r",
+      "env": {
+        "A": "1"
+      },
+      "inputs": {
+        "alias": "r"
+      }
+    }
+stages:
+- stage: __default
+  jobs:
+  - job: Job
+    steps:
+    - task: CmdLine@2
+      inputs:
+        script: echo

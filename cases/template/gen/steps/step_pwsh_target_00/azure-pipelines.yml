@@ -1,0 +1,12 @@
+parameters:
+  - name: p
+    type: step
+    default:
+      pwsh: echo
+      target: host
+trigger: none
+pr: none
+variables:
+  v: ${{ convertToJson(parameters.p) }}
+steps:
+  - script: echo

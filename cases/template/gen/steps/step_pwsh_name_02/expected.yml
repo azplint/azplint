@@ -1,0 +1,30 @@
+parameters:
+- name: p
+  type: step
+  default:
+    pwsh: echo
+    name: ''
+trigger:
+  enabled: false
+pr:
+  enabled: false
+variables:
+- name: v
+  value: >-
+    {
+      "task": "PowerShell@2",
+      "name": "",
+      "inputs": {
+        "targetType": "inline",
+        "script": "echo",
+        "pwsh": "true"
+      }
+    }
+stages:
+- stage: __default
+  jobs:
+  - job: Job
+    steps:
+    - task: CmdLine@2
+      inputs:
+        script: echo

@@ -1,0 +1,2 @@
+PipelineValidationException
+/azure-pipelines.yml (Line: 24, Col: 3): Unrecognized value: 'foo'. Located at position 12 within expression: 'and(false, foo)'. For more help, refer to https://go.microsoft.com/fwlink/?linkid=842996

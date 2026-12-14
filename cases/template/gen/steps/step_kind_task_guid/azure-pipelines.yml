@@ -1,0 +1,11 @@
+parameters:
+  - name: p
+    type: step
+    default:
+      task: d9bafed4-0b18-4f58-968d-86655b4d2ce9@2
+trigger: none
+pr: none
+variables:
+  v: ${{ convertToJson(parameters.p) }}
+steps:
+  - script: echo

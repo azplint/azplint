@@ -1,0 +1,18 @@
+parameters:
+- name: p
+  default: 1.50
+trigger:
+  enabled: false
+pr:
+  enabled: false
+variables:
+- name: v
+  value: '"1.50"'
+stages:
+- stage: __default
+  jobs:
+  - job: Job
+    steps:
+    - task: CmdLine@2
+      inputs:
+        script: echo

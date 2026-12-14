@@ -1,0 +1,16 @@
+trigger: none
+pr: none
+name: ${{ '0n' }}
+steps:
+  - script: ${{ '0a' }}
+    displayName: ${{ format('{0}', '0b') }}
+    workingDirectory: 0${{ 'c' }}
+    env:
+      ${{ '0k' }}: ${{ '0v' }}
+      ${{ format('{0}', '0m') }}: "${{ '0w' }}"
+      l: |
+        0${{ 'x' }}
+  - task: ${{ 'CmdLine@2' }}
+    enabled: ${{ 'true' }}
+    inputs:
+      script: '${{ ''0z'' }}'

@@ -1,0 +1,14 @@
+trigger: none
+pr: none
+parameters:
+  - name: vs
+    type: object
+    default:
+      - name: a
+        value: b
+steps:
+  - template: t.yml
+    parameters:
+      p:
+        - ${{ parameters.vs }}
+        - x

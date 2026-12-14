@@ -1,0 +1,2 @@
+PipelineValidationException
+/azure-pipelines.yml: Maximum object size exceeded. Reduce the size of your YAML pipeline. If you have large inline scripts, for example, can you factor them out and check them in?

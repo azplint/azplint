@@ -1,0 +1,2 @@
+PipelineValidationException
+/azure-pipelines.yml (Line: 24, Col: 7): Unexpected value 'value'

@@ -1,0 +1,8 @@
+parameters:
+  - name: p
+    type: stageList
+    default: [{template: t.yml, parameters: {x: given}}]
+trigger: none
+pr: none
+stages:
+  - ${{ parameters.p }}

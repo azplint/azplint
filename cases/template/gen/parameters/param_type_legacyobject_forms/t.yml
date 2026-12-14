@@ -1,0 +1,16 @@
+parameters:
+  - name: p
+    type: legacyObject
+    default: 
+      t: ~
+      e:
+      c: True
+      y: yes
+      h: 0x1F
+      q: '1.0'
+      d: "a\tb"
+      m: |
+        a
+        b
+steps:
+  - script: ${{ convertToJson(parameters.p) }}

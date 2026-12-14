@@ -1,0 +1,6 @@
+parameters:
+  - name: p
+    type: object
+    default: []
+steps:
+  - script: ${{ convertToJson(parameters.p) }}

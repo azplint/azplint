@@ -1,0 +1,30 @@
+parameters:
+  - name: str
+    type: string
+    default: abc
+  - name: num
+    type: number
+    default: 1.50
+  - name: yes
+    type: boolean
+    default: true
+  - name: arr
+    type: object
+    default: [a, 1]
+  - name: obj
+    type: object
+    default: {a: 1, B: x}
+  - name: empty
+    type: object
+    default: []
+trigger: none
+pr: none
+variables:
+  a: before
+  ${{ if false }}:
+    b: 1
+  ${{ ElseIf true }}:
+    b: 2
+  z: after
+steps:
+  - script: echo

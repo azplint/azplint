@@ -1,0 +1,12 @@
+parameters:
+  - name: q
+    type: number
+    default: abc
+  - name: p
+    default: a
+trigger: none
+pr: none
+variables:
+  v: ${{ convertToJson(parameters.p) }}
+steps:
+  - script: echo

@@ -1,0 +1,6 @@
+trigger: none
+pr: none
+variables:
+  probe: {a: b, system.hosttype: x, System: y}
+steps:
+  - script: a

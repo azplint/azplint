@@ -1,0 +1,29 @@
+parameters:
+- name: p
+  type: step
+  default:
+    bash: echo
+    failOnStderr: x
+trigger:
+  enabled: false
+pr:
+  enabled: false
+variables:
+- name: v
+  value: >-
+    {
+      "task": "Bash@3",
+      "inputs": {
+        "targetType": "inline",
+        "script": "echo",
+        "failOnStderr": "x"
+      }
+    }
+stages:
+- stage: __default
+  jobs:
+  - job: Job
+    steps:
+    - task: CmdLine@2
+      inputs:
+        script: echo

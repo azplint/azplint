@@ -1,0 +1,4 @@
+parameters:
+  - {}
+steps:
+  - script: t

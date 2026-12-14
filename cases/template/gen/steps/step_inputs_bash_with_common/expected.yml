@@ -1,0 +1,35 @@
+parameters:
+- name: p
+  type: step
+  default:
+    bash: echo
+    workingDirectory: w
+    displayName: d
+    failOnStderr: f
+    condition: c
+trigger:
+  enabled: false
+pr:
+  enabled: false
+variables:
+- name: v
+  value: >-
+    {
+      "task": "Bash@3",
+      "displayName": "d",
+      "condition": "c",
+      "inputs": {
+        "targetType": "inline",
+        "script": "echo",
+        "failOnStderr": "f",
+        "workingDirectory": "w"
+      }
+    }
+stages:
+- stage: __default
+  jobs:
+  - job: Job
+    steps:
+    - task: CmdLine@2
+      inputs:
+        script: echo

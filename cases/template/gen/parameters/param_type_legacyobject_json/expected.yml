@@ -1,0 +1,26 @@
+trigger:
+  enabled: false
+pr:
+  enabled: false
+stages:
+- stage: __default
+  jobs:
+  - job: Job
+    steps:
+    - task: CmdLine@2
+      inputs:
+        script: >-
+          {
+            "b": "true",
+            "n": "5",
+            "f": "1.50",
+            "s": "x",
+            "z": "null",
+            "l": [
+              "1",
+              "false",
+              {
+                "k": "2"
+              }
+            ]
+          }

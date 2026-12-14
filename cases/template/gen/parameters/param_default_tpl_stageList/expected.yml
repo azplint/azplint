@@ -1,0 +1,19 @@
+parameters:
+- name: p
+  type: stageList
+  default:
+  - template: t.yml
+    parameters:
+      x: given
+trigger:
+  enabled: false
+pr:
+  enabled: false
+stages:
+- stage: given
+  jobs:
+  - job: j
+    steps:
+    - task: CmdLine@2
+      inputs:
+        script: echo given

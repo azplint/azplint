@@ -1,0 +1,5 @@
+{
+  "templateParameters": {
+    "p": "[{template: t.yml}, {script: b}]"
+  }
+}

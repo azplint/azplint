@@ -1,0 +1,38 @@
+parameters:
+- name: p
+  type: step
+  default:
+    script: echo
+    target:
+      settableVariables:
+      - a
+      commands: any
+      container: c
+trigger:
+  enabled: false
+pr:
+  enabled: false
+variables:
+- name: v
+  value: >-
+    {
+      "task": "CmdLine@2",
+      "target": {
+        "settableVariables": [
+          "a"
+        ],
+        "commands": "any",
+        "container": "c"
+      },
+      "inputs": {
+        "script": "echo"
+      }
+    }
+stages:
+- stage: __default
+  jobs:
+  - job: Job
+    steps:
+    - task: CmdLine@2
+      inputs:
+        script: echo

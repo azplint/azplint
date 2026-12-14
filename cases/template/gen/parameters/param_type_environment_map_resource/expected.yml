@@ -1,0 +1,25 @@
+parameters:
+- name: p
+  type: environment
+  default:
+    name: e
+    resourceName: r
+trigger:
+  enabled: false
+pr:
+  enabled: false
+variables:
+- name: v
+  value: >-
+    {
+      "name": "e",
+      "resourceName": "r"
+    }
+stages:
+- stage: __default
+  jobs:
+  - job: Job
+    steps:
+    - task: CmdLine@2
+      inputs:
+        script: echo

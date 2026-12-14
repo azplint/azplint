@@ -91,9 +91,12 @@ func (env *Env) readStep(n *yaml.Node) (*yaml.Node, error) {
 		return nil, err
 	}
 	if len(n.Content) == 0 {
-		return nil, env.errorf(n, "Expected at least one key-value pair in the mapping")
+		return nil, env.errorf(n, msgExpectedPair)
 	}
 	first := n.Content[0]
+	if env.stands(first, true) {
+		return nil, errStands
+	}
 	if slices.Contains(missingStepKinds, first.Value) {
 		return nil, notImplemented("a step of kind " + first.Value)
 	}
@@ -123,6 +126,7 @@ func (env *Env) readStep(n *yaml.Node) (*yaml.Node, error) {
 	for i := 2; i+1 < len(n.Content); i += 2 {
 		key, v := n.Content[i], n.Content[i+1]
 		switch {
+		case env.stands(key, true):
 		case !seen.add(key.Value):
 			errs.add(env.errorf(key, msgAlreadyDefined, key.Value))
 		case slices.Contains(kind.inputs, key.Value):

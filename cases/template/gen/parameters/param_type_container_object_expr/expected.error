@@ -1,0 +1,3 @@
+PipelineValidationException
+The 'p' parameter is not a valid Container.
+/azure-pipelines.yml (Line: 4, Col: 14): Unexpected value 'x'

@@ -1,8 +1,10 @@
 package template
 
 import (
+	"cmp"
 	"errors"
 	"fmt"
+	"slices"
 
 	"go.yaml.in/yaml/v3"
 
@@ -16,6 +18,8 @@ const (
 	msgAlreadyDefined      = "'%s' is already defined"
 	msgSequenceNotExpected = "A sequence was not expected"
 	msgMappingNotExpected  = "A mapping was not expected"
+	msgNotAllowed          = "A template expression is not allowed in this context"
+	msgExpectedPair        = "Expected at least one key-value pair in the mapping"
 )
 
 // maxErrors is the most errors the server lists of those that have a place in a
@@ -28,9 +32,15 @@ type Error struct {
 	File      string
 	Line, Col int
 	Err       error
+
+	node *yaml.Node // where it was found
+	turn int        // the turn of the walk it was found in, while evaluating
 }
 
 func (e *Error) Error() string {
+	if e.File == "" { // in a value the run was started with
+		return fmt.Sprintf("(Line: %d, Col: %d): %s", e.Line, e.Col, e.Err)
+	}
 	return fmt.Sprintf("%s (Line: %d, Col: %d): %s", e.File, e.Line, e.Col, e.Err)
 }
 
@@ -50,7 +60,16 @@ func serverErrorf(format string, args ...any) error {
 
 // errorf is serverErrorf at the place of n.
 func (env *Env) errorf(n *yaml.Node, format string, args ...any) error {
-	return &Error{File: env.File, Line: n.Line, Col: n.Column, Err: serverErrorf(format, args...)}
+	return env.errorAt(n, serverErrorf(format, args...))
+}
+
+// errorAt gives an error the place of n.
+func (env *Env) errorAt(n *yaml.Node, err error) error {
+	e := &Error{File: env.File, Line: n.Line, Col: n.Column, Err: err, node: n}
+	if env.walk != nil {
+		e.turn = env.walk.turns
+	}
+	return e
 }
 
 // NotImplementedError is the error for a part of a pipeline azplint can't
@@ -63,13 +82,19 @@ func notImplemented(what string) error { return &NotImplementedError{What: what}
 // what it found, one per line.
 type errList []error
 
+// errStands is returned in place of a value for which an expression stands,
+// while the file is checked before anything is evaluated. It is no error.
+var errStands = errors.New("an expression stands for the value")
+
 // add adds err, or the errors of a list. A nil err adds nothing.
 func (l *errList) add(err error) {
-	if err == nil {
+	if err == nil || err == errStands {
 		return
 	}
 	if list, ok := err.(interface{ Unwrap() []error }); ok {
-		*l = append(*l, list.Unwrap()...)
+		for _, err := range list.Unwrap() {
+			l.add(err)
+		}
 		return
 	}
 	*l = append(*l, err)
@@ -81,4 +106,43 @@ func (l errList) limited() errList { return l[:min(len(l), maxErrors)] }
 // err returns the errors as one, or nil if there are none.
 func (l errList) err() error {
 	return errors.Join(l...)
+}
+
+// comparePlaces compares where two errors are in the file. One without a place
+// comes first.
+func comparePlaces(a, b error) int {
+	var none Error
+	errA, errB := &none, &none
+	if e, ok := errors.AsType[*Error](a); ok {
+		errA = e
+	}
+	if e, ok := errors.AsType[*Error](b); ok {
+		errB = e
+	}
+	return cmp.Or(cmp.Compare(errA.Line, errB.Line), cmp.Compare(errA.Col, errB.Col))
+}
+
+// merge puts the errors of evaluating and of reading the result in the order
+// in which the server, which does both at once, meets them: an error of
+// reading a node comes before the errors of evaluating after the node was made.
+// An error without a node of the walk goes with the error before it.
+func merge(evaluating, reading errList, w *walk) errList {
+	var out errList
+	evaluated, read := 0, 0 // the turns of the first errors
+	for len(evaluating) > 0 && len(reading) > 0 {
+		if e, ok := errors.AsType[*Error](evaluating[0]); ok {
+			evaluated = e.turn
+		}
+		if e, ok := errors.AsType[*Error](reading[0]); ok {
+			if turn, ok := w.turnOf[e.node]; ok {
+				read = turn
+			}
+		}
+		if read < evaluated {
+			out, reading = append(out, reading[0]), reading[1:]
+		} else {
+			out, evaluating = append(out, evaluating[0]), evaluating[1:]
+		}
+	}
+	return slices.Concat(out, evaluating, reading)
 }

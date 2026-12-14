@@ -1,0 +1,19 @@
+parameters:
+- name: p
+  type: filePath
+  default: a/b.txt
+trigger:
+  enabled: false
+pr:
+  enabled: false
+variables:
+- name: v
+  value: '"a/b.txt"'
+stages:
+- stage: __default
+  jobs:
+  - job: Job
+    steps:
+    - task: CmdLine@2
+      inputs:
+        script: echo

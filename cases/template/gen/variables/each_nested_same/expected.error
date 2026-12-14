@@ -1,0 +1,3 @@
+PipelineValidationException
+/azure-pipelines.yml (Line: 25, Col: 5): The idenfifier 'v' has already been defined within the current scope
+/azure-pipelines.yml (Line: 25, Col: 5): The idenfifier 'v' has already been defined within the current scope

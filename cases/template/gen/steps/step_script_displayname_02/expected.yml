@@ -1,0 +1,28 @@
+parameters:
+- name: p
+  type: step
+  default:
+    script: echo
+    displayName: 1
+trigger:
+  enabled: false
+pr:
+  enabled: false
+variables:
+- name: v
+  value: >-
+    {
+      "task": "CmdLine@2",
+      "displayName": "1",
+      "inputs": {
+        "script": "echo"
+      }
+    }
+stages:
+- stage: __default
+  jobs:
+  - job: Job
+    steps:
+    - task: CmdLine@2
+      inputs:
+        script: echo

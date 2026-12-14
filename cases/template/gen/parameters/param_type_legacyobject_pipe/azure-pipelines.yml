@@ -1,0 +1,9 @@
+trigger: none
+pr: none
+parameters:
+  - name: p
+    type: legacyObject
+    default:
+      b: x
+steps:
+  - script: ${{ parameters.p.b }}

@@ -1,0 +1,3 @@
+PipelineValidationException
+/azure-pipelines.yml (Line: 24, Col: 3): The value 'a.b' is not a valid identifier. Identifiers must start with a-z, A-Z, or _ and may only be followed by a-z, A-Z, 0-9, or _.
+/azure-pipelines.yml (Line: 25, Col: 5): A mapping was not expected

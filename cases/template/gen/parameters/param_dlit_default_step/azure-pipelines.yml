@@ -1,0 +1,9 @@
+parameters:
+  - name: p
+    type: step
+    default:
+      script: ${{ '${{ ''a'' }}' }}
+trigger: none
+pr: none
+steps:
+  - ${{ parameters.p }}

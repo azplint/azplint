@@ -1,0 +1,26 @@
+parameters:
+- name: p
+  type: step
+  default:
+    reviewApp: ''
+trigger:
+  enabled: false
+pr:
+  enabled: false
+variables:
+- name: v
+  value: >-
+    {
+      "task": "ReviewApp@0",
+      "inputs": {
+        "resourceName": ""
+      }
+    }
+stages:
+- stage: __default
+  jobs:
+  - job: Job
+    steps:
+    - task: CmdLine@2
+      inputs:
+        script: echo

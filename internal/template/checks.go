@@ -119,8 +119,7 @@ func checkCondition(condition string) error {
 		// The server names a space, whatever the whitespace is.
 		return &expr.ParseError{Err: expr.ErrUnrecognizedValue, Token: " ", Pos: 1, Expr: condition}
 	}
-	_, err := expr.Parse(condition, expr.ParseOptions{SyntaxOnly: true})
-	return err
+	return checkExpression(condition)
 }
 
 // checkRepository checks the repository of a checkout: self, none, or one

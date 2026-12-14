@@ -1,0 +1,30 @@
+parameters:
+- name: p
+  type: step
+  default:
+    script: echo
+    workingDirectory: w
+    failOnStderr: f
+trigger:
+  enabled: false
+pr:
+  enabled: false
+variables:
+- name: v
+  value: >-
+    {
+      "task": "CmdLine@2",
+      "inputs": {
+        "script": "echo",
+        "failOnStderr": "f",
+        "workingDirectory": "w"
+      }
+    }
+stages:
+- stage: __default
+  jobs:
+  - job: Job
+    steps:
+    - task: CmdLine@2
+      inputs:
+        script: echo

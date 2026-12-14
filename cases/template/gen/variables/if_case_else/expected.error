@@ -1,0 +1,2 @@
+PipelineValidationException
+/azure-pipelines.yml (Line: 26, Col: 3): Unrecognized value: 'ELSE'. Located at position 1 within expression: 'ELSE'. For more help, refer to https://go.microsoft.com/fwlink/?linkid=842996

@@ -1,0 +1,7 @@
+PipelineValidationException
+/azure-pipelines.yml (Line: 6, Col: 7): Unexpected value 'foo'
+/azure-pipelines.yml (Line: 8, Col: 14): The following format string references more arguments than were supplied: {9}
+/azure-pipelines.yml (Line: 10, Col: 7): Unexpected value 'bar'
+/azure-pipelines.yml (Line: 6, Col: 7): Unexpected value 'foo'
+/azure-pipelines.yml (Line: 8, Col: 14): The following format string references more arguments than were supplied: {9}
+/azure-pipelines.yml (Line: 10, Col: 7): Unexpected value 'bar'

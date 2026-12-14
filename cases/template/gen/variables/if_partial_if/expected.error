@@ -1,0 +1,3 @@
+PipelineValidationException
+/azure-pipelines.yml (Line: 24, Col: 3): The directive 'if' is not allowed in this context. Directives are not supported for expressions that are embedded within a string. Directives are only supported when the entire value is an expression.
+/azure-pipelines.yml (Line: 25, Col: 5): A mapping was not expected

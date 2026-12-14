@@ -1,0 +1,46 @@
+parameters:
+- name: p
+  type: step
+  default:
+    checkout: self
+    clean: c
+    submodules: s
+    fetchTags: ft
+    sparseCheckoutDirectories: sd
+    path: pa
+    persistCredentials: p
+    lfs: l
+    sparseCheckoutPatterns: sp
+    fetchDepth: fd
+    workspaceRepo: w
+trigger:
+  enabled: false
+pr:
+  enabled: false
+variables:
+- name: v
+  value: >-
+    {
+      "task": "6d15af64-176c-496d-b583-fd2ae21d4df4@1",
+      "inputs": {
+        "repository": "self",
+        "clean": "c",
+        "submodules": "s",
+        "fetchTags": "ft",
+        "sparseCheckoutDirectories": "sd",
+        "path": "pa",
+        "persistCredentials": "p",
+        "lfs": "l",
+        "sparseCheckoutPatterns": "sp",
+        "fetchDepth": "fd",
+        "workspaceRepo": "w"
+      }
+    }
+stages:
+- stage: __default
+  jobs:
+  - job: Job
+    steps:
+    - task: CmdLine@2
+      inputs:
+        script: echo

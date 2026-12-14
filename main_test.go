@@ -18,6 +18,10 @@ func TestRun(t *testing.T) {
 	}
 	valid := write("azure-pipelines.yml", "steps:\n  - script: echo\n")
 	extension := write("extension.yml", "steps:\n  - task: FromExtension@1\n")
+	expression := write("expression.yml", "parameters: [{name: p, default: d}]\nsteps:\n  - script: ${{ parameters.p }} ${{ variables['Build.Reason'] }}\n")
+	branch := write("branch.yml", "steps:\n  - script: ${{ variables['Build.SourceBranchName'] }}\n")
+	dump := write("dump.yml", "steps:\n  - script: ${{ join(',', variables.*) }}\n")
+	project := write("project.yml", "steps:\n  - script: ${{ variables['System.TeamProject'] }}\n")
 	invalid := write("invalid.yml", "steps:\n  - scrip: echo\n")
 	notYAML := write("not.yml", "steps: [\n")
 	serverTask := write("server.yml", "steps:\n  - task: Delay@1\n")
@@ -32,6 +36,14 @@ func TestRun(t *testing.T) {
 	}{
 		{"valid", []string{"expand", valid}, exitOK, "task: CmdLine@2", ""},
 		{"unknown task", []string{"expand", extension}, exitOK, "task: FromExtension@1", "warning: A task is missing."},
+		{"defaults", []string{"expand", expression}, exitOK, "script: d Manual", ""},
+		{"parameter and variable", []string{"expand", "--param", "P=x", "--var", "build.reason=PullRequest", expression}, exitOK, "script: x PullRequest", ""},
+		{"branch", []string{"expand", "--var", "Build.SourceBranch=refs/heads/rel/1", branch}, exitOK, "script: 1", ""},
+		{"all variables", []string{"expand", dump}, exitUnsupported, "", "needs all variables"},
+		{"unknown parameter", []string{"expand", "--param", "q=x", expression}, exitInvalid, "", "Unexpected parameter 'q'"},
+		{"unknown variable", []string{"expand", project}, exitUnsupported, "", "variables['System.TeamProject']"},
+		{"given variable", []string{"expand", "--var=System.TeamProject=web", project}, exitOK, "script: web", ""},
+		{"bad flag", []string{"expand", "--param", "p", expression}, exitFailed, "", "want name=value"},
 		{"invalid", []string{"expand", invalid}, exitInvalid, "", "/invalid.yml (Line: 2, Col: 5): Unexpected value 'scrip'"},
 		{"not YAML", []string{"expand", notYAML}, exitInvalid, "", "not.yml: yaml:"},
 		{"unsupported", []string{"expand", unsupported}, exitUnsupported, "", "not implemented yet: jobs"},

@@ -1,0 +1,4 @@
+PipelineValidationException
+/azure-pipelines.yml (Line: 2, Col: 5): Expected at least one key-value pair in the mapping
+/azure-pipelines.yml (Line: 3, Col: 5): Expected at least one key-value pair in the mapping
+/azure-pipelines.yml (Line: 4, Col: 5): Expected at least one key-value pair in the mapping

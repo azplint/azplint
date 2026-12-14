@@ -1,0 +1,11 @@
+parameters:
+  - name: p
+    type: step
+    default:
+      checkout: r
+trigger: none
+pr: none
+variables:
+  v: ${{ convertToJson(parameters.p) }}
+steps:
+  - script: echo

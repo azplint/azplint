@@ -1,0 +1,2 @@
+PipelineValidationException
+/azure-pipelines.yml (Line: 26, Col: 6): Unrecognized value: 'v'. Located at position 1 within expression: 'v'. For more help, refer to https://go.microsoft.com/fwlink/?linkid=842996

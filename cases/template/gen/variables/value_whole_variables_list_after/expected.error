@@ -1,0 +1,11 @@
+PipelineValidationException
+/azure-pipelines.yml (Line: 7, Col: 12): A mapping was not expected
+/azure-pipelines.yml (Line: 7, Col: 12): Unexpected value 'system'
+/azure-pipelines.yml (Line: 7, Col: 12): Unexpected value 'system.hosttype'
+/azure-pipelines.yml (Line: 7, Col: 12): Unexpected value 'system.servertype'
+/azure-pipelines.yml (Line: 7, Col: 12): Unexpected value 'system.culture'
+/azure-pipelines.yml (Line: 7, Col: 12): Unexpected value 'system.collectionId'
+/azure-pipelines.yml (Line: 7, Col: 12): Unexpected value 'system.collectionUri'
+/azure-pipelines.yml (Line: 7, Col: 12): Unexpected value 'system.teamFoundationCollectionUri'
+/azure-pipelines.yml (Line: 7, Col: 12): Unexpected value 'system.taskDefinitionsUri'
+/azure-pipelines.yml (Line: 7, Col: 12): Unexpected value 'system.pipelineStartTime'

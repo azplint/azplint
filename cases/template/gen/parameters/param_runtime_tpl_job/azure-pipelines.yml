@@ -1,0 +1,7 @@
+parameters:
+  - name: p
+    type: job
+trigger: none
+pr: none
+jobs:
+  - ${{ parameters.p }}

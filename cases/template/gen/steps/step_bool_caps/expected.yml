@@ -1,0 +1,30 @@
+parameters:
+- name: p
+  type: step
+  default:
+    script: echo
+    continueOnError: TRUE
+    enabled: False
+trigger:
+  enabled: false
+pr:
+  enabled: false
+variables:
+- name: v
+  value: >-
+    {
+      "task": "CmdLine@2",
+      "continueOnError": "TRUE",
+      "enabled": "False",
+      "inputs": {
+        "script": "echo"
+      }
+    }
+stages:
+- stage: __default
+  jobs:
+  - job: Job
+    steps:
+    - task: CmdLine@2
+      inputs:
+        script: echo

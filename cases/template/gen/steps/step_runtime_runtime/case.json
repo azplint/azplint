@@ -1,0 +1,5 @@
+{
+  "templateParameters": {
+    "p": "{script: echo, displayName: '$[ 1 ]'}"
+  }
+}

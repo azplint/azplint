@@ -1,0 +1,350 @@
+package template
+
+import (
+	"maps"
+	"slices"
+
+	"go.yaml.in/yaml/v3"
+
+	"github.com/azplint/azplint/internal/expr"
+)
+
+// expand evaluates the expressions in n and everything under it, and follows
+// its directives.
+//
+// With an error it still returns what it has expanded, since the server goes
+// on and reads that: a value that fails is an empty string, and a key or an
+// item of a list that fails is left out.
+//
+// Every node of the result is a new one, also in the turns of an each: the walk
+// tells them apart.
+func (env *Env) expand(n *yaml.Node) (*yaml.Node, error) {
+	env.step()
+	switch n.Kind {
+	case yaml.MappingNode:
+		return env.expandMapping(n)
+	case yaml.SequenceNode:
+		return env.expandSequence(n)
+	}
+	v, err := env.evaluate(n)
+	if err != nil {
+		v = valueNode("", n)
+	} else if v == n {
+		v = newCopy(n)
+	}
+	return env.made(v), err
+}
+
+func newCopy(n *yaml.Node) *yaml.Node {
+	c := *n
+	return &c
+}
+
+func (env *Env) expandMapping(n *yaml.Node) (*yaml.Node, error) {
+	out := mappingNode()
+	out.Line, out.Column = n.Line, n.Column
+	seen := keySet{}
+	err := env.eachPair(n, func(env *Env, key, value *yaml.Node) error {
+		env.step()
+		key, err := env.evaluateKey(key)
+		if err != nil {
+			return err
+		}
+		key = env.made(newCopy(key))
+		if !seen.add(key.Value) {
+			return env.errorf(key, msgAlreadyDefined, key.Value)
+		}
+		value, err = env.expand(value)
+		add(out, key, value)
+		return err
+	})
+	return env.ended(out), err
+}
+
+func (env *Env) expandSequence(n *yaml.Node) (*yaml.Node, error) {
+	out := sequenceNode()
+	out.Line, out.Column = n.Line, n.Column
+	err := env.eachItem(n, func(env *Env, item *yaml.Node) error {
+		expanded, err := env.expand(item)
+		if err != nil && item.Kind == yaml.ScalarNode {
+			return err // the item is left out
+		}
+		if item.Kind == yaml.ScalarNode && expanded.Kind == yaml.SequenceNode {
+			// - ${{ list }} puts the items of the list in its place.
+			out.Content = append(out.Content, expanded.Content...)
+		} else {
+			out.Content = append(out.Content, expanded)
+		}
+		return err
+	})
+	return env.ended(out), err
+}
+
+// evaluate evaluates the expressions in a scalar. One that is a whole
+// expression can become a mapping or a sequence. A node without expressions
+// is returned as it is.
+func (env *Env) evaluate(n *yaml.Node) (*yaml.Node, error) {
+	if !hasExpression(n) {
+		return n, nil
+	}
+	parts, err := split(n.Value)
+	if err != nil {
+		return nil, env.errorAt(n, err)
+	}
+	whole := len(parts) == 1
+	text := parts[0].text
+	if !whole {
+		text = asFormat(parts)
+	}
+	e, v, err := env.evaluateUsed(text)
+	if err != nil {
+		return nil, env.errorAt(n, err)
+	}
+	if whole {
+		n = env.place(e, n)
+	}
+	return toNode(v, n), nil
+}
+
+func (env *Env) evaluateText(text string) (*expr.Expression, expr.Value, error) {
+	e, err := expr.Parse(text, expr.ParseOptions{NamedValues: slices.Collect(maps.Keys(env.values))})
+	if err != nil {
+		return nil, expr.Value{}, err
+	}
+	if e.UsesWhole("variables") {
+		// The server has over a hundred more, feature flags among them.
+		return nil, expr.Value{}, notImplemented("an expression that needs all variables")
+	}
+	v, err := e.Evaluate(&expr.Context{NamedValues: env.values})
+	return e, v, err
+}
+
+// evaluateUsed is evaluateText with an error if the value can't be used, such
+// as an object with a bad value in it. A condition is only tested.
+func (env *Env) evaluateUsed(text string) (*expr.Expression, expr.Value, error) {
+	e, v, err := env.evaluateText(text)
+	if err == nil {
+		err = v.Used()
+	}
+	return e, v, err
+}
+
+// evaluateKey evaluates a key, which must become a string that isn't empty.
+func (env *Env) evaluateKey(key *yaml.Node) (*yaml.Node, error) {
+	if !hasExpression(key) {
+		return key, nil
+	}
+	v, err := env.evaluate(key)
+	if err != nil {
+		return nil, err
+	}
+	if v.Kind != yaml.ScalarNode {
+		return nil, env.errorf(v, "Expected a scalar value")
+	}
+	if v.Value == "" {
+		return nil, env.errorAt(v, errEmptyKey)
+	}
+	return v, nil
+}
+
+var errEmptyKey = serverErrorf(msgUnexpectedValue, "")
+
+// valueNode is a string that an expression at the place of at has given.
+func valueNode(s string, at *yaml.Node) *yaml.Node {
+	return &yaml.Node{Kind: yaml.ScalarNode, Tag: evaluatedTag, Value: s, Line: at.Line, Column: at.Column}
+}
+
+// toNode converts a value to YAML, all of it at the place of at.
+func toNode(v expr.Value, at *yaml.Node) *yaml.Node {
+	var out *yaml.Node
+	switch v.Kind() {
+	case expr.KindArray:
+		out = sequenceNode()
+		for _, item := range v.Array().Items {
+			out.Content = append(out.Content, toNode(item, at))
+		}
+	case expr.KindObject:
+		out = mappingNode()
+		for key, value := range v.Object().All() {
+			add(out, valueNode(key, at), toNode(value, at))
+		}
+	default:
+		s, _ := v.AsString()
+		return valueNode(s, at)
+	}
+	out.Line, out.Column = at.Line, at.Column
+	return out
+}
+
+// eachPair calls visit for every pair of a mapping, following directives: in
+// place of one come the pairs of its value, if its branch is taken, once for
+// each item of an each. Errors don't end it.
+func (env *Env) eachPair(n *yaml.Node, visit func(env *Env, key, value *yaml.Node) error) error {
+	// inserted visits the pairs of the value of a directive.
+	inserted := func(env *Env, d *directive, value *yaml.Node) error {
+		if value.Kind == yaml.SequenceNode && d.name != "insert" {
+			return notImplemented("a list in an " + d.name + " among keys") // the server fails in its parser
+		}
+		m, err := env.evaluate(value)
+		if err != nil {
+			return err
+		}
+		if m.Kind != yaml.MappingNode {
+			return env.errorf(m, "Expected a mapping")
+		}
+		return env.eachPair(m, visit)
+	}
+
+	var errs errList
+	var branches ifChain
+	for i := 0; i+1 < len(n.Content); i += 2 {
+		key, value := n.Content[i], n.Content[i+1]
+		d := keyDirective(key)
+		if d != nil {
+			env.step()
+		}
+		switch {
+		case d == nil:
+			errs.add(visit(env, key, value)) // an else after it still belongs to the if before it
+		case d.name == "insert":
+			branches = noIf
+			errs.add(inserted(env, d, value))
+		case d.name == "each":
+			branches = noIf
+			errs.add(env.loop(d, key, func(env *Env) error { return inserted(env, d, value) }))
+		case branches.isOrphan(d):
+			errs.add(env.orphanError(d, key))
+			errs.add(visit(env, asText(key), value))
+		default:
+			take, err := branches.take(env, d, key)
+			errs.add(err)
+			if take {
+				errs.add(inserted(env, d, value))
+			} else if value.Kind == yaml.SequenceNode {
+				errs.add(notImplemented("a list in an " + d.name + " among keys"))
+			}
+		}
+	}
+	return errs.err()
+}
+
+// eachItem is eachPair for the items of a sequence. A directive there is an
+// item that is a mapping with the directive as its only key and a sequence as
+// its value. Any other item is visited, also one with directives in it.
+func (env *Env) eachItem(n *yaml.Node, visit func(env *Env, item *yaml.Node) error) error {
+	var errs errList
+	var branches ifChain
+	for _, item := range n.Content {
+		var d *directive
+		if item.Kind == yaml.MappingNode && len(item.Content) == 2 && item.Content[1].Kind == yaml.SequenceNode {
+			d = keyDirective(item.Content[0])
+		}
+		if d == nil || d.name == "insert" {
+			errs.add(visit(env, item))
+			continue
+		}
+		env.step()
+		key, value := item.Content[0], item.Content[1]
+		switch {
+		case d.name == "each":
+			branches = noIf
+			errs.add(env.loop(d, key, func(env *Env) error { return env.eachItem(value, visit) }))
+		case branches.isOrphan(d):
+			errs.add(env.orphanError(d, key))
+			plainItem := mappingNode()
+			plainItem.Line, plainItem.Column = item.Line, item.Column
+			add(plainItem, asText(key), value)
+			errs.add(visit(env, plainItem))
+		default:
+			take, err := branches.take(env, d, key)
+			errs.add(err)
+			if take {
+				errs.add(env.eachItem(value, visit))
+			}
+		}
+	}
+	return errs.err()
+}
+
+// ifChain is where a mapping or a sequence is in an if, elseif, else.
+type ifChain int
+
+const (
+	noIf    ifChain = iota // no if yet, or the chain has ended
+	noneYet                // after an if, with no branch taken
+	taken                  // a branch has been taken
+)
+
+// isOrphan reports whether d is an elseif or else without an if.
+func (c ifChain) isOrphan(d *directive) bool {
+	return c == noIf && (d.name == "elseif" || d.name == "else")
+}
+
+func (env *Env) orphanError(d *directive, key *yaml.Node) error {
+	return env.errorf(key, "The expression directive '%s' is not supported in this context", d.name)
+}
+
+// asText returns a key with a directive as an ordinary one: so the server reads
+// an else without an if.
+func asText(key *yaml.Node) *yaml.Node {
+	text := newCopy(key)
+	text.Tag = literalTag
+	return text
+}
+
+// take reports whether the branch of an if, elseif or else is taken. A
+// condition after the branch that is taken isn't evaluated.
+func (c *ifChain) take(env *Env, d *directive, key *yaml.Node) (bool, error) {
+	if d.name == "else" {
+		take := *c == noneYet
+		*c = noIf
+		return take, nil
+	}
+	if d.name == "if" {
+		*c = noneYet
+	}
+	if *c == taken {
+		return false, nil
+	}
+	_, v, err := env.evaluateText(d.params[0])
+	if err != nil {
+		return false, env.errorAt(key, err)
+	}
+	if v.Truthy() {
+		*c = taken
+	}
+	return v.Truthy(), nil
+}
+
+// loop calls body for every item of the collection of an each, with the loop
+// variable in env. The items of an object are pairs with a key and a value.
+func (env *Env) loop(d *directive, key *yaml.Node, body func(env *Env) error) error {
+	name, collection := d.params[0], d.params[2]
+	if env.hasValue(name) {
+		return env.errorf(key, "The idenfifier '%s' has already been defined within the current scope", name)
+	}
+	_, v, err := env.evaluateUsed(collection)
+	if err != nil {
+		return env.errorAt(key, err)
+	}
+
+	var errs errList
+	switch v.Kind() {
+	case expr.KindNull:
+	case expr.KindArray:
+		for _, item := range v.Array().Items {
+			errs.add(body(env.withLoop(name, item, loopVar{place: key})))
+		}
+	case expr.KindObject:
+		for k, value := range v.Object().All() {
+			pair := expr.NewObjectIgnoreCase()
+			pair.Set("key", expr.Str(k))
+			pair.Set("value", value)
+			errs.add(body(env.withLoop(name, expr.ObjectOf(pair), loopVar{place: key, isPair: true})))
+		}
+	default:
+		s, _ := v.AsString()
+		return env.errorf(key, "Expected a sequence or mapping. Actual value '%s'", s)
+	}
+	return errs.err()
+}

@@ -1,0 +1,2 @@
+PipelineValidationException
+/azure-pipelines.yml (Line: 23, Col: 6): The expression is not closed. An unescaped ${{ sequence was found, but the closing }} sequence was not found.

@@ -1,0 +1,16 @@
+parameters:
+  - name: o
+    type: object
+    default:
+      x: 1e29
+  - name: p
+    type: string
+    default: s
+trigger: none
+pr: none
+variables:
+  a: ${{ parameters.p }}
+  b: x
+  v: ${{ parameters.o }}
+steps:
+  - script: echo

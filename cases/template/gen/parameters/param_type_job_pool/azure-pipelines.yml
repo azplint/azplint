@@ -1,0 +1,10 @@
+parameters:
+  - name: p
+    type: job
+    default: {job: a, pool: {vmImage: x}, steps: [{script: echo}]}
+trigger: none
+pr: none
+variables:
+  v: ${{ convertToJson(parameters.p) }}
+steps:
+  - script: echo

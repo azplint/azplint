@@ -1,0 +1,8 @@
+parameters:
+  - name: p
+    displayName: ${{ '${{ ''a'' }}' }}
+    default: b
+trigger: none
+pr: none
+steps:
+  - script: echo ${{ parameters.p }}

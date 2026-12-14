@@ -1,0 +1,2 @@
+PipelineValidationException
+/azure-pipelines.yml (Line: 23, Col: 6): Unexpected symbol: '('. Located at position 26 within expression: 'format('x{0}', parameters(1))'. For more help, refer to https://go.microsoft.com/fwlink/?linkid=842996

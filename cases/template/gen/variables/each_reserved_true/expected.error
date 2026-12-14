@@ -1,0 +1,3 @@
+PipelineValidationException
+/azure-pipelines.yml (Line: 24, Col: 3): The identifier 'TRUE' is a reserved name and may not be used
+/azure-pipelines.yml (Line: 25, Col: 5): A mapping was not expected

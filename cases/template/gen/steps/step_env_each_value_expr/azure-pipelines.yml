@@ -1,0 +1,15 @@
+trigger: none
+pr: none
+parameters:
+  - name: m
+    type: object
+    default: {X: y, Z: w}
+  - name: s
+    default: z
+steps:
+  - script: a
+    env:
+      A: b
+      ${{ each k in parameters.m }}:
+        ${{ k.key }}_1: ${{ k.value }}
+      ${{ each k in parameters.s }}: ${{ parameters.m }}

@@ -1,0 +1,15 @@
+parameters:
+  - name: p
+    type: step
+    default:
+      powershell: echo
+      errorActionPreference: e
+      ignoreLASTEXITCODE: i
+      failOnStderr: f
+      workingDirectory: w
+trigger: none
+pr: none
+variables:
+  v: ${{ convertToJson(parameters.p) }}
+steps:
+  - script: echo

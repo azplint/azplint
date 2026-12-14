@@ -1,0 +1,10 @@
+parameters:
+  - name: p
+    type: step
+    default: {template: t.yml}
+trigger: none
+pr: none
+variables:
+  v: x
+steps:
+  - ${{ parameters.p }}

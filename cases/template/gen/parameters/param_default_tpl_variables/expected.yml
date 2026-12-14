@@ -1,0 +1,17 @@
+parameters:
+- name: p
+  type: step
+  default:
+    template: t.yml
+trigger:
+  enabled: false
+pr:
+  enabled: false
+stages:
+- stage: __default
+  jobs:
+  - job: Job
+    steps:
+    - task: CmdLine@2
+      inputs:
+        script: echo Manual

@@ -1,0 +1,128 @@
+package template
+
+import (
+	"maps"
+	"strings"
+
+	"go.yaml.in/yaml/v3"
+
+	"github.com/azplint/azplint/internal/expr"
+)
+
+// Env is what is known at a place in a file.
+type Env struct {
+	File string // as the server names it: "/azure-pipelines.yml"
+	// System are the variables the server defines (SystemVariables).
+	System map[string]string
+	// Parameters are the values the run is started with.
+	Parameters map[string]string
+	// WarnTask, if set, is called with the error of a task azplint doesn't
+	// know, and the pipeline expands all the same: the task may come from an
+	// extension.
+	WarnTask func(error)
+
+	// values are the names an expression can use: parameters, variables, and
+	// those of the loops around it.
+	values map[string]expr.Value
+	vars   *expr.Object // the value of variables, which grows with the file
+	loops  map[string]loopVar
+
+	// before: the file is checked before anything in it is evaluated, and an
+	// expression stands for any value.
+	before bool
+	// walk, while expressions are evaluated, is the order of what is met.
+	walk *walk
+}
+
+// walk is the order in which expand meets the nodes of a file and the
+// directives in it. The server reads the result as it evaluates, so this is the
+// order in which it finds errors. Inside an each the same place comes again, so
+// the places can't give that order.
+type walk struct {
+	turns  int                // a turn for each node and directive met
+	turnOf map[*yaml.Node]int // the turn in which a node of the result was made
+}
+
+// step starts the next turn of the walk.
+func (env *Env) step() {
+	if env.walk != nil {
+		env.walk.turns++
+	}
+}
+
+// ended records that the mapping or sequence n ended in this turn: the server
+// finds what is wrong with it as a whole, such as a key it lacks, at its end.
+func (env *Env) ended(n *yaml.Node) *yaml.Node {
+	if env.walk != nil {
+		env.walk.turnOf[n] = env.walk.turns
+	}
+	return n
+}
+
+// made records that n and everything under it were made in this turn.
+func (env *Env) made(n *yaml.Node) *yaml.Node {
+	env.ended(n)
+	for _, c := range n.Content {
+		env.made(c)
+	}
+	return n
+}
+
+// loopVar is the variable of an each. The server puts the collection into the
+// file at the each, so an expression that only names an item, such as
+// ${{ item.name }}, gives a value with the place of the each. A pair of an
+// object is made for each turn and has no place of its own, but its value has.
+type loopVar struct {
+	place  *yaml.Node
+	isPair bool
+}
+
+// start sets what the expressions of a pipeline can use.
+func (env *Env) start() {
+	env.vars = newVariables(env.System)
+	env.values = map[string]expr.Value{
+		"parameters": expr.ObjectOf(expr.NewParameters()),
+		"variables":  expr.ObjectOf(env.vars),
+	}
+}
+
+// hasValue reports whether a name is in use, in any case.
+func (env *Env) hasValue(name string) bool {
+	for used := range env.values {
+		if strings.EqualFold(used, name) {
+			return true
+		}
+	}
+	return false
+}
+
+// withLoop returns env with the variable of a loop.
+func (env *Env) withLoop(name string, v expr.Value, l loopVar) *Env {
+	inner := *env
+	inner.values = maps.Clone(env.values)
+	// Inside an each, a parameter that isn't declared is null and no error.
+	inner.values["parameters"] = expr.ObjectOf(env.values["parameters"].Object().Lenient())
+	if !expr.IsFunction(name) { // a function hides it
+		inner.values[name] = v
+	}
+	inner.loops = maps.Clone(env.loops)
+	if inner.loops == nil {
+		inner.loops = map[string]loopVar{}
+	}
+	inner.loops[strings.ToLower(name)] = l
+	return &inner
+}
+
+// place returns the node whose place the value of the whole expression at n
+// has (loopVar).
+func (env *Env) place(e *expr.Expression, n *yaml.Node) *yaml.Node {
+	name, accesses, ok := e.Reference()
+	if !ok {
+		return n
+	}
+	l, ok := env.loops[strings.ToLower(name)]
+	if !ok || l.isPair && accesses == 0 {
+		return n
+	}
+	return l.place
+}

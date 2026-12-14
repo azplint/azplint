@@ -1,0 +1,36 @@
+parameters:
+- name: p
+  type: stepList
+  default:
+  - script: echo
+  - bash: b
+trigger:
+  enabled: false
+pr:
+  enabled: false
+variables:
+- name: v
+  value: >-
+    [
+      {
+        "task": "CmdLine@2",
+        "inputs": {
+          "script": "echo"
+        }
+      },
+      {
+        "task": "Bash@3",
+        "inputs": {
+          "targetType": "inline",
+          "script": "b"
+        }
+      }
+    ]
+stages:
+- stage: __default
+  jobs:
+  - job: Job
+    steps:
+    - task: CmdLine@2
+      inputs:
+        script: echo

@@ -1,0 +1,6 @@
+parameters:
+  - name: p
+    type: step
+    default: {template: t.yml, parameters: {x: given}}
+steps:
+  - ${{ parameters.p }}

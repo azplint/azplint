@@ -3,19 +3,26 @@ package main
 
 import (
 	"errors"
+	"flag"
 	"fmt"
 	"io"
+	"maps"
 	"os"
 	"path/filepath"
+	"strings"
 
 	"github.com/azplint/azplint/internal/template"
 	"github.com/azplint/azplint/internal/yamlout"
 )
 
-const usage = `usage: azplint expand [file]
+const usage = `usage: azplint expand [--param name=value]... [--var name=value]... [file]
 
 expand prints the pipeline as Azure Pipelines expands it.
 file defaults to azure-pipelines.yml.
+
+  --param  a parameter the run is started with
+  --var    a variable of the server, such as Build.Reason=PullRequest;
+           the others are those of a run started by hand on the branch main
 `
 
 // The exit codes.
@@ -35,18 +42,66 @@ func run(args []string, stdout, stderr io.Writer) int {
 			return exitOK
 		}
 	}
-	if len(args) == 0 || len(args) > 2 || args[0] != "expand" {
+	if len(args) == 0 || args[0] != "expand" {
 		fmt.Fprint(stderr, usage)
 		return exitFailed
 	}
-	file := "azure-pipelines.yml"
-	if len(args) == 2 {
-		file = args[1]
+
+	params := map[string]string{}
+	variables := map[string]string{}
+	flags := flag.NewFlagSet("expand", flag.ContinueOnError)
+	flags.SetOutput(stderr)
+	flags.Usage = func() { fmt.Fprint(stderr, usage) }
+	flags.Func("param", "", func(s string) error { return setPair(params, s) })
+	flags.Func("var", "", func(s string) error { return setPair(variables, s) })
+	if err := flags.Parse(args[1:]); err != nil {
+		return exitFailed
 	}
-	return expand(file, stdout, stderr)
+	file := "azure-pipelines.yml"
+	switch flags.NArg() {
+	case 0:
+	case 1:
+		file = flags.Arg(0)
+	default:
+		fmt.Fprint(stderr, usage)
+		return exitFailed
+	}
+	return expand(file, params, withDefaults(variables), stdout, stderr)
 }
 
-func expand(file string, stdout, stderr io.Writer) int {
+// withDefaults adds the variables of the server that aren't given.
+func withDefaults(given map[string]string) map[string]string {
+	branch := "refs/heads/main"
+	for name, value := range given {
+		if strings.EqualFold(name, "Build.SourceBranch") {
+			branch = value
+		}
+	}
+	// The commit isn't known: nothing is better than a made-up one.
+	variables := template.SystemVariables(branch, "")
+	for name, value := range given {
+		set(variables, name, value)
+	}
+	return variables
+}
+
+// setPair sets the value that name=value gives.
+func setPair(m map[string]string, pair string) error {
+	name, value, ok := strings.Cut(pair, "=")
+	if !ok || name == "" {
+		return errors.New("want name=value")
+	}
+	set(m, name, value)
+	return nil
+}
+
+// set sets a value, in place of one whose name differs in case only.
+func set(m map[string]string, name, value string) {
+	maps.DeleteFunc(m, func(old, _ string) bool { return strings.EqualFold(old, name) })
+	m[name] = value
+}
+
+func expand(file string, params, variables map[string]string, stdout, stderr io.Writer) int {
 	data, err := os.ReadFile(file)
 	if err != nil {
 		fmt.Fprintln(stderr, "azplint:", err)
@@ -57,8 +112,10 @@ func expand(file string, stdout, stderr io.Writer) int {
 		return report(file, err, stderr)
 	}
 	pipeline, err := template.ExpandPipeline(root, &template.Env{
-		File:     "/" + filepath.Base(file),
-		WarnTask: func(err error) { fmt.Fprintln(stderr, "warning:", err) },
+		File:       "/" + filepath.Base(file),
+		System:     variables,
+		Parameters: params,
+		WarnTask:   func(err error) { fmt.Fprintln(stderr, "warning:", err) },
 	})
 	if err != nil {
 		return report(file, err, stderr)

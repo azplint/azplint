@@ -1,0 +1,16 @@
+trigger: none
+pr: none
+parameters:
+  - name: vs
+    type: object
+    default:
+      - name: a
+        value: b
+jobs:
+  - job: j
+    variables:
+      - ${{ parameters.vs }}
+      - name: e
+        value: f
+    steps:
+      - script: a

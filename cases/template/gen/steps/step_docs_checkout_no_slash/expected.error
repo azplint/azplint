@@ -1,0 +1,2 @@
+PipelineValidationException
+Checkout of repository 'git:x' is not supported. Only 'self', 'none', or a repository alias are supported.

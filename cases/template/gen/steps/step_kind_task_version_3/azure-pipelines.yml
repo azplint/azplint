@@ -1,0 +1,11 @@
+parameters:
+  - name: p
+    type: step
+    default:
+      task: CmdLine@2.1.3
+trigger: none
+pr: none
+variables:
+  v: ${{ convertToJson(parameters.p) }}
+steps:
+  - script: echo

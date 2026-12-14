@@ -1,0 +1,17 @@
+PipelineValidationException
+/azure-pipelines.yml (Line: 8, Col: 10): A mapping was not expected
+/azure-pipelines.yml (Line: 8, Col: 10): Cannot override system variable 'system.culture'
+/azure-pipelines.yml (Line: 8, Col: 10): A mapping was not expected
+/azure-pipelines.yml: Expected end of template object. State:
+
+MappingState:
+  IsStart: False
+  Index: 1
+  IsKey: True
+  IsEnd: True
+
+MappingState:
+  IsStart: False
+  Index: 3
+  IsKey: False
+  IsEnd: False

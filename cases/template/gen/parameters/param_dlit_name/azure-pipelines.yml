@@ -1,0 +1,7 @@
+parameters:
+  - name: ${{ '${{ ''a'' }}' }}
+    default: b
+trigger: none
+pr: none
+steps:
+  - script: echo ${{ convertToJson(parameters) }}

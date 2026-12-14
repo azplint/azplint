@@ -1,0 +1,19 @@
+parameters:
+- name: p
+  type: serviceConnection
+  default: c
+trigger:
+  enabled: false
+pr:
+  enabled: false
+variables:
+- name: v
+  value: '"c"'
+stages:
+- stage: __default
+  jobs:
+  - job: Job
+    steps:
+    - task: CmdLine@2
+      inputs:
+        script: echo

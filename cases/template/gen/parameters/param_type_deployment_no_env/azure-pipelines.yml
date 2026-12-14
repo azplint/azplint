@@ -1,0 +1,10 @@
+parameters:
+  - name: p
+    type: deployment
+    default: {deployment: d, strategy: {runOnce: {deploy: {steps: [{script: echo}]}}}}
+trigger: none
+pr: none
+variables:
+  v: ${{ convertToJson(parameters.p) }}
+steps:
+  - script: echo

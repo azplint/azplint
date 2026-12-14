@@ -1,0 +1,15 @@
+parameters:
+  - name: q
+    default: a
+  - name: p
+    type: step
+    default:
+      script: echo
+      ${{ if false }}:
+        displayName: x
+trigger: none
+pr: none
+variables:
+  v: ${{ convertToJson(parameters.p) }}
+steps:
+  - script: echo

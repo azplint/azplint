@@ -1,0 +1,32 @@
+parameters:
+- name: p
+  type: step
+  default:
+    bash: echo
+    env:
+      A: b
+trigger:
+  enabled: false
+pr:
+  enabled: false
+variables:
+- name: v
+  value: >-
+    {
+      "task": "Bash@3",
+      "env": {
+        "A": "b"
+      },
+      "inputs": {
+        "targetType": "inline",
+        "script": "echo"
+      }
+    }
+stages:
+- stage: __default
+  jobs:
+  - job: Job
+    steps:
+    - task: CmdLine@2
+      inputs:
+        script: echo

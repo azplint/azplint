@@ -1,0 +1,27 @@
+trigger:
+  enabled: false
+pr:
+  enabled: false
+parameters:
+- name: vs
+  type: object
+  default:
+  - name: a
+    value: b
+stages:
+- stage: __default
+  jobs:
+  - job: Job
+    steps:
+    - task: CmdLine@2
+      inputs:
+        script: >-
+          {
+            "a": [
+              {
+                "name": "a",
+                "value": "b"
+              },
+              "x"
+            ]
+          }

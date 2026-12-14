@@ -1,6 +1,8 @@
 package template
 
 import (
+	"strings"
+
 	"go.yaml.in/yaml/v3"
 
 	"github.com/azplint/azplint/internal/expr"
@@ -22,8 +24,18 @@ func (s keySet) add(key string) bool {
 	return true
 }
 
+// stands reports whether a scalar has an expression that will give its value,
+// while the file is checked before anything is evaluated. One with a syntax
+// error is read as text.
+func (env *Env) stands(n *yaml.Node, isKey bool) bool {
+	return env.before && hasExpression(n) && env.checkScalar(n, isKey) == nil
+}
+
 // expectMapping returns an error if n isn't a mapping.
 func (env *Env) expectMapping(n *yaml.Node) error {
+	if env.stands(n, false) {
+		return errStands
+	}
 	switch n.Kind {
 	case yaml.MappingNode:
 		return nil
@@ -35,6 +47,9 @@ func (env *Env) expectMapping(n *yaml.Node) error {
 
 // expectSequence returns an error if n isn't a sequence.
 func (env *Env) expectSequence(n *yaml.Node) error {
+	if env.stands(n, false) {
+		return errStands
+	}
 	switch n.Kind {
 	case yaml.SequenceNode:
 		return nil
@@ -61,10 +76,14 @@ func plain(s string) *yaml.Node {
 }
 
 // copied returns a string taken from the file, in the style it has there and
-// with its position, for errors found later.
+// with its position, for errors found later. A string that an expression has
+// given has no style, but if it starts with 0 it is single-quoted.
 func copied(src *yaml.Node) *yaml.Node {
 	n := plain(src.Value)
 	n.Style, n.Line, n.Column = src.Style, src.Line, src.Column
+	if src.Tag == evaluatedTag && strings.HasPrefix(src.Value, "0") {
+		n.Style = yaml.SingleQuotedStyle
+	}
 	return n
 }
 
@@ -85,6 +104,9 @@ func (env *Env) readMapping(n *yaml.Node, read func(key, value *yaml.Node) (*yam
 	var errs errList
 	for i := 0; i+1 < len(n.Content); i += 2 {
 		key, value := n.Content[i], n.Content[i+1]
+		if env.stands(key, true) {
+			continue
+		}
 		if !seen.add(key.Value) {
 			errs.add(env.errorf(key, msgAlreadyDefined, key.Value))
 			continue

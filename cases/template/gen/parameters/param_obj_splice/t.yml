@@ -1,0 +1,11 @@
+parameters:
+  - name: variables
+    type: object
+    default: []
+jobs:
+  - job: j
+    variables:
+      - ${{ each v in parameters.variables }}:
+        - ${{ insert }}: ${{ v }}
+    steps:
+      - script: a

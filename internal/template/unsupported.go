@@ -2,7 +2,6 @@ package template
 
 import (
 	"slices"
-	"strings"
 
 	"go.yaml.in/yaml/v3"
 )
@@ -11,9 +10,9 @@ import (
 // it gets a NotImplementedError, not a wrong result.
 var (
 	missingRootKeys = []string{
-		"appendCommitMessageToRunName", "container", "continueOnError", "extends", "jobs", "lockBehavior", "name",
-		"parameters", "phases", "pool", "queue", "resources", "schedules", "server", "services", "stages", "strategy",
-		"variables", "workspace",
+		"appendCommitMessageToRunName", "container", "continueOnError", "extends", "jobs", "lockBehavior",
+		"phases", "pool", "queue", "resources", "schedules", "server", "services", "stages", "strategy",
+		"workspace",
 	}
 	missingStepKinds = []string{
 		"downloadBuild", "getPackage", "template",
@@ -42,9 +41,6 @@ func checkSupported(root *yaml.Node) error {
 func missingYAML(n *yaml.Node) string {
 	if n.Anchor != "" || n.Kind == yaml.AliasNode { // &name or *name
 		return "anchors"
-	}
-	if strings.Contains(n.Value, "${{") {
-		return "template expressions"
 	}
 	if n.Kind == yaml.MappingNode {
 		for i := 0; i < len(n.Content); i += 2 {

@@ -1,0 +1,18 @@
+parameters:
+- name: p
+  default: it's
+trigger:
+  enabled: false
+pr:
+  enabled: false
+variables:
+- name: v
+  value: "\"it's\""
+stages:
+- stage: __default
+  jobs:
+  - job: Job
+    steps:
+    - task: CmdLine@2
+      inputs:
+        script: echo

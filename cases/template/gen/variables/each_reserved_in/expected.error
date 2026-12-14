@@ -1,0 +1,2 @@
+PipelineValidationException
+/azure-pipelines.yml (Line: 25, Col: 5): Expected '(' to follow a function: 'in'. Located at position 1 within expression: 'in'. For more help, refer to https://go.microsoft.com/fwlink/?linkid=842996

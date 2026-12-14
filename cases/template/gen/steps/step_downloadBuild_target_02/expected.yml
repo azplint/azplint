@@ -1,0 +1,30 @@
+parameters:
+- name: p
+  type: step
+  default:
+    downloadBuild: r
+    target: x
+trigger:
+  enabled: false
+pr:
+  enabled: false
+variables:
+- name: v
+  value: >-
+    {
+      "downloadBuild": "r",
+      "target": {
+        "container": "x"
+      },
+      "inputs": {
+        "alias": "r"
+      }
+    }
+stages:
+- stage: __default
+  jobs:
+  - job: Job
+    steps:
+    - task: CmdLine@2
+      inputs:
+        script: echo

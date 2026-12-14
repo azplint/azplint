@@ -1,0 +1,25 @@
+trigger:
+  enabled: false
+pr:
+  enabled: false
+name: 0n
+stages:
+- stage: __default
+  jobs:
+  - job: Job
+    steps:
+    - task: CmdLine@2
+      displayName: '0b'
+      env:
+        0k: 0v
+        '0m': 0w
+        l: '0x
+
+'
+      inputs:
+        script: 0a
+        workingDirectory: '0c'
+    - task: CmdLine@2
+      enabled: true
+      inputs:
+        script: 0z

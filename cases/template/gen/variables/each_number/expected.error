@@ -1,0 +1,2 @@
+PipelineValidationException
+/azure-pipelines.yml (Line: 24, Col: 3): Expected a sequence or mapping. Actual value '1'

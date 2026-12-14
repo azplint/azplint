@@ -1,0 +1,11 @@
+PipelineValidationException
+/azure-pipelines.yml (Line: 4, Col: 10): A mapping was not expected
+/azure-pipelines.yml (Line: 4, Col: 10): Cannot override system variable 'system'
+/azure-pipelines.yml (Line: 4, Col: 10): Cannot override system variable 'system.hosttype'
+/azure-pipelines.yml (Line: 4, Col: 10): Cannot override system variable 'system.servertype'
+/azure-pipelines.yml (Line: 4, Col: 10): Cannot override system variable 'system.culture'
+/azure-pipelines.yml (Line: 4, Col: 10): Cannot override system variable 'system.collectionId'
+/azure-pipelines.yml (Line: 4, Col: 10): Cannot override system variable 'system.collectionUri'
+/azure-pipelines.yml (Line: 4, Col: 10): Cannot override system variable 'system.teamFoundationCollectionUri'
+/azure-pipelines.yml (Line: 4, Col: 10): Cannot override system variable 'system.taskDefinitionsUri'
+/azure-pipelines.yml (Line: 4, Col: 10): Cannot override system variable 'system.pipelineStartTime'

@@ -1,0 +1,3 @@
+PipelineValidationException
+/azure-pipelines.yml (Line: 26, Col: 3): Exactly 1 parameter(s) were expected following the directive 'elseif'. Actual parameter count: 0
+/azure-pipelines.yml (Line: 27, Col: 5): A mapping was not expected

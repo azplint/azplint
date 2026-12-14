@@ -1,0 +1,10 @@
+parameters:
+  - name: p
+    default: ${{ '${{ ''a'' }}' }}
+    values:
+      - ${{ '${{ ''a'' }}' }}
+      - b
+trigger: none
+pr: none
+steps:
+  - script: echo ${{ parameters.p }}

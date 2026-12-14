@@ -1,0 +1,12 @@
+parameters:
+  - name: p
+    type: stepList
+    default:
+      - ${{ each v in split('a,b', ',') }}:
+        - script: ${{ v }}
+trigger: none
+pr: none
+variables:
+  v: ${{ convertToJson(parameters.p) }}
+steps:
+  - script: echo

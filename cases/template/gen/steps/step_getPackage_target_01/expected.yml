@@ -1,0 +1,31 @@
+parameters:
+- name: p
+  type: step
+  default:
+    getPackage: p
+    target:
+      container: c
+trigger:
+  enabled: false
+pr:
+  enabled: false
+variables:
+- name: v
+  value: >-
+    {
+      "getPackage": "p",
+      "target": {
+        "container": "c"
+      },
+      "inputs": {
+        "alias": "p"
+      }
+    }
+stages:
+- stage: __default
+  jobs:
+  - job: Job
+    steps:
+    - task: CmdLine@2
+      inputs:
+        script: echo

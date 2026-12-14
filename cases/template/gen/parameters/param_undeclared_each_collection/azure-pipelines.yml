@@ -1,0 +1,9 @@
+trigger: none
+pr: none
+parameters:
+  - name: l
+    type: object
+    default: [1, 2]
+steps:
+  - ${{ each x in parameters.b }}:
+    - script: a

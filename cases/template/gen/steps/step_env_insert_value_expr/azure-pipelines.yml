@@ -1,0 +1,13 @@
+trigger: none
+pr: none
+parameters:
+  - name: m
+    type: object
+    default: {X: y, Z: w}
+  - name: s
+    default: z
+steps:
+  - script: a
+    env:
+      A: b
+      ${{ insert }}: ${{ parameters.m }}

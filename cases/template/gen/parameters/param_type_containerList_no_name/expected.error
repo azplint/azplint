@@ -1,0 +1,3 @@
+PipelineValidationException
+The 'p' parameter is not a valid ContainerList.
+/azure-pipelines.yml (Line: 4, Col: 16): Unexpected value 'image'

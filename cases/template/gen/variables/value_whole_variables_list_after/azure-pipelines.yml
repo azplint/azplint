@@ -1,0 +1,9 @@
+trigger: none
+pr: none
+variables:
+  - name: a
+    value: x
+  - name: probe
+    value: ${{ variables }}
+steps:
+  - script: a

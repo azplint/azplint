@@ -1,0 +1,9 @@
+parameters:
+  - name: p
+    type: object
+    default:
+      k: ${{ '${{ ''a'' }}' }}
+trigger: none
+pr: none
+steps:
+  - script: echo ${{ parameters.p.k }}

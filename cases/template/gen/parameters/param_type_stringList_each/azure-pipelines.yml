@@ -1,0 +1,11 @@
+trigger: none
+pr: none
+parameters:
+  - name: p
+    type: stringList
+    default: [a, b]
+    values: [a, b]
+steps:
+  - script: x
+  - ${{ each v in parameters.p }}:
+    - script: ${{ v }}

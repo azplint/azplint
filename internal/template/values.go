@@ -25,6 +25,9 @@ func (env *Env) readBoolean(n *yaml.Node) (*yaml.Node, error) {
 	if err := env.expectScalar(n); err != nil {
 		return nil, err
 	}
+	if env.stands(n, false) {
+		return nil, errStands
+	}
 	switch strings.ToLower(n.Value) {
 	case "true", "false":
 		return copied(n), nil

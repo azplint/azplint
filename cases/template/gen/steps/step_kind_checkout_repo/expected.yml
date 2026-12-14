@@ -1,0 +1,26 @@
+parameters:
+- name: p
+  type: step
+  default:
+    checkout: r
+trigger:
+  enabled: false
+pr:
+  enabled: false
+variables:
+- name: v
+  value: >-
+    {
+      "task": "6d15af64-176c-496d-b583-fd2ae21d4df4@1",
+      "inputs": {
+        "repository": "r"
+      }
+    }
+stages:
+- stage: __default
+  jobs:
+  - job: Job
+    steps:
+    - task: CmdLine@2
+      inputs:
+        script: echo

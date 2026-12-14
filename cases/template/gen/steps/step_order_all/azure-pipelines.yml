@@ -1,0 +1,22 @@
+parameters:
+  - name: p
+    type: step
+    default:
+      script: echo
+      timeoutInMinutes: 5
+      env: {A: b}
+      displayName: x
+      condition: always()
+      name: n
+      continueOnError: true
+      enabled: false
+      workingDirectory: w
+      failOnStderr: true
+      retryCountOnTaskFailure: 1
+      target: host
+trigger: none
+pr: none
+variables:
+  v: ${{ convertToJson(parameters.p) }}
+steps:
+  - script: echo

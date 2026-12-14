@@ -1,0 +1,35 @@
+parameters:
+- name: p
+  type: step
+  default:
+    powershell: echo
+    workingDirectory: w
+    displayName: d
+    errorActionPreference: e
+    condition: c
+trigger:
+  enabled: false
+pr:
+  enabled: false
+variables:
+- name: v
+  value: >-
+    {
+      "task": "PowerShell@2",
+      "displayName": "d",
+      "condition": "c",
+      "inputs": {
+        "targetType": "inline",
+        "script": "echo",
+        "workingDirectory": "w",
+        "errorActionPreference": "e"
+      }
+    }
+stages:
+- stage: __default
+  jobs:
+  - job: Job
+    steps:
+    - task: CmdLine@2
+      inputs:
+        script: echo

@@ -1,0 +1,15 @@
+trigger: none
+pr: none
+jobs:
+  - deployment: d
+    environment: env1
+    strategy:
+      runOnce:
+        preDeploy:
+          steps:
+            - script: a
+              name: s
+        deploy:
+          steps:
+            - script: b
+              name: s

@@ -1,0 +1,21 @@
+parameters:
+  - name: p
+    type: step
+    default:
+      checkout: self
+      clean: c
+      submodules: s
+      fetchTags: ft
+      sparseCheckoutDirectories: sd
+      path: pa
+      persistCredentials: p
+      lfs: l
+      sparseCheckoutPatterns: sp
+      fetchDepth: fd
+      workspaceRepo: w
+trigger: none
+pr: none
+variables:
+  v: ${{ convertToJson(parameters.p) }}
+steps:
+  - script: echo

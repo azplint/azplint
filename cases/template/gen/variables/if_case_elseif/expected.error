@@ -1,0 +1,3 @@
+PipelineValidationException
+/azure-pipelines.yml (Line: 26, Col: 3): Unexpected symbol: 'true'. Located at position 8 within expression: 'ElseIf true'. For more help, refer to https://go.microsoft.com/fwlink/?linkid=842996
+/azure-pipelines.yml (Line: 27, Col: 5): A mapping was not expected

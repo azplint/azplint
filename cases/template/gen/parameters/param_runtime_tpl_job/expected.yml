@@ -1,0 +1,15 @@
+parameters:
+- name: p
+  type: job
+trigger:
+  enabled: false
+pr:
+  enabled: false
+stages:
+- stage: __default
+  jobs:
+  - job: fromj
+    steps:
+    - task: CmdLine@2
+      inputs:
+        script: j

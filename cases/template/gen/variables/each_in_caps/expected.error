@@ -1,0 +1,3 @@
+PipelineValidationException
+/azure-pipelines.yml (Line: 24, Col: 3): The value 'IN' is unexpected. The expected format of an 'each' expression is: ${ each <identifier> in <value> }
+/azure-pipelines.yml (Line: 25, Col: 5): A mapping was not expected

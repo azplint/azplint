@@ -1,0 +1,7 @@
+trigger: none
+pr: none
+variables:
+  a: x
+  probe: ${{ variables }}
+steps:
+  - script: a

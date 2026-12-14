@@ -1,0 +1,6 @@
+trigger: none
+pr: none
+variables:
+  probe: {a: b, c: d}
+steps:
+  - script: a

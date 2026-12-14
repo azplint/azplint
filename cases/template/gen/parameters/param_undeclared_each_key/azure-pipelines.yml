@@ -1,0 +1,11 @@
+trigger: none
+pr: none
+parameters:
+  - name: l
+    type: object
+    default: [1, 2]
+steps:
+  - script: a
+    env:
+      ${{ each x in parameters.l }}:
+        K${{ x }}: ${{ parameters.b }}

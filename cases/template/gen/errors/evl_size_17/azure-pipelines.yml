@@ -1,0 +1,23 @@
+trigger: none
+pr: none
+variables:
+  v0: abcdefghijklmnopqrstuvwxyz0123456789abcdefghijklmnopqrstuvwxyz01
+  v1: ${{ format('{0}{1}', variables.v0, variables.v0) }}
+  v2: ${{ format('{0}{1}', variables.v1, variables.v1) }}
+  v3: ${{ format('{0}{1}', variables.v2, variables.v2) }}
+  v4: ${{ format('{0}{1}', variables.v3, variables.v3) }}
+  v5: ${{ format('{0}{1}', variables.v4, variables.v4) }}
+  v6: ${{ format('{0}{1}', variables.v5, variables.v5) }}
+  v7: ${{ format('{0}{1}', variables.v6, variables.v6) }}
+  v8: ${{ format('{0}{1}', variables.v7, variables.v7) }}
+  v9: ${{ format('{0}{1}', variables.v8, variables.v8) }}
+  v10: ${{ format('{0}{1}', variables.v9, variables.v9) }}
+  v11: ${{ format('{0}{1}', variables.v10, variables.v10) }}
+  v12: ${{ format('{0}{1}', variables.v11, variables.v11) }}
+  v13: ${{ format('{0}{1}', variables.v12, variables.v12) }}
+  v14: ${{ format('{0}{1}', variables.v13, variables.v13) }}
+  v15: ${{ format('{0}{1}', variables.v14, variables.v14) }}
+  v16: ${{ format('{0}{1}', variables.v15, variables.v15) }}
+  v17: ${{ format('{0}{1}', variables.v16, variables.v16) }}
+steps:
+  - script: ${{ length(variables.v17) }}
