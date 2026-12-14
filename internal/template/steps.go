@@ -5,6 +5,8 @@ import (
 	"strings"
 
 	"go.yaml.in/yaml/v3"
+
+	"github.com/azplint/azplint/internal/tasks"
 )
 
 // stepKind is a kind of step, named by the first key of the step. The server
@@ -35,8 +37,6 @@ type stepKind struct {
 	dropProperties bool
 }
 
-const checkoutTask = "6d15af64-176c-496d-b583-fd2ae21d4df4@1"
-
 var (
 	inline           = [][2]string{{"targetType", "inline"}}
 	scriptInputs     = []string{"failOnStderr", "workingDirectory"}
@@ -48,14 +48,16 @@ var (
 	artifactName = map[string]string{"artifact": "artifactName"}
 )
 
+// stepKinds are the kinds of steps that become a task. A step of kind task is
+// read by readTask.
 var stepKinds = map[string]stepKind{
 	"script":     {task: "CmdLine@2", input: "script", inputs: scriptInputs, sorted: true, dropEmpty: true},
 	"bash":       {task: "Bash@3", input: "script", before: inline, inputs: scriptInputs, sorted: true, dropEmpty: true},
 	"powershell": {task: "PowerShell@2", input: "script", before: inline, inputs: powershellInputs},
 	"pwsh":       {task: "PowerShell@2", input: "script", before: inline, after: [][2]string{{"pwsh", "true"}}, inputs: powershellInputs},
-	"checkout":   {task: checkoutTask, input: "repository", inputs: checkoutInputs, canBeNone: true},
+	"checkout":   {task: tasks.CheckoutID + "@1", input: "repository", inputs: checkoutInputs, canBeNone: true},
 	"download": {
-		task: "30f35852-3f7e-4c0c-9a88-e127b4f97211@1", input: "alias", inputs: []string{"artifact", "patterns"},
+		task: tasks.DownloadID + "@1", input: "alias", inputs: []string{"artifact", "patterns"},
 		nonEmpty: true, canBeNone: true,
 	},
 	"publish": {
@@ -92,6 +94,12 @@ func (env *Env) readStep(n *yaml.Node) (*yaml.Node, error) {
 		return nil, env.errorf(n, "Expected at least one key-value pair in the mapping")
 	}
 	first := n.Content[0]
+	if slices.Contains(missingStepKinds, first.Value) {
+		return nil, notImplemented("a step of kind " + first.Value)
+	}
+	if first.Value == "task" {
+		return env.readTask(n)
+	}
 	kind, ok := stepKinds[first.Value]
 	if !ok {
 		return nil, env.errorf(first, msgUnexpectedValue, first.Value)
@@ -108,8 +116,7 @@ func (env *Env) readStep(n *yaml.Node) (*yaml.Node, error) {
 		add(out, plain("condition"), plain("false"))
 	}
 
-	inputs := map[string]*yaml.Node{}
-	var order []string // of the inputs in the file
+	inputs := mappingNode()
 	seen := keySet{}
 	seen.add(first.Value)
 	var errs errList
@@ -121,8 +128,7 @@ func (env *Env) readStep(n *yaml.Node) (*yaml.Node, error) {
 		case slices.Contains(kind.inputs, key.Value):
 			input, err := env.readText(v, kind.nonEmpty)
 			errs.add(err)
-			inputs[key.Value] = input
-			order = append(order, key.Value)
+			add(inputs, key, input)
 		default:
 			property, err := env.readProperty(key, v)
 			errs.add(err)
@@ -135,17 +141,13 @@ func (env *Env) readStep(n *yaml.Node) (*yaml.Node, error) {
 	if err := errs.err(); err != nil {
 		return nil, err
 	}
-
-	if kind.sorted {
-		order = kind.inputs
-	}
-	add(out, plain("inputs"), kind.taskInputs(value, inputs, order))
+	add(out, plain("inputs"), kind.taskInputs(value, inputs))
 	return out, nil
 }
 
-// taskInputs builds the inputs of the task a step becomes: value is that of
-// the step's first key, and inputs are its other inputs, written in order.
-func (kind stepKind) taskInputs(value *yaml.Node, inputs map[string]*yaml.Node, order []string) *yaml.Node {
+// taskInputs builds the inputs of the task a step becomes, from the value of
+// its first key and its other inputs.
+func (kind stepKind) taskInputs(value, inputs *yaml.Node) *yaml.Node {
 	out := mappingNode()
 	for _, p := range kind.before {
 		add(out, plain(p[0]), plain(p[1]))
@@ -154,8 +156,12 @@ func (kind stepKind) taskInputs(value *yaml.Node, inputs map[string]*yaml.Node, 
 	for _, p := range kind.after {
 		add(out, plain(p[0]), plain(p[1]))
 	}
+	order := kind.inputs
+	if !kind.sorted {
+		order = keys(inputs)
+	}
 	for _, key := range order {
-		input := inputs[key]
+		input := child(inputs, key)
 		if input == nil || kind.dropEmpty && input.Value == "" {
 			continue
 		}
@@ -166,6 +172,22 @@ func (kind stepKind) taskInputs(value *yaml.Node, inputs map[string]*yaml.Node, 
 		add(out, plain(name), input)
 	}
 	return out
+}
+
+// readTask reads a step of kind task, which the server writes as it is.
+func (env *Env) readTask(n *yaml.Node) (*yaml.Node, error) {
+	if _, err := env.readText(n.Content[1], true); err != nil {
+		return nil, err // alone, without the errors of the other keys
+	}
+	return env.readMapping(n, func(key, value *yaml.Node) (*yaml.Node, error) {
+		switch key.Value {
+		case "task":
+			return env.readText(value, true)
+		case "inputs":
+			return env.readStringMap(value)
+		}
+		return env.readProperty(key, value)
+	})
 }
 
 // readProperty reads a property that every kind of step has.
@@ -188,36 +210,23 @@ func (env *Env) readProperty(key, value *yaml.Node) (*yaml.Node, error) {
 // readTarget reads where a step runs: the name of a container, which becomes
 // "container: name", or a mapping.
 func (env *Env) readTarget(n *yaml.Node) (*yaml.Node, error) {
-	out := mappingNode()
 	if n.Kind != yaml.MappingNode {
 		container, err := env.readText(n, true)
+		out := mappingNode()
 		add(out, plain("container"), container)
 		return out, err
 	}
-	seen := keySet{}
-	var errs errList
-	for i := 0; i+1 < len(n.Content); i += 2 {
-		key, value := n.Content[i], n.Content[i+1]
-		if !seen.add(key.Value) {
-			errs.add(env.errorf(key, msgAlreadyDefined, key.Value))
-			continue
-		}
-		var v *yaml.Node
-		var err error
+	return env.readMapping(n, func(key, value *yaml.Node) (*yaml.Node, error) {
 		switch key.Value {
 		case "container":
-			v, err = env.readText(value, true)
+			return env.readText(value, true)
 		case "commands":
-			v, err = env.readText(value, false)
+			return env.readText(value, false)
 		case "settableVariables":
-			v, err = env.readSettableVariables(value)
-		default:
-			err = env.errorf(key, msgUnexpectedValue, key.Value)
+			return env.readSettableVariables(value)
 		}
-		errs.add(err)
-		add(out, copied(key), v)
-	}
-	return out, errs.err()
+		return nil, env.errorf(key, msgUnexpectedValue, key.Value)
+	})
 }
 
 // readSettableVariables reads the variables a step may set: a list of names,

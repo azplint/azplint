@@ -1,0 +1,14 @@
+trigger:
+  enabled: false
+pr:
+  enabled: false
+stages:
+- stage: __default
+  jobs:
+  - job: Job
+    steps:
+    - task: PublishBuildArtifacts@1
+      inputs:
+        PathtoPublish: a
+        ArtifactName: b
+        PUBLISHLOCATION: Container

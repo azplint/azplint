@@ -1,0 +1,13 @@
+trigger:
+  enabled: false
+pr:
+  enabled: false
+stages:
+- stage: __default
+  jobs:
+  - job: Job
+    steps:
+    - task: PowerShell@2
+      inputs:
+        targetType: inline
+        script: 1.50

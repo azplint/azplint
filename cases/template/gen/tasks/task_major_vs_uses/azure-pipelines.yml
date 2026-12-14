@@ -1,0 +1,6 @@
+trigger: none
+pr: none
+jobs:
+  - job: j
+    uses: {repositories: [x]}
+    steps: [{task: CmdLine@9}]

@@ -1,0 +1,10 @@
+trigger:
+  enabled: false
+pr:
+  enabled: false
+stages:
+- stage: __default
+  jobs:
+  - job: Job
+    steps:
+    - task: D9BAFED4-0B18-4F58-968D-86655B4D2CE9@2

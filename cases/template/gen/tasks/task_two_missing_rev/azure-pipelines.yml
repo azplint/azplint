@@ -1,0 +1,5 @@
+trigger: none
+pr: none
+steps:
+  - task: Nope@1
+  - task: CmdLine@9

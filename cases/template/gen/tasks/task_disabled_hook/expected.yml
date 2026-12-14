@@ -1,0 +1,16 @@
+trigger:
+  enabled: false
+pr:
+  enabled: false
+stages:
+- stage: __default
+  jobs:
+  - deployment: d
+    environment:
+      name: env1
+    strategy:
+      runOnce:
+        deploy:
+          steps:
+          - task: Nope@1
+            enabled: false

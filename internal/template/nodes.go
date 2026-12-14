@@ -1,9 +1,9 @@
 package template
 
 import (
-	"strings"
-
 	"go.yaml.in/yaml/v3"
+
+	"github.com/azplint/azplint/internal/expr"
 )
 
 // Helpers that check the YAML of a file and build the YAML the server writes.
@@ -14,7 +14,7 @@ type keySet map[string]bool
 
 // add adds key and reports whether it is new.
 func (s keySet) add(key string) bool {
-	key = strings.ToUpper(key)
+	key = expr.FoldKey(key)
 	if s[key] {
 		return false
 	}
@@ -74,14 +74,49 @@ func sequenceNode(items ...*yaml.Node) *yaml.Node {
 	return &yaml.Node{Kind: yaml.SequenceNode, Tag: "!!seq", Content: items}
 }
 
-// child returns the value of key in the mapping m, or nil if it has none.
+// readMapping checks the keys of a mapping and returns it as the server writes
+// it, with each value read by read.
+func (env *Env) readMapping(n *yaml.Node, read func(key, value *yaml.Node) (*yaml.Node, error)) (*yaml.Node, error) {
+	if err := env.expectMapping(n); err != nil {
+		return nil, err
+	}
+	out := mappingNode()
+	seen := keySet{}
+	var errs errList
+	for i := 0; i+1 < len(n.Content); i += 2 {
+		key, value := n.Content[i], n.Content[i+1]
+		if !seen.add(key.Value) {
+			errs.add(env.errorf(key, msgAlreadyDefined, key.Value))
+			continue
+		}
+		v, err := read(key, value)
+		errs.add(err)
+		add(out, copied(key), v)
+	}
+	return out, errs.err()
+}
+
+// child returns the value of key in the mapping m, or nil if m has none or is
+// nil itself.
 func child(m *yaml.Node, key string) *yaml.Node {
+	if m == nil {
+		return nil
+	}
 	for i := 0; i+1 < len(m.Content); i += 2 {
 		if m.Content[i].Value == key {
 			return m.Content[i+1]
 		}
 	}
 	return nil
+}
+
+// keys returns the keys of the mapping m.
+func keys(m *yaml.Node) []string {
+	var out []string
+	for i := 0; i+1 < len(m.Content); i += 2 {
+		out = append(out, m.Content[i].Value)
+	}
+	return out
 }
 
 // text returns the text of key in the mapping m, or "" if it has none.

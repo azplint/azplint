@@ -1,0 +1,4 @@
+trigger: none
+pr: none
+steps:
+  - task: d9bafed4-0b18-4f58-968d-86655b4d2ce9@9

@@ -1,0 +1,7 @@
+trigger: none
+pr: none
+jobs:
+  - job: a
+    steps: [{task: CmdLine@9}]
+  - job: b
+    steps: [{task: Nope@1}]

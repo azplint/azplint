@@ -1,0 +1,4 @@
+trigger: none
+pr: none
+steps:
+  - {task: 6D15AF64-176C-496D-B583-FD2AE21D4DF4@1, inputs: {repository: x}}

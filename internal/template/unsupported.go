@@ -16,12 +16,12 @@ var (
 		"variables", "workspace",
 	}
 	missingStepKinds = []string{
-		"downloadBuild", "getPackage", "task", "template",
+		"downloadBuild", "getPackage", "template",
 	}
 )
 
-// checkSupported returns a NotImplementedError if the pipeline has a part
-// azplint can't expand yet.
+// checkSupported returns a NotImplementedError if the pipeline has a key or
+// YAML that azplint can't expand yet. Steps are checked where they are read.
 func checkSupported(root *yaml.Node) error {
 	if what := missingYAML(root); what != "" {
 		return notImplemented(what)
@@ -29,17 +29,9 @@ func checkSupported(root *yaml.Node) error {
 	if root.Kind != yaml.MappingNode {
 		return nil
 	}
-	for i := 0; i+1 < len(root.Content); i += 2 {
-		key, value := root.Content[i].Value, root.Content[i+1]
-		switch {
-		case slices.Contains(missingRootKeys, key):
+	for _, key := range keys(root) {
+		if slices.Contains(missingRootKeys, key) {
 			return notImplemented(key)
-		case (key == "trigger" || key == "pr") && value.Kind != yaml.ScalarNode:
-			return notImplemented(key + " other than none")
-		case key == "steps":
-			if what := missingInSteps(value); what != "" {
-				return notImplemented(what)
-			}
 		}
 	}
 	return nil
@@ -64,18 +56,6 @@ func missingYAML(n *yaml.Node) string {
 	for _, child := range n.Content {
 		if what := missingYAML(child); what != "" {
 			return what
-		}
-	}
-	return ""
-}
-
-func missingInSteps(steps *yaml.Node) string {
-	for _, step := range steps.Content {
-		if step.Kind != yaml.MappingNode || len(step.Content) == 0 {
-			continue
-		}
-		if kind := step.Content[0].Value; slices.Contains(missingStepKinds, kind) {
-			return "a step of kind " + kind
 		}
 	}
 	return ""

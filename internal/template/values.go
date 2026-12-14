@@ -38,21 +38,7 @@ func (env *Env) readBoolean(n *yaml.Node) (*yaml.Node, error) {
 
 // readStringMap reads a mapping of strings, such as env.
 func (env *Env) readStringMap(n *yaml.Node) (*yaml.Node, error) {
-	if err := env.expectMapping(n); err != nil {
-		return nil, err
-	}
-	out := mappingNode()
-	seen := keySet{}
-	var errs errList
-	for i := 0; i+1 < len(n.Content); i += 2 {
-		key, value := n.Content[i], n.Content[i+1]
-		if !seen.add(key.Value) {
-			errs.add(env.errorf(key, msgAlreadyDefined, key.Value))
-			continue
-		}
-		text, err := env.readText(value, false)
-		errs.add(err)
-		add(out, copied(key), text)
-	}
-	return out, errs.err()
+	return env.readMapping(n, func(_, value *yaml.Node) (*yaml.Node, error) {
+		return env.readText(value, false)
+	})
 }

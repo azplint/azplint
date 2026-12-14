@@ -3,6 +3,7 @@ package template
 
 import (
 	"bytes"
+	"errors"
 	"io"
 	"strings"
 	"unicode/utf8"
@@ -15,6 +16,10 @@ import (
 // Env is what is known at a place in a file.
 type Env struct {
 	File string // as the server names it: "/azure-pipelines.yml"
+	// WarnTask, if set, is called with the error of a task azplint doesn't
+	// know, and the pipeline expands all the same: the task may come from an
+	// extension.
+	WarnTask func(error)
 }
 
 // ReadPipeline reads the YAML of a pipeline file and returns its root node. A
@@ -30,8 +35,10 @@ func ReadPipeline(data []byte) (*yaml.Node, error) {
 	} else if err != nil {
 		return nil, &YAMLError{Err: err}
 	}
-	if err := dec.Decode(&second); err != io.EOF {
+	if err := dec.Decode(&second); err == nil {
 		return nil, notImplemented("a file with more than one document")
+	} else if err != io.EOF {
+		return nil, &YAMLError{Err: err}
 	}
 	root := doc.Content[0]
 	markPlain(root)
@@ -59,9 +66,9 @@ func ExpandPipeline(root *yaml.Node, env *Env) (*yaml.Node, error) {
 		return nil, err
 	}
 
+	job := mappingNode() // the job that root steps go into
+	add(job, plain("job"), plain("Job"))
 	out := mappingNode()
-	var steps *yaml.Node
-	var stages *yaml.Node
 	seen := keySet{}
 	var errs errList
 	for i := 0; i+1 < len(root.Content); i += 2 {
@@ -76,36 +83,44 @@ func ExpandPipeline(root *yaml.Node, env *Env) (*yaml.Node, error) {
 			errs.add(err)
 			add(out, copied(key), trigger)
 		case "steps":
-			var err error
-			steps, err = env.readSteps(value)
+			steps, err := env.readSteps(value)
 			errs.add(err)
-			job := mappingNode()
-			add(job, plain("job"), plain("Job"))
 			add(job, copied(key), steps)
-			stage := mappingNode()
-			add(stage, plain("stage"), plain("__default"))
-			add(stage, plain("jobs"), sequenceNode(job))
-			stages = sequenceNode(stage)
 		default:
 			errs.add(env.errorf(key, msgUnexpectedValue, key.Value))
 		}
 	}
-	if len(errs) > 0 {
+	if err := errs.err(); err != nil {
+		if missing, ok := errors.AsType[*NotImplementedError](err); ok {
+			return nil, missing // the other errors may not be the server's
+		}
 		return nil, errs.limited().err()
 	}
-	if stages == nil {
+
+	steps := child(job, "steps")
+	if steps == nil {
 		return nil, serverErrorf("The pipeline must contain at least one stage with no dependencies.")
+	}
+	if errs := env.checkValues(steps.Content); len(errs) > 0 {
+		return nil, errs.limited().err()
 	}
 	if err := env.checkSteps("Job", steps.Content); err != nil {
 		return nil, err
 	}
-	add(out, plain("stages"), stages) // last, wherever steps stands
+
+	stage := mappingNode()
+	add(stage, plain("stage"), plain("__default"))
+	add(stage, plain("jobs"), sequenceNode(job))
+	add(out, plain("stages"), sequenceNode(stage)) // last, wherever steps stands
 	return out, nil
 }
 
 // readTrigger reads the none of a trigger or pr, which becomes
 // "enabled: false".
 func (env *Env) readTrigger(n *yaml.Node) (*yaml.Node, error) {
+	if n.Kind != yaml.ScalarNode {
+		return nil, notImplemented("a trigger or pr other than none")
+	}
 	if n.Value != "none" {
 		return nil, env.errorf(n, msgUnexpectedValue, n.Value)
 	}

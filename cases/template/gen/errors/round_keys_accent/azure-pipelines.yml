@@ -1,0 +1,4 @@
+trigger: none
+pr: none
+steps:
+  - {script: a, env: {é: 1, É: 2}}

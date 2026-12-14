@@ -1,0 +1,4 @@
+trigger: none
+pr: none
+steps:
+  - {task: e213ff0f-5d5c-4791-802d-52ea3e7be1f1@2, inputs: {targetType: inline, scrpt: a}}

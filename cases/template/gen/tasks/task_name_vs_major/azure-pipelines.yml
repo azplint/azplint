@@ -1,0 +1,5 @@
+trigger: none
+pr: none
+steps:
+  - {script: a, name: a-b}
+  - task: CmdLine@9
