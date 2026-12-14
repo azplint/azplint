@@ -42,6 +42,10 @@ type ParseOptions struct {
 	// ConditionFunctions or VariableRuntimeFunctions. Nil is for ${{ }},
 	// with TemplateFunctions.
 	Functions map[string]*function
+	// SyntaxOnly checks the syntax alone: an unknown name is no error, though
+	// a function must have the right number of arguments. The result can't be
+	// evaluated.
+	SyntaxOnly bool
 }
 
 type parser struct {
@@ -75,6 +79,9 @@ func Parse(src string, opts ParseOptions) (*Expression, error) {
 	if !runtime {
 		opts.Functions = TemplateFunctions
 	}
+	if opts.SyntaxOnly {
+		opts.NamedValues = nil
+	}
 	p := &parser{src: src, toks: lex(src), opts: opts, runtime: runtime}
 	root, err := p.parseValue()
 	if err != nil {
@@ -83,7 +90,7 @@ func Parse(src string, opts ParseOptions) (*Expression, error) {
 	if t := p.peek(); t.kind != tokEOF {
 		return nil, p.errorAt(ErrUnexpectedSymbol, t)
 	}
-	if p.unknown != nil {
+	if p.unknown != nil && !opts.SyntaxOnly {
 		return nil, p.unknown
 	}
 	return &Expression{src: src, root: root}, nil
