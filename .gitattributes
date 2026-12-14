@@ -4,3 +4,6 @@
 cases/expr/sets/** linguist-generated=true
 cases/template/gen/** linguist-generated=true
 cases/**/expected.* linguist-generated=true
+
+# Written by internal/tasks/update.
+internal/tasks/tasks.json linguist-generated=true

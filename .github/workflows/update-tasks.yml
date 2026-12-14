@@ -1,0 +1,53 @@
+# Asks Azure DevOps for its built-in tasks and opens a pull request if
+# internal/tasks/tasks.json changes.
+#
+# It needs the environment update-tasks (Settings, Environments), for the
+# branch main only, with the secrets AZURE_DEVOPS_ORG and AZURE_DEVOPS_TOKEN, and
+# "Allow GitHub Actions to create and approve pull requests" (Settings, Actions,
+# General).
+name: update-tasks
+
+on:
+  schedule:
+    - cron: "17 5 * * 1"
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency: update-tasks
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    environment: update-tasks
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version: stable
+      - run: go run ./internal/tasks/update
+        env:
+          AZURE_DEVOPS_ORG: ${{ secrets.AZURE_DEVOPS_ORG }}
+          AZURE_DEVOPS_TOKEN: ${{ secrets.AZURE_DEVOPS_TOKEN }}
+      # A pull request opened with this token doesn't start the test workflow.
+      - run: go test ./...
+      - name: Open a pull request
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if git diff --quiet -- internal/tasks/tasks.json; then
+            echo "Nothing new."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git switch -c update-tasks
+          git commit -m "tasks: update the built-in tasks" -- internal/tasks/tasks.json
+          git push --force origin update-tasks
+          if [ -z "$(gh pr list --head update-tasks --state open --json number --jq '.[].number')" ]; then
+            gh pr create --head update-tasks --title "tasks: update the built-in tasks" \
+              --body "The server's list of built-in tasks has changed. The tests passed with it."
+          fi
