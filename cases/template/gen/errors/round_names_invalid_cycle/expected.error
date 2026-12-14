@@ -1,0 +1,4 @@
+PipelineValidationException
+Job a-b has an invalid name. Valid names may only contain alphanumeric characters and '_' and may not start with a number.
+Job c depends on job d which creates a cycle in the dependency graph.
+Job d depends on job c which creates a cycle in the dependency graph.

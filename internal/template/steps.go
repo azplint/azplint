@@ -12,26 +12,61 @@ import (
 // input "script: echo".
 type stepKind struct {
 	task string
+	// input is the input that the value of the first key becomes.
+	input string
 	// before and after are inputs that every step of the kind gets, before
-	// and after its script.
+	// and after that one.
 	before, after [][2]string
-	// inputs are the keys of the step that become inputs of the task.
+	// inputs are the other keys of the step that become inputs, and rename
+	// the names of those inputs that differ from the key.
 	inputs []string
-	// sorted: the inputs are written in the order of the list above, and
-	// empty ones are left out. Otherwise they are written as in the file.
+	rename map[string]string
+	// sorted: the inputs are written in the order of the list above, not of
+	// the file.
 	sorted bool
+	// dropEmpty: empty inputs are left out.
+	dropEmpty bool
+	// nonEmpty: the value of the first key and the inputs can't be empty.
+	nonEmpty bool
+	// canBeNone: with the value none the step never runs.
+	canBeNone bool
+	// dropProperties: the properties every step has are checked, but not
+	// written.
+	dropProperties bool
 }
+
+const checkoutTask = "6d15af64-176c-496d-b583-fd2ae21d4df4@1"
 
 var (
 	inline           = [][2]string{{"targetType", "inline"}}
+	scriptInputs     = []string{"failOnStderr", "workingDirectory"}
 	powershellInputs = []string{"errorActionPreference", "failOnStderr", "ignoreLASTEXITCODE", "workingDirectory"}
+	checkoutInputs   = []string{
+		"clean", "fetchDepth", "fetchFilter", "fetchTags", "lfs", "path", "persistCredentials",
+		"sparseCheckoutDirectories", "sparseCheckoutPatterns", "submodules", "workspaceRepo",
+	}
+	artifactName = map[string]string{"artifact": "artifactName"}
 )
 
 var stepKinds = map[string]stepKind{
-	"script":     {task: "CmdLine@2", inputs: []string{"failOnStderr", "workingDirectory"}, sorted: true},
-	"bash":       {task: "Bash@3", before: inline, inputs: []string{"failOnStderr", "workingDirectory"}, sorted: true},
-	"powershell": {task: "PowerShell@2", before: inline, inputs: powershellInputs},
-	"pwsh":       {task: "PowerShell@2", before: inline, after: [][2]string{{"pwsh", "true"}}, inputs: powershellInputs},
+	"script":     {task: "CmdLine@2", input: "script", inputs: scriptInputs, sorted: true, dropEmpty: true},
+	"bash":       {task: "Bash@3", input: "script", before: inline, inputs: scriptInputs, sorted: true, dropEmpty: true},
+	"powershell": {task: "PowerShell@2", input: "script", before: inline, inputs: powershellInputs},
+	"pwsh":       {task: "PowerShell@2", input: "script", before: inline, after: [][2]string{{"pwsh", "true"}}, inputs: powershellInputs},
+	"checkout":   {task: checkoutTask, input: "repository", inputs: checkoutInputs, canBeNone: true},
+	"download": {
+		task: "30f35852-3f7e-4c0c-9a88-e127b4f97211@1", input: "alias", inputs: []string{"artifact", "patterns"},
+		nonEmpty: true, canBeNone: true,
+	},
+	"publish": {
+		task: "ecdc45f6-832d-4ad9-b52b-ee49e94659be@1", input: "path", inputs: []string{"artifact"}, rename: artifactName,
+		dropEmpty: true,
+	},
+	"upload": { // the old name of publish
+		task: "ecdc45f6-832d-4ad9-b52b-ee49e94659be@0", input: "targetPath", inputs: []string{"artifact"}, rename: artifactName,
+		dropEmpty: true,
+	},
+	"reviewApp": {task: "ReviewApp@0", input: "resourceName", dropProperties: true},
 }
 
 // readSteps reads a list of steps and returns it as the server writes it.
@@ -56,34 +91,44 @@ func (env *Env) readStep(n *yaml.Node) (*yaml.Node, error) {
 	if len(n.Content) == 0 {
 		return nil, env.errorf(n, "Expected at least one key-value pair in the mapping")
 	}
-	first, script := n.Content[0], n.Content[1]
+	first := n.Content[0]
 	kind, ok := stepKinds[first.Value]
 	if !ok {
 		return nil, env.errorf(first, msgUnexpectedValue, first.Value)
 	}
-	if err := env.expectScalar(script); err != nil {
+	value, err := env.readText(n.Content[1], kind.nonEmpty)
+	if err != nil {
 		return nil, err
 	}
 
 	out := mappingNode()
 	add(out, plain("task"), plain(kind.task))
+	none := kind.canBeNone && strings.EqualFold(value.Value, "none")
+	if none {
+		add(out, plain("condition"), plain("false"))
+	}
+
 	inputs := map[string]*yaml.Node{}
 	var order []string // of the inputs in the file
 	seen := keySet{}
 	seen.add(first.Value)
 	var errs errList
 	for i := 2; i+1 < len(n.Content); i += 2 {
-		key, value := n.Content[i], n.Content[i+1]
+		key, v := n.Content[i], n.Content[i+1]
 		switch {
 		case !seen.add(key.Value):
 			errs.add(env.errorf(key, msgAlreadyDefined, key.Value))
 		case slices.Contains(kind.inputs, key.Value):
-			errs.add(env.expectScalar(value))
-			inputs[key.Value] = copied(value)
+			input, err := env.readText(v, kind.nonEmpty)
+			errs.add(err)
+			inputs[key.Value] = input
 			order = append(order, key.Value)
 		default:
-			property, err := env.readProperty(key, value)
+			property, err := env.readProperty(key, v)
 			errs.add(err)
+			if kind.dropProperties || none && key.Value == "condition" {
+				continue
+			}
 			add(out, copied(key), property)
 		}
 	}
@@ -94,61 +139,61 @@ func (env *Env) readStep(n *yaml.Node) (*yaml.Node, error) {
 	if kind.sorted {
 		order = kind.inputs
 	}
-	taskInputs := mappingNode()
-	addAll(taskInputs, kind.before)
-	add(taskInputs, plain("script"), copied(script))
-	addAll(taskInputs, kind.after)
-	for _, name := range order {
-		if input := inputs[name]; input != nil && !(kind.sorted && input.Value == "") {
-			add(taskInputs, plain(name), input)
-		}
-	}
-	add(out, plain("inputs"), taskInputs)
+	add(out, plain("inputs"), kind.taskInputs(value, inputs, order))
 	return out, nil
 }
 
-func addAll(m *yaml.Node, pairs [][2]string) {
-	for _, p := range pairs {
-		add(m, plain(p[0]), plain(p[1]))
+// taskInputs builds the inputs of the task a step becomes: value is that of
+// the step's first key, and inputs are its other inputs, written in order.
+func (kind stepKind) taskInputs(value *yaml.Node, inputs map[string]*yaml.Node, order []string) *yaml.Node {
+	out := mappingNode()
+	for _, p := range kind.before {
+		add(out, plain(p[0]), plain(p[1]))
 	}
+	add(out, plain(kind.input), value)
+	for _, p := range kind.after {
+		add(out, plain(p[0]), plain(p[1]))
+	}
+	for _, key := range order {
+		input := inputs[key]
+		if input == nil || kind.dropEmpty && input.Value == "" {
+			continue
+		}
+		name := key
+		if renamed, ok := kind.rename[key]; ok {
+			name = renamed
+		}
+		add(out, plain(name), input)
+	}
+	return out
 }
 
 // readProperty reads a property that every kind of step has.
 func (env *Env) readProperty(key, value *yaml.Node) (*yaml.Node, error) {
 	switch key.Value {
-	case "displayName":
-		return copied(value), env.expectScalar(value)
+	case "condition", "displayName", "name", "retryCountOnTaskFailure":
+		return env.readText(value, false)
+	case "timeoutInMinutes":
+		return env.readText(value, true)
 	case "continueOnError", "enabled":
 		return env.readBoolean(value)
 	case "env":
 		return env.readStringMap(value)
+	case "target":
+		return env.readTarget(value)
 	}
 	return nil, env.errorf(key, msgUnexpectedValue, key.Value)
 }
 
-// readBoolean reads a boolean: true and false, in any case, stay as they are;
-// yes, y, on and no, n, off become true and false.
-func (env *Env) readBoolean(n *yaml.Node) (*yaml.Node, error) {
-	if err := env.expectScalar(n); err != nil {
-		return nil, err
-	}
-	switch strings.ToLower(n.Value) {
-	case "true", "false":
-		return copied(n), nil
-	case "yes", "y", "on":
-		return plain("true"), nil
-	case "no", "n", "off":
-		return plain("false"), nil
-	}
-	return nil, env.errorf(n, msgUnexpectedValue, n.Value)
-}
-
-// readStringMap reads a mapping of strings, such as env.
-func (env *Env) readStringMap(n *yaml.Node) (*yaml.Node, error) {
-	if err := env.expectMapping(n); err != nil {
-		return nil, err
-	}
+// readTarget reads where a step runs: the name of a container, which becomes
+// "container: name", or a mapping.
+func (env *Env) readTarget(n *yaml.Node) (*yaml.Node, error) {
 	out := mappingNode()
+	if n.Kind != yaml.MappingNode {
+		container, err := env.readText(n, true)
+		add(out, plain("container"), container)
+		return out, err
+	}
 	seen := keySet{}
 	var errs errList
 	for i := 0; i+1 < len(n.Content); i += 2 {
@@ -157,8 +202,39 @@ func (env *Env) readStringMap(n *yaml.Node) (*yaml.Node, error) {
 			errs.add(env.errorf(key, msgAlreadyDefined, key.Value))
 			continue
 		}
-		errs.add(env.expectScalar(value))
-		add(out, copied(key), copied(value))
+		var v *yaml.Node
+		var err error
+		switch key.Value {
+		case "container":
+			v, err = env.readText(value, true)
+		case "commands":
+			v, err = env.readText(value, false)
+		case "settableVariables":
+			v, err = env.readSettableVariables(value)
+		default:
+			err = env.errorf(key, msgUnexpectedValue, key.Value)
+		}
+		errs.add(err)
+		add(out, copied(key), v)
+	}
+	return out, errs.err()
+}
+
+// readSettableVariables reads the variables a step may set: a list of names,
+// or none, which becomes an empty list.
+func (env *Env) readSettableVariables(n *yaml.Node) (*yaml.Node, error) {
+	out := sequenceNode()
+	if n.Kind == yaml.ScalarNode && n.Value == "none" {
+		return out, nil
+	}
+	if err := env.expectSequence(n); err != nil {
+		return nil, err
+	}
+	var errs errList
+	for _, item := range n.Content {
+		name, err := env.readText(item, true)
+		errs.add(err)
+		out.Content = append(out.Content, name)
 	}
 	return out, errs.err()
 }

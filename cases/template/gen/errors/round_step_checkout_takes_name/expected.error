@@ -1,0 +1,3 @@
+PipelineValidationException
+Job Job: The step name a appears more than once. Step names must be unique within a job.
+Checkout of repository 'r' is not supported. Only 'self', 'none', or a repository alias are supported.

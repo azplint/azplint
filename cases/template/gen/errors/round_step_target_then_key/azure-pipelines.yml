@@ -1,0 +1,4 @@
+trigger: none
+pr: none
+steps:
+  - {script: a, target: {foo: 1}, bar: 1}

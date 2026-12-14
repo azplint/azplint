@@ -1,0 +1,2 @@
+PipelineValidationException
+/azure-pipelines.yml (Line: 1, Col: 1): A sequence was not expected

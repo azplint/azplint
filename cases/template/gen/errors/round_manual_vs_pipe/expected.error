@@ -1,0 +1,3 @@
+PipelineValidationException
+/azure-pipelines.yml (Line: 5, Col: 17): Pipeline Resource p Input Must be Valid.
+Manually triggered stages cannot be used in a single stage pipeline. Please remove the trigger property.

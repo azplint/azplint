@@ -1,0 +1,8 @@
+trigger: none
+pr: none
+jobs:
+  - job: a
+    foo: 1
+    Job: b
+    steps:
+      - script: a

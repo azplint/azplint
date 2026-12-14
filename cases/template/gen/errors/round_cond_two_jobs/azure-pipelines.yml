@@ -1,0 +1,9 @@
+trigger: none
+pr: none
+jobs:
+  - job: a
+    condition: eq(1
+    steps: [{script: a}]
+  - job: b
+    condition: eq(2
+    steps: [{script: a}]

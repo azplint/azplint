@@ -1,0 +1,2 @@
+steps:
+  - script: ${{ format('{t}', 1) }}

@@ -1,0 +1,9 @@
+trigger: none
+pr: none
+stages:
+  - template: st.yml
+  - stage: b
+    jobs:
+      - job: b
+        steps:
+          - script: ${{ format('{b}', 1) }}

@@ -18,7 +18,8 @@ const (
 	msgMappingNotExpected  = "A mapping was not expected"
 )
 
-// maxErrors is the most errors the server lists.
+// maxErrors is the most errors the server lists of those that have a place in a
+// file.
 const maxErrors = 10
 
 // Error is an error at a place in a file, written as the server writes it:
@@ -74,7 +75,10 @@ func (l *errList) add(err error) {
 	*l = append(*l, err)
 }
 
+// limited returns the first maxErrors errors.
+func (l errList) limited() errList { return l[:min(len(l), maxErrors)] }
+
 // err returns the errors as one, or nil if there are none.
 func (l errList) err() error {
-	return errors.Join(l[:min(len(l), maxErrors)]...)
+	return errors.Join(l...)
 }

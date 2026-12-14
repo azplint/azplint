@@ -74,5 +74,23 @@ func sequenceNode(items ...*yaml.Node) *yaml.Node {
 	return &yaml.Node{Kind: yaml.SequenceNode, Tag: "!!seq", Content: items}
 }
 
+// child returns the value of key in the mapping m, or nil if it has none.
+func child(m *yaml.Node, key string) *yaml.Node {
+	for i := 0; i+1 < len(m.Content); i += 2 {
+		if m.Content[i].Value == key {
+			return m.Content[i+1]
+		}
+	}
+	return nil
+}
+
+// text returns the text of key in the mapping m, or "" if it has none.
+func text(m *yaml.Node, key string) string {
+	if n := child(m, key); n != nil {
+		return n.Value
+	}
+	return ""
+}
+
 // add adds a pair to the end of the mapping m.
 func add(m, key, value *yaml.Node) { m.Content = append(m.Content, key, value) }

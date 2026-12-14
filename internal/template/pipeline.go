@@ -60,6 +60,7 @@ func ExpandPipeline(root *yaml.Node, env *Env) (*yaml.Node, error) {
 	}
 
 	out := mappingNode()
+	var steps *yaml.Node
 	var stages *yaml.Node
 	seen := keySet{}
 	var errs errList
@@ -75,7 +76,8 @@ func ExpandPipeline(root *yaml.Node, env *Env) (*yaml.Node, error) {
 			errs.add(err)
 			add(out, copied(key), trigger)
 		case "steps":
-			steps, err := env.readSteps(value)
+			var err error
+			steps, err = env.readSteps(value)
 			errs.add(err)
 			job := mappingNode()
 			add(job, plain("job"), plain("Job"))
@@ -88,11 +90,14 @@ func ExpandPipeline(root *yaml.Node, env *Env) (*yaml.Node, error) {
 			errs.add(env.errorf(key, msgUnexpectedValue, key.Value))
 		}
 	}
-	if err := errs.err(); err != nil {
-		return nil, err
+	if len(errs) > 0 {
+		return nil, errs.limited().err()
 	}
 	if stages == nil {
 		return nil, serverErrorf("The pipeline must contain at least one stage with no dependencies.")
+	}
+	if err := env.checkSteps("Job", steps.Content); err != nil {
+		return nil, err
 	}
 	add(out, plain("stages"), stages) // last, wherever steps stands
 	return out, nil

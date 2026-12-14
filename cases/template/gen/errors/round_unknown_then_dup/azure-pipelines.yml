@@ -1,0 +1,4 @@
+trigger: none
+pr: none
+steps:
+  - {script: a, foo: 1, Script: b}

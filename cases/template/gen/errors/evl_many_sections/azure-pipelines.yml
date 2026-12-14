@@ -1,0 +1,16 @@
+trigger: none
+pr: none
+variables:
+  v0: ${{ format('{v0}', 1) }}
+  v1: ${{ format('{v1}', 1) }}
+  v2: ${{ format('{v2}', 1) }}
+  v3: ${{ format('{v3}', 1) }}
+  v4: ${{ format('{v4}', 1) }}
+  v5: ${{ format('{v5}', 1) }}
+steps:
+  - script: ${{ format('{s0}', 1) }}
+  - script: ${{ format('{s1}', 1) }}
+  - script: ${{ format('{s2}', 1) }}
+  - script: ${{ format('{s3}', 1) }}
+  - script: ${{ format('{s4}', 1) }}
+  - script: ${{ format('{s5}', 1) }}

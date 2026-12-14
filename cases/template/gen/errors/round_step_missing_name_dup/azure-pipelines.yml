@@ -1,0 +1,5 @@
+trigger: none
+pr: none
+steps:
+  - {task: Nope@1, name: a}
+  - {task: Nope@2, name: a}

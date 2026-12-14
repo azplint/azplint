@@ -1,0 +1,2 @@
+PipelineValidationException
+/azure-pipelines.yml (Line: 6, Col: 8): The 'n' parameter value 'x' is not a valid Number.

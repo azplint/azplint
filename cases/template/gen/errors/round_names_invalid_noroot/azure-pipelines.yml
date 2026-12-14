@@ -1,0 +1,9 @@
+trigger: none
+pr: none
+jobs:
+  - job: a-b
+    dependsOn: c
+    steps: [{script: a}]
+  - job: c
+    dependsOn: a-b
+    steps: [{script: a}]

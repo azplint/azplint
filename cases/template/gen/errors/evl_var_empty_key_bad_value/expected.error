@@ -1,0 +1,5 @@
+PipelineValidationException
+/azure-pipelines.yml (Line: 4, Col: 29): The following format string is invalid: {v}
+/azure-pipelines.yml (Line: 4, Col: 3): Unexpected value ''
+ExpectedNonEmptyString
+/azure-pipelines.yml (Line: 5, Col: 6): The following format string is invalid: {b}

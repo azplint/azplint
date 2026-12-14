@@ -1,0 +1,5 @@
+parameters:
+  - name: n
+    type: number
+steps:
+  - script: ${{ format('{e}', 1) }}

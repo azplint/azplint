@@ -1,0 +1,5 @@
+trigger: none
+pr: none
+steps:
+  - script: a
+    enabled: ${{ format('{e}', 1) }}

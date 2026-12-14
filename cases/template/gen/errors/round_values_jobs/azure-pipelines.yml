@@ -1,0 +1,9 @@
+trigger: none
+pr: none
+jobs:
+  - job: a
+    timeoutInMinutes: x
+    steps: [{script: a}]
+  - job: b
+    continueOnError: y
+    steps: [{script: a, timeoutInMinutes: z}]

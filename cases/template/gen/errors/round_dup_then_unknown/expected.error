@@ -1,0 +1,3 @@
+PipelineValidationException
+/azure-pipelines.yml (Line: 4, Col: 17): 'Script' is already defined
+/azure-pipelines.yml (Line: 4, Col: 28): Unexpected value 'foo'

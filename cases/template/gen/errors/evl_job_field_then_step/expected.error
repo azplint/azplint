@@ -1,0 +1,5 @@
+PipelineValidationException
+/azure-pipelines.yml (Line: 5, Col: 23): The following format string is invalid: {t}
+/azure-pipelines.yml (Line: 5, Col: 23): Unexpected value ''
+/azure-pipelines.yml (Line: 6, Col: 18): The following format string is invalid: {d}
+/azure-pipelines.yml (Line: 8, Col: 17): The following format string is invalid: {s}

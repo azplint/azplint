@@ -1,0 +1,7 @@
+trigger: none
+pr: none
+jobs:
+  - job: a
+    steps:
+      - script: ${{ format('{a}', 1) }}
+  - template: j.yml

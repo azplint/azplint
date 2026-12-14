@@ -1,0 +1,6 @@
+trigger: none
+pr: none
+steps:
+  - {script: a, condition: ' '}
+  - {script: a, name: b, condition: "\t\n"}
+  - {script: a, condition: ''}

@@ -1,0 +1,9 @@
+parameters:
+  - name: s
+    type: object
+    default: {foo: 1}
+trigger: none
+pr: none
+steps:
+  - ${{ parameters.s }}
+  - bar: 1

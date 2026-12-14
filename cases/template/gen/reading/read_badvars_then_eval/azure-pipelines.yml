@@ -1,0 +1,6 @@
+trigger: none
+pr: none
+variables:
+  - foo: 1
+steps:
+  - script: ${{ format('{a}', 1) }}

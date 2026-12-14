@@ -1,0 +1,7 @@
+trigger: none
+pr: none
+jobs:
+  - deployment: d
+    environment: nope
+    uses: {repositories: [x]}
+    strategy: {rolling: {maxParallel: 0, deploy: {steps: [{task: Nope@1, name: a-b}]}}}

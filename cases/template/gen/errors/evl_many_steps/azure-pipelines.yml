@@ -1,0 +1,18 @@
+trigger: none
+pr: none
+steps:
+  - script: ${{ format('{s0}', 1) }}
+  - script: ${{ format('{s1}', 1) }}
+  - script: ${{ format('{s2}', 1) }}
+  - script: ${{ format('{s3}', 1) }}
+  - script: ${{ format('{s4}', 1) }}
+  - script: ${{ format('{s5}', 1) }}
+  - script: ${{ format('{s6}', 1) }}
+  - script: ${{ format('{s7}', 1) }}
+  - script: ${{ format('{s8}', 1) }}
+  - script: ${{ format('{s9}', 1) }}
+  - script: ${{ format('{s10}', 1) }}
+  - script: ${{ format('{s11}', 1) }}
+  - script: ${{ format('{s12}', 1) }}
+  - script: ${{ format('{s13}', 1) }}
+  - script: ${{ format('{s14}', 1) }}

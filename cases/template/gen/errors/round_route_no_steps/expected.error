@@ -1,0 +1,2 @@
+PipelineValidationException
+Deployment life cycle hook of type RouteTraffic must contain steps to be run as part of the hook.

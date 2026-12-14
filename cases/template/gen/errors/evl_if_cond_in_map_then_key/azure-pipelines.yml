@@ -1,0 +1,8 @@
+trigger: none
+pr: none
+variables:
+  ${{ if eq(format('{c}', 1), 1) }}:
+    a: 1
+  b: ${{ format('{b}', 1) }}
+steps:
+  - script: a

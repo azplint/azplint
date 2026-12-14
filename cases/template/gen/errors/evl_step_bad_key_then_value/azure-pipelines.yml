@@ -1,0 +1,6 @@
+trigger: none
+pr: none
+steps:
+  - script: a
+    ${{ format('{k}', 1) }}: ${{ format('{v}', 1) }}
+  - script: ${{ format('{b}', 1) }}

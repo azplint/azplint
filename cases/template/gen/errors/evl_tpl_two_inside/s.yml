@@ -1,0 +1,3 @@
+steps:
+  - script: ${{ format('{t1}', 1) }}
+  - script: ${{ format('{t2}', 1) }}

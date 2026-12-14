@@ -1,0 +1,3 @@
+PipelineValidationException
+Job Job: The step name A appears more than once. Step names must be unique within a job.
+Job Job: The step name a appears more than once. Step names must be unique within a job.

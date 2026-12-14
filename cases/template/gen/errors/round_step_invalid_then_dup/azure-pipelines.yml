@@ -1,0 +1,6 @@
+trigger: none
+pr: none
+steps:
+  - {task: CmdLine@2, name: a-b}
+  - {script: a, name: x}
+  - {script: a, name: x}

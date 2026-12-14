@@ -1,0 +1,9 @@
+trigger: none
+pr: none
+variables:
+  - name: a
+    value: ${{ format('{a}', 1) }}
+  - ${{ if true }}:
+    - foo: 1
+steps:
+  - script: a

@@ -1,0 +1,15 @@
+trigger: none
+pr: none
+steps:
+  - {checkout: x}
+  - {checkout: x}
+  - {checkout: x}
+  - {checkout: x}
+  - {checkout: x}
+  - {checkout: x}
+  - {checkout: x}
+  - {checkout: x}
+  - {checkout: x}
+  - {checkout: x}
+  - {checkout: x}
+  - {checkout: x}

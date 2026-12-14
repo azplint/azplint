@@ -1,0 +1,11 @@
+PipelineValidationException
+/azure-pipelines.yml (Line: 4, Col: 13): The following format string is invalid: {s0}
+/azure-pipelines.yml (Line: 5, Col: 13): The following format string is invalid: {s1}
+/azure-pipelines.yml (Line: 6, Col: 13): The following format string is invalid: {s2}
+/azure-pipelines.yml (Line: 7, Col: 13): The following format string is invalid: {s3}
+/azure-pipelines.yml (Line: 8, Col: 13): The following format string is invalid: {s4}
+/azure-pipelines.yml (Line: 9, Col: 13): The following format string is invalid: {s5}
+/azure-pipelines.yml (Line: 10, Col: 13): The following format string is invalid: {s6}
+/azure-pipelines.yml (Line: 11, Col: 13): The following format string is invalid: {s7}
+/azure-pipelines.yml (Line: 12, Col: 13): The following format string is invalid: {s8}
+/azure-pipelines.yml (Line: 13, Col: 13): The following format string is invalid: {s9}

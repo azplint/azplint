@@ -1,0 +1,5 @@
+trigger: none
+pr: none
+steps:
+  - foo: 1
+  - bar: 1

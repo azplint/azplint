@@ -1,0 +1,20 @@
+PipelineValidationException
+/azure-pipelines.yml (Line: 6, Col: 7): Expected a mapping
+/azure-pipelines.yml: Unexpected state while attempting to read the mapping end. State:
+
+MappingState:
+  IsStart: True
+  Index: 0
+  IsKey: False
+  IsEnd: False
+
+SequenceState:
+  IsStart: False
+  Index: 1
+  IsEnd: False
+
+MappingState:
+  IsStart: False
+  Index: 2
+  IsKey: False
+  IsEnd: False

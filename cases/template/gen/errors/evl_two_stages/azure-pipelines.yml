@@ -1,0 +1,13 @@
+trigger: none
+pr: none
+stages:
+  - stage: a
+    jobs:
+      - job: a
+        steps:
+          - script: ${{ format('{a}', 1) }}
+  - stage: b
+    jobs:
+      - job: b
+        steps:
+          - script: ${{ format('{b}', 1) }}

@@ -1,0 +1,8 @@
+trigger: none
+pr: none
+variables:
+  - name: a
+    value: ${{ format('{a}', 1) }}
+  - template: v.yml
+steps:
+  - script: a

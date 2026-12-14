@@ -1,0 +1,7 @@
+trigger: none
+pr: none
+jobs:
+  - job: a
+    foo: 1
+    steps:
+      - bar: 1

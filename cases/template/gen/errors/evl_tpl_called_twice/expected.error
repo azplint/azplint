@@ -1,0 +1,2 @@
+PipelineValidationException
+/s.yml (Line: 2, Col: 13): The following format string is invalid: {t}

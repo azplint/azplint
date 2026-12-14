@@ -1,0 +1,10 @@
+trigger: none
+pr: none
+resources:
+  pipelines:
+    - pipeline: p
+      source: nope
+stages:
+  - stage: t
+    trigger: manual
+    jobs: [{job: j, steps: [{script: a}]}]

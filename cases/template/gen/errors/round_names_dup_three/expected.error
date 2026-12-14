@@ -1,0 +1,3 @@
+PipelineValidationException
+The job name C appears more than once. Job names must be unique within a pipeline.
+The job name c appears more than once. Job names must be unique within a pipeline.

@@ -1,0 +1,4 @@
+jobs:
+  - job: ${{ format('{j}', 1) }}
+    steps:
+      - script: a

@@ -1,0 +1,6 @@
+trigger: none
+pr: none
+steps:
+  - ${{ if eq(1 }}:
+      script: a
+  - foo: 1

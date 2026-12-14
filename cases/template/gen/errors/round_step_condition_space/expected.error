@@ -1,0 +1,5 @@
+PipelineValidationException
+Job Job: Step  specifies condition   which is not valid. Reason: Unrecognized value: ' '. Located at position 1 within expression: ' '. For more help, refer to https://go.microsoft.com/fwlink/?linkid=842996
+Job Job: Step b specifies condition 	
+ which is not valid. Reason: Unrecognized value: ' '. Located at position 1 within expression: '	
+'. For more help, refer to https://go.microsoft.com/fwlink/?linkid=842996

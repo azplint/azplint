@@ -1,0 +1,8 @@
+trigger: none
+pr: none
+jobs:
+  - job: a
+    timeoutInMinutes: ${{ format('{t}', 1) }}
+    displayName: ${{ format('{d}', 1) }}
+    steps:
+      - script: ${{ format('{s}', 1) }}

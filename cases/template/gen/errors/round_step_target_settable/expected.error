@@ -1,0 +1,6 @@
+PipelineValidationException
+/azure-pipelines.yml (Line: 4, Col: 46): Unexpected value ''
+/azure-pipelines.yml (Line: 4, Col: 53): A sequence was not expected
+/azure-pipelines.yml (Line: 4, Col: 58): Unexpected value ''
+/azure-pipelines.yml (Line: 4, Col: 77): 'Container' is already defined
+/azure-pipelines.yml (Line: 4, Col: 101): A mapping was not expected

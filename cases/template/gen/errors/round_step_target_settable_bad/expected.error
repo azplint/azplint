@@ -1,0 +1,5 @@
+PipelineValidationException
+/azure-pipelines.yml (Line: 4, Col: 45): A mapping was not expected
+/azure-pipelines.yml (Line: 4, Col: 53): Unexpected value 'foo'
+/azure-pipelines.yml (Line: 5, Col: 45): Unexpected value 'x'
+/azure-pipelines.yml (Line: 5, Col: 48): Unexpected value 'foo'

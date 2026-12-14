@@ -1,0 +1,18 @@
+trigger: none
+pr: none
+steps:
+  - foo00: 1
+  - foo01: 1
+  - foo02: 1
+  - foo03: 1
+  - foo04: 1
+  - foo05: 1
+  - foo06: 1
+  - foo07: 1
+  - foo08: 1
+  - foo09: 1
+  - foo10: 1
+  - foo11: 1
+  - foo12: 1
+  - foo13: 1
+  - foo14: 1

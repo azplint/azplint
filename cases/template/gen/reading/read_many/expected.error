@@ -1,0 +1,11 @@
+PipelineValidationException
+/azure-pipelines.yml (Line: 4, Col: 5): Unexpected value 'foo00'
+/azure-pipelines.yml (Line: 5, Col: 5): Unexpected value 'foo01'
+/azure-pipelines.yml (Line: 6, Col: 5): Unexpected value 'foo02'
+/azure-pipelines.yml (Line: 7, Col: 5): Unexpected value 'foo03'
+/azure-pipelines.yml (Line: 8, Col: 5): Unexpected value 'foo04'
+/azure-pipelines.yml (Line: 9, Col: 5): Unexpected value 'foo05'
+/azure-pipelines.yml (Line: 10, Col: 5): Unexpected value 'foo06'
+/azure-pipelines.yml (Line: 11, Col: 5): Unexpected value 'foo07'
+/azure-pipelines.yml (Line: 12, Col: 5): Unexpected value 'foo08'
+/azure-pipelines.yml (Line: 13, Col: 5): Unexpected value 'foo09'

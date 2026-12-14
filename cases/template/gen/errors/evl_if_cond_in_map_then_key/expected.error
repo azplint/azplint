@@ -1,0 +1,3 @@
+PipelineValidationException
+/azure-pipelines.yml (Line: 4, Col: 3): The following format string is invalid: {c}
+/azure-pipelines.yml (Line: 6, Col: 6): The following format string is invalid: {b}

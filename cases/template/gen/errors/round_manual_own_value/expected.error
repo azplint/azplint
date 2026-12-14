@@ -1,0 +1,2 @@
+PipelineValidationException
+Manually triggered stages cannot have dependencies. Please remove the dependsOn property.

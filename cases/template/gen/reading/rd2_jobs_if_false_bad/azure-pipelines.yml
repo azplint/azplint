@@ -1,0 +1,9 @@
+trigger: none
+pr: none
+jobs:
+  - job: a
+    steps:
+      - script: ${{ format('{a}', 1) }}
+  - ${{ if false }}:
+    - job: b
+      foo: 1

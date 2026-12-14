@@ -1,0 +1,4 @@
+trigger: none
+pr: none
+steps:
+  - {task: Nope@1, name: a-b, condition: eq(1}

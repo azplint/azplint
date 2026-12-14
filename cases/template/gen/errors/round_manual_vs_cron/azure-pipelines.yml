@@ -1,0 +1,9 @@
+trigger: none
+pr: none
+schedules:
+  - cron: x
+    branches: {include: [main]}
+stages:
+  - stage: t
+    trigger: manual
+    jobs: [{job: j, steps: [{script: a}]}]

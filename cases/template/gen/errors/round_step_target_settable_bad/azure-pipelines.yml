@@ -1,0 +1,5 @@
+trigger: none
+pr: none
+steps:
+  - {script: a, target: {settableVariables: {a: b}, foo: 1}}
+  - {script: a, target: {settableVariables: x, foo: 1}}

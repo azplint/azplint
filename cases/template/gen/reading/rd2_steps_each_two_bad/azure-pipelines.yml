@@ -1,0 +1,6 @@
+trigger: none
+pr: none
+steps:
+  - script: ${{ format('{a}', 1) }}
+  - ${{ each v in split('a,b', ',') }}:
+    - foo: 1

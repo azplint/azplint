@@ -1,0 +1,9 @@
+trigger: none
+pr: none
+stages:
+  - stage: t
+    trigger: manual
+    dependsOn: s
+    jobs: [{job: j, steps: [{script: a}]}]
+  - stage: s
+    jobs: [{job: a, timeoutInMinutes: x, steps: [{script: a}]}]

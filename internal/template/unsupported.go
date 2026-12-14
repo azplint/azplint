@@ -16,9 +16,8 @@ var (
 		"variables", "workspace",
 	}
 	missingStepKinds = []string{
-		"checkout", "download", "downloadBuild", "getPackage", "publish", "reviewApp", "task", "template", "upload",
+		"downloadBuild", "getPackage", "task", "template",
 	}
-	missingStepKeys = []string{"condition", "name", "retryCountOnTaskFailure", "target", "timeoutInMinutes"}
 )
 
 // checkSupported returns a NotImplementedError if the pipeline has a part
@@ -72,17 +71,11 @@ func missingYAML(n *yaml.Node) string {
 
 func missingInSteps(steps *yaml.Node) string {
 	for _, step := range steps.Content {
-		if step.Kind != yaml.MappingNode {
+		if step.Kind != yaml.MappingNode || len(step.Content) == 0 {
 			continue
 		}
-		for i := 0; i+1 < len(step.Content); i += 2 {
-			key := step.Content[i].Value
-			if i == 0 && slices.Contains(missingStepKinds, key) {
-				return "a step of kind " + key
-			}
-			if i > 0 && slices.Contains(missingStepKeys, key) {
-				return "the " + key + " of a step"
-			}
+		if kind := step.Content[0].Value; slices.Contains(missingStepKinds, kind) {
+			return "a step of kind " + kind
 		}
 	}
 	return ""

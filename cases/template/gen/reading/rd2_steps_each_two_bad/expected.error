@@ -1,0 +1,4 @@
+PipelineValidationException
+/azure-pipelines.yml (Line: 4, Col: 13): The following format string is invalid: {a}
+/azure-pipelines.yml (Line: 6, Col: 7): Unexpected value 'foo'
+/azure-pipelines.yml (Line: 6, Col: 7): Unexpected value 'foo'

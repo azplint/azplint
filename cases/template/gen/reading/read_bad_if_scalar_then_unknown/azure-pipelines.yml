@@ -1,0 +1,5 @@
+trigger: none
+pr: none
+variables:
+  ${{ if eq(1 }}: x
+foo: 1

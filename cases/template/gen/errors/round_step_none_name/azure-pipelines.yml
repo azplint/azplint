@@ -1,0 +1,5 @@
+trigger: none
+pr: none
+steps:
+  - {checkout: NONE, name: a-b, enabled: no, condition: x}
+  - {checkout: none, env: {a: b}, condition: x}

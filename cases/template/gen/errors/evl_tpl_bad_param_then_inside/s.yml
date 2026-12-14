@@ -1,0 +1,8 @@
+parameters:
+  - name: n
+    type: number
+  - name: m
+    type: number
+    default: 1
+steps:
+  - script: ${{ format('{t}', 1) }}

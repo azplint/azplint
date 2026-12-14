@@ -1,0 +1,7 @@
+trigger: none
+pr: none
+steps:
+  - script: b
+    ${{ if true }}:
+      foo: 1
+  - script: ${{ format('{a}', 1) }}

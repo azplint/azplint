@@ -1,0 +1,5 @@
+trigger: none
+pr: none
+jobs:
+  - template: j.yml
+  - template: j.yml
