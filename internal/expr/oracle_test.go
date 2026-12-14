@@ -6,6 +6,7 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"strings"
 	"testing"
 
@@ -24,6 +25,13 @@ const casesDir = "../../cases"
 
 var exprCases = []string{"expr", "template/gen/yaml"}
 
+// templateCases need the template package: they have directives, or expressions
+// in steps. Its test runs them.
+var templateCases = []string{
+	"yaml_style_double_quote_slash", "yaml_use_after_other", "yaml_use_each_key", "yaml_use_each_list",
+	"yaml_use_each_value", "yaml_use_if_object", "yaml_use_in_step",
+}
+
 var (
 	wholeExprRE = regexp.MustCompile(`(?s)^\$\{\{\s*(.*?)\s*\}\}$`)
 	// The file and the position in it, which the expression engine
@@ -40,6 +48,9 @@ func TestOracleExpressions(t *testing.T) {
 			return err
 		}
 		dir := filepath.Dir(path)
+		if slices.Contains(templateCases, filepath.Base(dir)) {
+			return nil
+		}
 		name, err := filepath.Rel(casesDir, dir)
 		if err != nil {
 			return err

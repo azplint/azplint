@@ -21,7 +21,7 @@ func parseVersion(s string) (Version, bool) {
 	for i, f := range fields {
 		// A part is read as .NET reads an Int32: ASCII whitespace around it
 		// and a sign are fine, so "+1" is 1 and "-0" is 0.
-		n, err := strconv.ParseInt(strings.Trim(f, " \t\n\v\f\r"), 10, 32)
+		n, err := strconv.ParseInt(strings.Trim(f, Whitespace), 10, 32)
 		if err != nil || n < 0 {
 			return Version{}, false
 		}

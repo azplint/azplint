@@ -58,6 +58,9 @@ func parseNumberLiteral(s string) (Number, bool) {
 	return parseUnsigned(s, neg)
 }
 
+// Whitespace is what .NET trims from a number: the ASCII white space.
+const Whitespace = " \t\n\v\f\r"
+
 // parseNumberString converts a string value to a number the way the server
 // does: surrounding whitespace, a leading sign and thousands separators are
 // allowed; exponents and hex are not. An empty string is zero, but a string
@@ -66,7 +69,7 @@ func parseNumberString(s string) (Number, bool) {
 	if s == "" {
 		return NumberFromInt(0), true
 	}
-	s = strings.Trim(s, " \t\n\v\f\r")
+	s = strings.Trim(s, Whitespace)
 	if s == "" {
 		return Number{}, false
 	}
@@ -182,4 +185,55 @@ func toInt32(i *big.Int) (int, error) {
 		return 0, &EvalError{Msg: "Value was either too large or too small for an Int32."}
 	}
 	return int(i.Int64()), nil
+}
+
+// ParseDecimal parses a number as the server reads a number parameter
+// (.NET decimal with NumberStyles.Number): like a string in an expression,
+// with surrounding whitespace, thousands separators after the first digit
+// and an optional point, and a sign either leading or trailing ("1-" is
+// -1). Unlike in an expression, an empty string isn't a number.
+//
+// text is what .NET gives back for it: without sign or separators noise, but
+// with the fraction digits as written, so "1.0" stays "1.0" while " 1" is "1".
+func ParseDecimal(s string) (n Number, text string, ok bool) {
+	s = strings.Trim(s, Whitespace)
+	neg := false
+	if s != "" && (s[len(s)-1] == '-' || s[len(s)-1] == '+') {
+		if s[0] == '-' || s[0] == '+' {
+			return Number{}, "", false
+		}
+		neg = s[len(s)-1] == '-'
+		s = strings.TrimRight(s[:len(s)-1], Whitespace)
+	}
+	if s == "" {
+		return Number{}, "", false
+	}
+	if n, ok = parseNumberString(s); !ok {
+		return Number{}, "", false
+	}
+	if neg {
+		n = Number{new(big.Rat).Neg(n.rat())}
+	}
+	digits := s
+	if s[0] == '-' || s[0] == '+' {
+		neg, digits = s[0] == '-', s[1:]
+	}
+	return n, decimalText(digits, neg), true
+}
+
+// decimalText is the text of ParseDecimal for the digits s.
+func decimalText(s string, neg bool) string {
+	intPart, frac, _ := strings.Cut(strings.ReplaceAll(s, ",", ""), ".")
+	intPart = strings.TrimLeft(intPart, "0")
+	if intPart == "" {
+		intPart = "0"
+	}
+	out := intPart
+	if frac != "" {
+		out += "." + frac
+	}
+	if neg && strings.Trim(out, "0.") != "" {
+		out = "-" + out
+	}
+	return out
 }

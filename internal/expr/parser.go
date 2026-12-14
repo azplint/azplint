@@ -1,6 +1,9 @@
 package expr
 
-import "strings"
+import (
+	"slices"
+	"strings"
+)
 
 type node any
 
@@ -368,4 +371,61 @@ func isIdentifier(s string) bool {
 		}
 	}
 	return s != ""
+}
+
+// Reference reports whether the expression only names a value that exists, such
+// as item, pair.key or list[0]. It returns the named value, as in the options,
+// and how many properties and indexes follow it.
+func (e *Expression) Reference() (name string, accesses int, ok bool) {
+	for n := e.root; ; accesses++ {
+		switch target := n.(type) {
+		case namedValueNode:
+			return target.name, accesses, true
+		case propertyNode:
+			n = target.target
+		case indexNode:
+			n = target.target
+		default:
+			return "", 0, false
+		}
+	}
+}
+
+// StringLiteral returns the string if the expression is only that: 'text'.
+func (e *Expression) StringLiteral() (string, bool) {
+	literal, ok := e.root.(literalNode)
+	if !ok || literal.v.Kind() != KindString {
+		return "", false
+	}
+	return literal.v.AsString()
+}
+
+// UsesWhole reports whether the expression uses a named value as a whole: not
+// only one of its properties, as variables.a does, but in variables.* or
+// convertToJson(variables). length() doesn't count: it only says that it can't
+// take variables.
+func (e *Expression) UsesWhole(name string) bool { return usesWhole(e.root, name) }
+
+func usesWhole(n node, name string) bool {
+	switch n := n.(type) {
+	case namedValueNode:
+		return n.name == name
+	case propertyNode:
+		return !isNamedValue(n.target) && usesWhole(n.target, name)
+	case indexNode:
+		return !isNamedValue(n.target) && usesWhole(n.target, name) || usesWhole(n.index, name)
+	case wildcardNode:
+		return usesWhole(n.target, name)
+	case callNode:
+		if n.fn.name == "length" && isNamedValue(n.args[0]) {
+			return false
+		}
+		return slices.ContainsFunc(n.args, func(arg node) bool { return usesWhole(arg, name) })
+	}
+	return false
+}
+
+func isNamedValue(n node) bool {
+	_, ok := n.(namedValueNode)
+	return ok
 }

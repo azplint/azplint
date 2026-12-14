@@ -62,6 +62,10 @@ var TemplateFunctions = newFunctions(
 	&function{name: "convertToJson", min: 1, max: 1, eval: fnConvertToJSON},
 )
 
+// IsFunction reports whether a template expression can call name. A named value
+// with the name of a function can't be reached.
+func IsFunction(name string) bool { return lookupFunction(TemplateFunctions, name) != nil }
+
 // VariableRuntimeFunctions are the functions available in a $[ ] expression
 // in the value of a variable.
 var VariableRuntimeFunctions = runtimeFunctions(
@@ -268,6 +272,9 @@ func fnReplace(c *callContext) (Value, error) {
 	if s[1] == "" {
 		return Str(s[0]), nil
 	}
+	if err := checkLength(len(s[0]) + strings.Count(s[0], s[1])*(len(s[2])-len(s[1]))); err != nil {
+		return Value{}, err
+	}
 	return Str(strings.ReplaceAll(s[0], s[1], s[2])), nil
 }
 
@@ -315,6 +322,13 @@ func fnJoin(c *callContext) (Value, error) {
 		if sep, err = toString(vals[0]); err != nil {
 			return Value{}, err
 		}
+	}
+	n := len(sep) * (len(parts) - 1)
+	for _, p := range parts {
+		n += len(p)
+	}
+	if err := checkLength(n); err != nil {
+		return Value{}, err
 	}
 	return Str(strings.Join(parts, sep)), nil
 }

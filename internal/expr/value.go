@@ -2,6 +2,7 @@ package expr
 
 import (
 	"fmt"
+	"iter"
 	"slices"
 	"strings"
 	"unicode"
@@ -83,9 +84,9 @@ type Object struct {
 	keys       []string
 	vals       []Value
 	ignoreCase bool
-	// requireKey makes a missing key an error, "Key not found 'x'", as in
-	// parameters; elsewhere a missing key is null.
-	requireKey bool
+	// missing, if set, gives the error for reading a key that isn't there.
+	// Without one, a missing key is null.
+	missing func(key string) error
 	// notCollection makes length() fail, as on variables.
 	notCollection bool
 }
@@ -99,7 +100,23 @@ func NewObjectIgnoreCase() *Object { return &Object{ignoreCase: true} }
 
 // NewParameters returns an empty parameters container: keys ignore case, and
 // reading one that isn't there is an error.
-func NewParameters() *Object { return &Object{ignoreCase: true, requireKey: true} }
+func NewParameters() *Object {
+	return &Object{ignoreCase: true, missing: func(key string) error {
+		return &EvalError{Msg: fmt.Sprintf("Key not found '%s'", key)}
+	}}
+}
+
+// Lenient returns the object with the same properties, in which a missing key
+// is null.
+func (o *Object) Lenient() *Object {
+	lenient := *o
+	lenient.missing = nil
+	return &lenient
+}
+
+// OnMissing sets what reading a key that isn't there gives: an error, or null
+// if missing returns nil.
+func (o *Object) OnMissing(missing func(key string) error) { o.missing = missing }
 
 // NewVariables returns an empty variables container: keys ignore case, and
 // length() doesn't count it.
@@ -135,11 +152,22 @@ func (o *Object) Get(key string) (Value, bool) {
 // Len returns the number of properties.
 func (o *Object) Len() int { return len(o.keys) }
 
+// All gives the properties in order.
+func (o *Object) All() iter.Seq2[string, Value] {
+	return func(yield func(string, Value) bool) {
+		for i, k := range o.keys {
+			if !yield(k, o.vals[i]) {
+				return
+			}
+		}
+	}
+}
+
 // lookup reads a property for an expression.
 func (o *Object) lookup(key string) (Value, error) {
 	v, ok := o.Get(key)
-	if !ok && o.requireKey {
-		return Value{}, &EvalError{Msg: fmt.Sprintf("Key not found '%s'", key)}
+	if !ok && o.missing != nil {
+		return v, o.missing(key)
 	}
 	return v, nil
 }
@@ -162,7 +190,9 @@ func filteredOf(items []Value) Value {
 	return Value{kind: KindArray, arr: &Array{Items: items, collection: true, filtered: true}}
 }
 
-func (v Value) Kind() Kind { return v.kind }
+func (v Value) Kind() Kind      { return v.kind }
+func (v Value) Array() *Array   { return v.arr }
+func (v Value) Object() *Object { return v.obj }
 
 // Truthy converts v to a boolean: null, false, 0 and "" are false.
 func (v Value) Truthy() bool {

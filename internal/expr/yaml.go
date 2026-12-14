@@ -11,6 +11,11 @@ import (
 	"go.yaml.in/yaml/v3"
 )
 
+// LiteralTag is the tag of a scalar that was ${{ 'text' }} and has been replaced
+// with its text: a string, though nothing around it says so. A tag in a file
+// can't have a space.
+const LiteralTag = "literal text"
+
 // FromYAML converts a YAML node to a value the way the server reads template
 // YAML. Its scalar rules are its own, not the YAML 1.2 core schema:
 //
@@ -74,7 +79,7 @@ func fromYAML(n *yaml.Node) (Value, error) {
 		}
 		return ObjectOf(obj), nil
 	default:
-		if n.Style&(yaml.SingleQuotedStyle|yaml.DoubleQuotedStyle|yaml.LiteralStyle|yaml.FoldedStyle) != 0 {
+		if n.Tag == LiteralTag || n.Style&(yaml.SingleQuotedStyle|yaml.DoubleQuotedStyle|yaml.LiteralStyle|yaml.FoldedStyle) != 0 {
 			return Str(n.Value), nil
 		}
 		return plainScalar(n.Value), nil

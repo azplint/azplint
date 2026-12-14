@@ -6,6 +6,19 @@ import (
 	"strings"
 )
 
+// maxLength is the longest string expressions make, in bytes. The server takes
+// a value of 2^20 characters and refuses one of 2^23 with "Maximum object size
+// exceeded" (evl_size_*); how it counts in between isn't known.
+const maxLength = 1 << 20
+
+// checkLength fails for a string of n bytes that is too long (maxLength).
+func checkLength(n int) error {
+	if n > maxLength {
+		return &NotImplementedError{What: fmt.Sprintf("a string longer than %d characters", maxLength)}
+	}
+	return nil
+}
+
 // fnFormat implements format(): {N} inserts argument N, {{ and }} are literal
 // braces. Unlike .NET String.Format there is no alignment, and a format
 // specifier after ':' is only accepted when empty; the server allows
@@ -30,6 +43,9 @@ func fnFormat(c *callContext) (Value, error) {
 	var b strings.Builder
 	args := map[int]Value{} // evaluated so far
 	for _, p := range parts {
+		if err := checkLength(b.Len() + len(p.text)); err != nil {
+			return Value{}, err
+		}
 		if p.arg == 0 {
 			b.WriteString(p.text)
 			continue
@@ -47,6 +63,9 @@ func fnFormat(c *callContext) (Value, error) {
 		}
 		if p.spec != "" {
 			return Value{}, &EvalError{Msg: fmt.Sprintf("The format specifiers '%s' are not valid for objects of type '%s'", p.spec, v.kind)}
+		}
+		if err := checkLength(b.Len() + len(s)); err != nil {
+			return Value{}, err
 		}
 		b.WriteString(s)
 	}
@@ -155,6 +174,9 @@ func fnConvertToJSON(c *callContext) (Value, error) {
 	}
 	var b strings.Builder
 	writeJSON(&b, v, 0)
+	if err := checkLength(b.Len()); err != nil {
+		return Value{}, err
+	}
 	return Str(b.String()), nil
 }
 
