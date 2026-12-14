@@ -1,0 +1,16 @@
+parameters:
+- name: q
+  default: a
+trigger:
+  enabled: false
+pr:
+  enabled: false
+stages:
+- stage: __default
+  jobs:
+  - job: Job
+    steps:
+    - task: CmdLine@2
+      displayName: a
+      inputs:
+        script: echo

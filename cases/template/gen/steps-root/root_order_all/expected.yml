@@ -1,0 +1,25 @@
+trigger:
+  enabled: false
+pr:
+  enabled: false
+stages:
+- stage: __default
+  jobs:
+  - job: Job
+    steps:
+    - task: CmdLine@2
+      timeoutInMinutes: 5
+      env:
+        A: b
+      displayName: x
+      condition: always()
+      name: n
+      continueOnError: true
+      enabled: false
+      retryCountOnTaskFailure: 1
+      target:
+        container: host
+      inputs:
+        script: echo
+        failOnStderr: true
+        workingDirectory: w

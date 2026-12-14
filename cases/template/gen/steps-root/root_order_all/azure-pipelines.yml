@@ -1,0 +1,15 @@
+trigger: none
+pr: none
+steps:
+  - script: echo
+    timeoutInMinutes: 5
+    env: {A: b}
+    displayName: x
+    condition: always()
+    name: n
+    continueOnError: true
+    enabled: false
+    workingDirectory: w
+    failOnStderr: true
+    retryCountOnTaskFailure: 1
+    target: host

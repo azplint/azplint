@@ -1,0 +1,15 @@
+trigger:
+  enabled: false
+pr:
+  enabled: false
+stages:
+- stage: __default
+  jobs:
+  - job: Job
+    steps:
+    - task: Bash@3
+      env:
+        A: 1
+      inputs:
+        targetType: inline
+        script: echo

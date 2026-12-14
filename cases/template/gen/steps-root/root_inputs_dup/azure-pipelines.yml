@@ -1,0 +1,5 @@
+trigger: none
+pr: none
+steps:
+  - task: a@1
+    inputs: {a: 1, A: 2}

@@ -1,0 +1,13 @@
+trigger:
+  enabled: false
+pr:
+  enabled: false
+stages:
+- stage: __default
+  jobs:
+  - job: Job
+    steps:
+    - task: 30f35852-3f7e-4c0c-9a88-e127b4f97211@1
+      enabled: true
+      inputs:
+        alias: current

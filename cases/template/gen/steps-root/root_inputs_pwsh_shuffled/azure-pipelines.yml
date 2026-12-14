@@ -1,0 +1,8 @@
+trigger: none
+pr: none
+steps:
+  - pwsh: echo
+    errorActionPreference: e
+    ignoreLASTEXITCODE: i
+    failOnStderr: f
+    workingDirectory: w

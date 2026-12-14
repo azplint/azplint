@@ -1,0 +1,8 @@
+trigger: none
+pr: none
+steps:
+  - pwsh: echo
+    workingDirectory: w
+    displayName: d
+    errorActionPreference: e
+    condition: c

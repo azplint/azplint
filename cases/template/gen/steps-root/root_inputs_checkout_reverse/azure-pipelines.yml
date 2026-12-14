@@ -1,0 +1,14 @@
+trigger: none
+pr: none
+steps:
+  - checkout: self
+    workspaceRepo: w
+    submodules: s
+    sparseCheckoutPatterns: sp
+    sparseCheckoutDirectories: sd
+    persistCredentials: p
+    path: pa
+    lfs: l
+    fetchTags: ft
+    fetchDepth: fd
+    clean: c

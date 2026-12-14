@@ -1,0 +1,3 @@
+PipelineValidationException
+/azure-pipelines.yml (Line: 4, Col: 17): Cannot find package resource for p
+/azure-pipelines.yml (Line: 5, Col: 23): Expected an integer value. Actual value: '1.5'

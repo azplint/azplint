@@ -1,0 +1,78 @@
+package template
+
+import (
+	"strings"
+
+	"go.yaml.in/yaml/v3"
+)
+
+// Helpers that check the YAML of a file and build the YAML the server writes.
+
+// keySet holds the keys of a mapping met so far. They may not repeat, ignoring
+// case.
+type keySet map[string]bool
+
+// add adds key and reports whether it is new.
+func (s keySet) add(key string) bool {
+	key = strings.ToUpper(key)
+	if s[key] {
+		return false
+	}
+	s[key] = true
+	return true
+}
+
+// expectMapping returns an error if n isn't a mapping.
+func (env *Env) expectMapping(n *yaml.Node) error {
+	switch n.Kind {
+	case yaml.MappingNode:
+		return nil
+	case yaml.SequenceNode:
+		return env.errorf(n, msgSequenceNotExpected)
+	}
+	return env.errorf(n, msgUnexpectedValue, n.Value)
+}
+
+// expectSequence returns an error if n isn't a sequence.
+func (env *Env) expectSequence(n *yaml.Node) error {
+	switch n.Kind {
+	case yaml.SequenceNode:
+		return nil
+	case yaml.MappingNode:
+		return env.errorf(n, msgMappingNotExpected)
+	}
+	return env.errorf(n, msgUnexpectedValue, n.Value)
+}
+
+// expectScalar returns an error if n isn't a scalar.
+func (env *Env) expectScalar(n *yaml.Node) error {
+	switch n.Kind {
+	case yaml.MappingNode:
+		return env.errorf(n, msgMappingNotExpected)
+	case yaml.SequenceNode:
+		return env.errorf(n, msgSequenceNotExpected)
+	}
+	return nil
+}
+
+// plain returns a new string, for which the server asks for no style.
+func plain(s string) *yaml.Node {
+	return &yaml.Node{Kind: yaml.ScalarNode, Tag: "!!str", Value: s}
+}
+
+// copied returns a string taken from the file, in the style it has there and
+// with its position, for errors found later.
+func copied(src *yaml.Node) *yaml.Node {
+	n := plain(src.Value)
+	n.Style, n.Line, n.Column = src.Style, src.Line, src.Column
+	return n
+}
+
+func mappingNode() *yaml.Node { return &yaml.Node{Kind: yaml.MappingNode, Tag: "!!map"} }
+
+func sequenceNode(items ...*yaml.Node) *yaml.Node {
+	return &yaml.Node{Kind: yaml.SequenceNode, Tag: "!!seq", Content: items}
+}
+
+// add adds a pair to the end of the mapping m.
+func add(m, key, value *yaml.Node) { m.Content = append(m.Content, key, value) }

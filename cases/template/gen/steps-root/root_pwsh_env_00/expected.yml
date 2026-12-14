@@ -1,0 +1,16 @@
+trigger:
+  enabled: false
+pr:
+  enabled: false
+stages:
+- stage: __default
+  jobs:
+  - job: Job
+    steps:
+    - task: PowerShell@2
+      env:
+        A: b
+      inputs:
+        targetType: inline
+        script: echo
+        pwsh: true

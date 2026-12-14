@@ -1,0 +1,8 @@
+parameters:
+  - name: q
+    default: a
+trigger: none
+pr: none
+steps:
+  - script: echo
+    condition: $(x)

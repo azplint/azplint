@@ -1,0 +1,13 @@
+trigger:
+  enabled: false
+pr:
+  enabled: false
+stages:
+- stage: __default
+  jobs:
+  - job: Job
+    steps:
+    - task: ecdc45f6-832d-4ad9-b52b-ee49e94659be@1
+      retryCountOnTaskFailure: 3
+      inputs:
+        path: a

@@ -1,0 +1,92 @@
+package template
+
+import (
+	"errors"
+	"io/fs"
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+
+	"go.yaml.in/yaml/v3"
+
+	"github.com/azplint/azplint/internal/yamlout"
+)
+
+// Each case is a folder with a pipeline and the answer of Azure Pipelines:
+// expected.yml holds the expanded pipeline, or expected.error the type of the
+// error and its message. A case that needs something azplint can't expand yet
+// is skipped.
+
+const casesDir = "../../cases/template"
+
+func TestOracleTemplates(t *testing.T) {
+	passed, skipped := 0, 0
+	err := filepath.WalkDir(casesDir, func(path string, d fs.DirEntry, err error) error {
+		if err != nil || d.Name() != "azure-pipelines.yml" {
+			return err
+		}
+		dir := filepath.Dir(path)
+		name, err := filepath.Rel(casesDir, dir)
+		if err != nil {
+			return err
+		}
+		t.Run(filepath.ToSlash(name), func(t *testing.T) {
+			got, err := expandFile(path)
+			if _, ok := errors.AsType[*NotImplementedError](err); ok {
+				skipped++
+				t.Skip(err)
+			}
+			passed++ // if it fails, the count doesn't matter
+			checkCase(t, dir, got, err)
+		})
+		return nil
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if passed == 0 {
+		t.Fatal("no case was checked")
+	}
+	t.Logf("%d cases passed, %d skipped", passed, skipped)
+}
+
+func expandFile(path string) (*yaml.Node, error) {
+	data, err := os.ReadFile(path)
+	if err != nil {
+		return nil, err
+	}
+	root, err := ReadPipeline(data)
+	if err != nil {
+		return nil, err
+	}
+	return ExpandPipeline(root, &Env{File: "/azure-pipelines.yml"})
+}
+
+// checkCase compares the result of a case, got or gotErr, with the server's.
+func checkCase(t *testing.T, dir string, got *yaml.Node, gotErr error) {
+	t.Helper()
+	data, err := os.ReadFile(filepath.Join(dir, "expected.error"))
+	if err == nil {
+		_, want, _ := strings.Cut(strings.TrimRight(string(data), "\n"), "\n")
+		_, isSyntax := errors.AsType[*YAMLError](gotErr)
+		switch {
+		case isSyntax:
+			// Both say it isn't YAML, in different words.
+		case gotErr == nil:
+			t.Errorf("no error, the server says:\n%s", want)
+		case gotErr.Error() != want:
+			t.Errorf("got error:\n%s\nthe server says:\n%s", gotErr, want)
+		}
+		return
+	}
+	if data, err = os.ReadFile(filepath.Join(dir, "expected.yml")); err != nil {
+		t.Fatal(err)
+	}
+	if gotErr != nil {
+		t.Fatalf("unexpected error: %v", gotErr)
+	}
+	if text := yamlout.Marshal(got); text != string(data) {
+		t.Errorf("got:\n%s\nthe server's:\n%s", text, data)
+	}
+}

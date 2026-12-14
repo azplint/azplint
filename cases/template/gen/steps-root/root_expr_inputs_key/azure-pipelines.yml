@@ -1,0 +1,8 @@
+parameters:
+  - name: q
+    default: a
+trigger: none
+pr: none
+steps:
+  - task: a@1
+    inputs: {'${{ 1 }}': a}

@@ -1,0 +1,5 @@
+trigger: none
+pr: none
+steps:
+  - getPackage: p
+    continueOnError: true

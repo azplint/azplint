@@ -1,0 +1,8 @@
+trigger: none
+pr: none
+steps:
+  - bash: echo
+    workingDirectory: w
+    displayName: d
+    failOnStderr: f
+    condition: c

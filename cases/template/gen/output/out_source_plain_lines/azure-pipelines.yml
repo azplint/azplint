@@ -1,0 +1,31 @@
+trigger: none
+pr: none
+variables:
+  v: a
+
+    b
+name: r
+
+  s
+steps:
+  - script: a
+
+      b
+    displayName: c
+
+      d
+    workingDirectory: e
+
+      f
+    env:
+      K: g
+
+        h
+      L: i ${{ 'x' }}
+
+        j
+  - task: CmdLine@2
+    inputs:
+      script: k
+
+        l

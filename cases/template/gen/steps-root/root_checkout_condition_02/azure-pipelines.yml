@@ -1,0 +1,5 @@
+trigger: none
+pr: none
+steps:
+  - checkout: self
+    condition: eq(1

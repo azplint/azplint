@@ -1,0 +1,6 @@
+trigger: none
+pr: none
+steps:
+  - inputs: {b: 1, a: 2}
+    task: CmdLine@2
+    displayName: x

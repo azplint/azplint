@@ -1,0 +1,14 @@
+trigger:
+  enabled: false
+pr:
+  enabled: false
+stages:
+- stage: __default
+  jobs:
+  - job: Job
+    steps:
+    - task: PowerShell@2
+      continueOnError: true
+      inputs:
+        targetType: inline
+        script: echo

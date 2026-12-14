@@ -1,0 +1,5 @@
+trigger: none
+pr: none
+steps:
+  - script: echo
+    env: {b: 1, a: 2, B: 3}

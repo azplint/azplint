@@ -1,0 +1,6 @@
+trigger: none
+pr: none
+steps:
+  - bash: echo
+    workingDirectory: w
+    failOnStderr: f

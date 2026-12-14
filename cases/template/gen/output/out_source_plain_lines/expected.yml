@@ -1,0 +1,41 @@
+trigger:
+  enabled: false
+pr:
+  enabled: false
+variables:
+- name: v
+  value: 'a
+
+    b'
+name: 'r
+
+  s'
+stages:
+- stage: __default
+  jobs:
+  - job: Job
+    steps:
+    - task: CmdLine@2
+      displayName: 'c
+
+        d'
+      env:
+        K: 'g
+
+          h'
+        L: >-
+          i x
+
+          j
+      inputs:
+        script: 'a
+
+          b'
+        workingDirectory: 'e
+
+          f'
+    - task: CmdLine@2
+      inputs:
+        script: 'k
+
+          l'

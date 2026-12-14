@@ -1,0 +1,5 @@
+trigger: none
+pr: none
+steps:
+  - task: CmdLine@2
+    timeoutInMinutes: 0
