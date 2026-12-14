@@ -388,13 +388,17 @@ func toLowerInvariant(s string) string { return strings.Map(lowerRune, s) }
 
 // upperUTF16 maps s to upper case and returns UTF-16 code units for ordinal
 // comparison, as .NET OrdinalIgnoreCase does.
-func upperUTF16(s string) []uint16 {
-	return utf16.Encode([]rune(strings.Map(func(r rune) rune {
+func upperUTF16(s string) []uint16 { return utf16.Encode([]rune(FoldKey(s))) }
+
+// FoldKey returns s in a form that two keys share if they are the same to the
+// server but for their case.
+func FoldKey(s string) string {
+	return strings.Map(func(r rune) rune {
 		if r > 0xFFFF {
 			return r // a surrogate pair is two code units, never folded
 		}
 		return upperRune(r)
-	}, s)))
+	}, s)
 }
 
 // compareOrdinalIgnoreCase is .NET StringComparison.OrdinalIgnoreCase: no
