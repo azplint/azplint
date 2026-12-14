@@ -46,8 +46,7 @@ func TestSubstringCutsPair(t *testing.T) {
 			t.Fatal(err)
 		}
 		_, err = e.Evaluate(&Context{})
-		var ni *NotImplementedError
-		if !errors.As(err, &ni) {
+		if _, ok := errors.AsType[*NotImplementedError](err); !ok {
 			t.Errorf("%s: got error %v, want a NotImplementedError", src, err)
 		}
 	}
@@ -81,8 +80,8 @@ func TestParseErrors(t *testing.T) {
 	}
 	for _, tt := range tests {
 		_, err := Parse(tt.src, ParseOptions{})
-		var pe *ParseError
-		if !errors.As(err, &pe) {
+		pe, ok := errors.AsType[*ParseError](err)
+		if !ok {
 			t.Errorf("Parse(%q): got %v, want a ParseError", tt.src, err)
 			continue
 		}
