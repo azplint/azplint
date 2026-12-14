@@ -1,0 +1,25 @@
+parameters:
+- name: p
+  type: job
+  default:
+    job: j
+    strategy: {}
+trigger:
+  enabled: false
+pr:
+  enabled: false
+variables:
+- name: v
+  value: >-
+    {
+      "job": "j",
+      "strategy": {}
+    }
+stages:
+- stage: __default
+  jobs:
+  - job: Job
+    steps:
+    - task: CmdLine@2
+      inputs:
+        script: echo

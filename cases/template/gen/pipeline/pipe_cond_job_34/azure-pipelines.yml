@@ -1,0 +1,6 @@
+trigger: none
+pr: none
+jobs:
+  - job: a
+    condition: 'containsValue(''a'', ''a'')'
+    steps: [{script: echo}]

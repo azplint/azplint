@@ -1,0 +1,5 @@
+trigger: none
+pr: none
+stages:
+  - stage: s
+    jobs: [{job: a, steps: [{script: a, name: x}, {script: b, name: x}]}]

@@ -1,0 +1,2 @@
+PipelineValidationException
+Unrecognized value: 'foo'. Located at position 8 within expression: 'always(foo'. For more help, refer to https://go.microsoft.com/fwlink/?linkid=842996

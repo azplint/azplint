@@ -1,0 +1,6 @@
+trigger: none
+pr: none
+variables:
+  Build.Reason: x
+extends:
+  template: e.yml

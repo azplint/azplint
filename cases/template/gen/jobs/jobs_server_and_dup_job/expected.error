@@ -1,0 +1,3 @@
+PipelineValidationException
+The job name a appears more than once. Job names must be unique within a pipeline.
+'a' is a server job, but contains task 'Bash' which can only run on agents.

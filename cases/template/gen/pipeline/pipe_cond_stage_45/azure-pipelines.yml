@@ -1,0 +1,6 @@
+trigger: none
+pr: none
+stages:
+  - stage: s
+    condition: 'not(canceled())'
+    jobs: [{job: j, steps: [{script: echo}]}]

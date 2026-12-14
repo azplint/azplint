@@ -1,0 +1,4 @@
+trigger: {paths: {include: [a], exclude: [b]}}
+pr: none
+steps:
+  - script: echo

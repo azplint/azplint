@@ -113,6 +113,19 @@ func (env *Env) withLoop(name string, v expr.Value, l loopVar) *Env {
 	return &inner
 }
 
+// withOwnVariables returns env with variables of its own, which start as those
+// of env: what a stage or a job defines is seen in it, and not outside it.
+func (env *Env) withOwnVariables() *Env {
+	inner := *env
+	inner.vars = newVariables(nil)
+	for name, v := range env.vars.All() {
+		inner.vars.Set(name, v)
+	}
+	inner.values = maps.Clone(env.values)
+	inner.values["variables"] = expr.ObjectOf(inner.vars)
+	return &inner
+}
+
 // place returns the node whose place the value of the whole expression at n
 // has (loopVar).
 func (env *Env) place(e *expr.Expression, n *yaml.Node) *yaml.Node {

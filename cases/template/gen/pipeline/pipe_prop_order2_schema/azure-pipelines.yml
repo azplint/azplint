@@ -1,0 +1,10 @@
+trigger: none
+pr: none
+continueOnError: true
+strategy: {parallel: 2}
+pool: x
+container: u
+services: {a: b}
+workspace: {clean: all}
+steps:
+  - script: echo

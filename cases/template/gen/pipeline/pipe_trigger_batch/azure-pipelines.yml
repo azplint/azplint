@@ -1,0 +1,4 @@
+trigger: {batch: true, branches: {include: [main]}}
+pr: none
+steps:
+  - script: echo

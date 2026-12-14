@@ -1,0 +1,7 @@
+trigger: none
+pr: none
+steps:
+  - foo: 1
+parameters:
+  - name: p
+    type: x

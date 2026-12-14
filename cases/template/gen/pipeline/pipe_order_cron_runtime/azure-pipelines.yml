@@ -1,0 +1,6 @@
+trigger: none
+pr: none
+schedules: [{cron: x}]
+variables: {v: '$[ eq(1 ]'}
+steps:
+  - script: echo

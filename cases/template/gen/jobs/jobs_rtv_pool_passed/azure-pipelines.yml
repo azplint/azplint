@@ -1,0 +1,11 @@
+parameters:
+  - name: p
+    type: object
+    default: '$[ ]'
+trigger: none
+pr: none
+jobs:
+  - job: a
+    pool: ${{ parameters.p }}
+    steps:
+      - script: a

@@ -1,0 +1,15 @@
+trigger:
+  enabled: false
+pr:
+  enabled: false
+stages:
+- stage: s
+  variables:
+  - name: v
+    value: '$[ eq(1 ]'
+  jobs:
+  - job: j
+    steps:
+    - task: CmdLine@2
+      inputs:
+        script: echo

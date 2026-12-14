@@ -1,0 +1,16 @@
+trigger:
+  enabled: false
+pr:
+  enabled: false
+stages:
+- stage: __default
+  jobs:
+  - job: a
+    pool:
+      name: server
+    steps:
+    - task: Bash@3
+      enabled: false
+      inputs:
+        targetType: inline
+        script: x

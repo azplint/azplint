@@ -1,0 +1,29 @@
+trigger:
+  enabled: false
+pr:
+  enabled: false
+stages:
+- stage: s
+  jobs:
+  - job: j
+    steps:
+    - task: CmdLine@2
+      inputs:
+        script: echo
+- stage: t
+  jobs:
+  - job: j
+    steps:
+    - task: CmdLine@2
+      inputs:
+        script: echo
+- stage: u
+  dependsOn:
+  - s
+  - t
+  jobs:
+  - job: j
+    steps:
+    - task: CmdLine@2
+      inputs:
+        script: echo

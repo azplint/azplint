@@ -1,0 +1,4 @@
+trigger: {branches: {foo: [a]}}
+pr: none
+steps:
+  - script: echo

@@ -1,0 +1,5 @@
+trigger: none
+pr: none
+stages:
+  - stage: _a
+    jobs: [{job: j, steps: [{script: echo}]}]

@@ -1,0 +1,6 @@
+trigger: none
+pr: none
+variables:
+  v: '$[ variables[true foo] ]'
+steps:
+  - script: echo

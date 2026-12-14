@@ -1,0 +1,2 @@
+PipelineValidationException
+Unexpected symbol: 'eq'. Located at position 13 within expression: 'succeeded() eq(1, 1)'. For more help, refer to https://go.microsoft.com/fwlink/?linkid=842996

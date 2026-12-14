@@ -1,0 +1,24 @@
+trigger:
+  enabled: false
+pr:
+  enabled: false
+stages:
+- stage: __default
+  jobs:
+  - job: Job
+    continueOnError: true
+    strategy:
+      parallel: 2
+    pool:
+      name: x
+    container:
+      alias: u
+    services:
+      a:
+        alias: b
+    workspace:
+      clean: all
+    steps:
+    - task: CmdLine@2
+      inputs:
+        script: echo

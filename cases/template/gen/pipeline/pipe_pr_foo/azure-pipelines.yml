@@ -1,0 +1,4 @@
+trigger: none
+pr: {foo: 1}
+steps:
+  - script: echo

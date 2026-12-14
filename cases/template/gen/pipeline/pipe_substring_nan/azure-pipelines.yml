@@ -1,0 +1,4 @@
+trigger: none
+pr: none
+steps:
+  - script: x${{ substring('abc', 'x', 1) }}x

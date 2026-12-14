@@ -1,0 +1,3 @@
+PipelineValidationException
+Job b-c has an invalid name. Valid names may only contain alphanumeric characters and '_' and may not start with a number.
+Job a depends on unknown job x.

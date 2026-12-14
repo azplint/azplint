@@ -1,0 +1,2 @@
+PipelineValidationException
+/azure-pipelines.yml (Line: 4, Col: 3): Cannot override system variable 'BUILD.SOURCEBRANCH'

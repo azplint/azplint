@@ -1,0 +1,2 @@
+PipelineValidationException
+/azure-pipelines.yml (Line: 7, Col: 16): Invalid demand 'a -eq b'. The demand should be in the format '<NAME>' to test existence, and '<NAME> -equals <VALUE>' to test for a specific value. For example, 'VISUALSTUDIO' or 'agent.os -equals Windows_NT'.

@@ -1,0 +1,15 @@
+trigger:
+  enabled: false
+pr:
+  enabled: false
+stages:
+- stage: __default
+  jobs:
+  - job: a
+    services:
+      x:
+        alias: '$[ foo ]'
+    steps:
+    - task: CmdLine@2
+      inputs:
+        script: a

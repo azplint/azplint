@@ -1,0 +1,9 @@
+trigger: none
+pr: none
+stages:
+  - stage: s
+    displayName: '$[ 1 foo ]'
+    jobs:
+      - job: a
+        steps:
+          - script: a

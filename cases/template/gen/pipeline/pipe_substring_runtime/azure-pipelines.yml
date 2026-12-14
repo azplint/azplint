@@ -1,0 +1,6 @@
+trigger: none
+pr: none
+variables:
+  x: $[ substring('abcdef', 0, 3) ]
+steps:
+  - script: a

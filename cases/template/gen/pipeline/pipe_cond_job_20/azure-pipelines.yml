@@ -1,0 +1,6 @@
+trigger: none
+pr: none
+jobs:
+  - job: a
+    condition: 'contains(''a'', ''b'')'
+    steps: [{script: echo}]

@@ -1,0 +1,14 @@
+trigger:
+  enabled: false
+pr:
+  enabled: false
+stages:
+- stage: __default
+  jobs:
+  - job: Job
+    steps:
+    - task: CmdLine@2
+      env:
+        v: 'a$[ eq(1 ]'
+      inputs:
+        script: a

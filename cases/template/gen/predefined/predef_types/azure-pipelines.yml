@@ -1,0 +1,8 @@
+trigger: none
+pr: none
+steps:
+  - script: ${{ variables['system.definitionId'] }}
+  - script: ${{ variables['system.pullRequest.isFork'] }}
+  - script: ${{ eq(variables['system.pullRequest.isFork'], false) }}
+  - script: ${{ eq(variables['system.definitionId'], 2) }}
+  - script: ${{ variables['build.definitionFolderPath'] }}

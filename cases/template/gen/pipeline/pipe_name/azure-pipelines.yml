@@ -1,0 +1,5 @@
+trigger: none
+pr: none
+name: $(Date:yyyyMMdd)
+steps:
+  - script: echo

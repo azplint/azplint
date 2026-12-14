@@ -1,0 +1,6 @@
+trigger: none
+pr: none
+stages:
+  - stage: s
+    isSkippable: {a: 1}
+    jobs: [{job: j, steps: [{script: echo}]}]

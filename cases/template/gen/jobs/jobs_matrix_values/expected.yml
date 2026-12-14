@@ -1,0 +1,40 @@
+parameters:
+- name: p
+  type: job
+  default:
+    job: j
+    strategy:
+      matrix:
+        a:
+          x: 1
+          y: true
+          z: ''
+        b: {}
+trigger:
+  enabled: false
+pr:
+  enabled: false
+variables:
+- name: v
+  value: >-
+    {
+      "job": "j",
+      "strategy": {
+        "matrix": {
+          "a": {
+            "x": "1",
+            "y": "true",
+            "z": ""
+          },
+          "b": {}
+        }
+      }
+    }
+stages:
+- stage: __default
+  jobs:
+  - job: Job
+    steps:
+    - task: CmdLine@2
+      inputs:
+        script: echo

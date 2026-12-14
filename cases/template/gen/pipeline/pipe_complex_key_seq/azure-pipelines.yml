@@ -1,0 +1,6 @@
+trigger: none
+pr: none
+? [a, b]
+: x
+steps:
+  - script: a

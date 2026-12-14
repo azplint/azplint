@@ -1,0 +1,25 @@
+parameters:
+- name: p
+  type: deployment
+  default:
+    deployment: d
+    timeoutInMinutes: 5
+trigger:
+  enabled: false
+pr:
+  enabled: false
+variables:
+- name: v
+  value: >-
+    {
+      "deployment": "d",
+      "timeoutInMinutes": "5"
+    }
+stages:
+- stage: __default
+  jobs:
+  - job: Job
+    steps:
+    - task: CmdLine@2
+      inputs:
+        script: echo

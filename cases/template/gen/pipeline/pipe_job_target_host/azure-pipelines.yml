@@ -1,0 +1,5 @@
+trigger: none
+pr: none
+jobs:
+  - job: a
+    steps: [{script: a, target: host}]

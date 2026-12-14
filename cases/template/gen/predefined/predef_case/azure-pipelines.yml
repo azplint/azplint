@@ -1,0 +1,6 @@
+trigger: none
+pr: none
+steps:
+  - script: ${{ variables['BUILD.SOURCEBRANCH'] }}
+  - script: ${{ variables['build.sourcebranch'] }}
+  - script: ${{ variables['Build.SourceBranch'] }}

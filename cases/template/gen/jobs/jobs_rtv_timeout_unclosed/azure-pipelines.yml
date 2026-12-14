@@ -1,0 +1,7 @@
+trigger: none
+pr: none
+jobs:
+  - job: a
+    timeoutInMinutes: '$[ eq(1 ]'
+    steps:
+      - script: a

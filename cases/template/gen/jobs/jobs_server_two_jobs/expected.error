@@ -1,0 +1,3 @@
+PipelineValidationException
+'a' is a server job, but contains task 'Bash' which can only run on agents.
+'b' is a server job, but contains task 'CmdLine' which can only run on agents.

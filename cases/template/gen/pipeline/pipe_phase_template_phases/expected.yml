@@ -1,0 +1,12 @@
+trigger:
+  enabled: false
+pr:
+  enabled: false
+stages:
+- stage: __default
+  jobs:
+  - job: p
+    steps:
+    - task: CmdLine@2
+      inputs:
+        script: a

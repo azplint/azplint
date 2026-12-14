@@ -1,0 +1,21 @@
+parameters:
+  - name: p
+    type: stage
+    default:
+      stage: s
+      templateContext: {a: 1}
+      isSkippable: true
+      trigger: manual
+      lockBehavior: sequential
+      jobs: [{job: j}]
+      pool: {vmImage: u}
+      variables: {a: b}
+      condition: c
+      dependsOn: a
+      displayName: d
+trigger: none
+pr: none
+variables:
+  v: ${{ convertToJson(parameters.p) }}
+steps:
+  - script: echo

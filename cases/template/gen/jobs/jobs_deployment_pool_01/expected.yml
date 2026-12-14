@@ -1,0 +1,27 @@
+parameters:
+- name: p
+  type: deployment
+  default:
+    deployment: d
+    pool: x
+trigger:
+  enabled: false
+pr:
+  enabled: false
+variables:
+- name: v
+  value: >-
+    {
+      "deployment": "d",
+      "pool": {
+        "name": "x"
+      }
+    }
+stages:
+- stage: __default
+  jobs:
+  - job: Job
+    steps:
+    - task: CmdLine@2
+      inputs:
+        script: echo

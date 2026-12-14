@@ -1,0 +1,8 @@
+trigger: none
+pr: none
+jobs:
+  - job: a
+    cancelTimeoutInMinutes: '$[ ]'
+    timeoutInMinutes: '$[ ]'
+    steps:
+      - script: a

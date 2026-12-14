@@ -1,0 +1,9 @@
+trigger: none
+pr: none
+stages:
+  - stage: s
+    displayName: '$[ counter() ]'
+    jobs:
+      - job: a
+        steps:
+          - script: a

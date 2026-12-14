@@ -1,0 +1,5 @@
+trigger: none
+pr: none
+jobs:
+  - deployment: d
+    environment: {name: e, resourceName: r, resourceType: VirtualMachine, resourceId: 1, tags: t}

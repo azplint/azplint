@@ -1,0 +1,14 @@
+trigger:
+  enabled: false
+pr:
+  enabled: false
+stages:
+- stage: __default
+  jobs:
+  - job: j
+    strategy:
+      parallel: 2
+    steps:
+    - task: CmdLine@2
+      inputs:
+        script: echo

@@ -1,0 +1,8 @@
+trigger: none
+pr: none
+jobs:
+  - job: a
+    strategy:
+      matrix: '$[ eq(1, 1) ]'
+    steps:
+      - script: a

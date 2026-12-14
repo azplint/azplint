@@ -1,0 +1,6 @@
+PipelineValidationException
+/azure-pipelines.yml (Line: 7, Col: 27): Expected an integer value. Actual value: 's'
+/azure-pipelines.yml (Line: 8, Col: 22): Expected a Boolean value. Actual value: 'c'
+/azure-pipelines.yml (Line: 12, Col: 17): Expected an integer value. Actual value: 'p'
+/azure-pipelines.yml (Line: 10, Col: 23): Expected an integer value. Actual value: 't'
+/azure-pipelines.yml (Line: 9, Col: 29): Expected an integer value. Actual value: 'k'

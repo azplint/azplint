@@ -1,0 +1,32 @@
+trigger:
+  enabled: false
+pr:
+  enabled: false
+parameters:
+- name: l
+  type: object
+  default:
+  - job: A
+    variables:
+      a: b
+    steps:
+    - script: s
+  - job: B
+    steps:
+    - script: s
+stages:
+- stage: __default
+  jobs:
+  - job: A
+    variables:
+    - name: a
+      value: b
+    steps:
+    - task: CmdLine@2
+      inputs:
+        script: s
+  - job: B
+    steps:
+    - task: CmdLine@2
+      inputs:
+        script: s

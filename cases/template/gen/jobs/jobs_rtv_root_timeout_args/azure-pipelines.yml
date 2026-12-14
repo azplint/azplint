@@ -1,0 +1,5 @@
+trigger: none
+pr: none
+timeoutInMinutes: '$[ always(1) ]'
+steps:
+  - script: a

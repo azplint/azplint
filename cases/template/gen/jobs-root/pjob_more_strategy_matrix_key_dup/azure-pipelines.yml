@@ -1,0 +1,6 @@
+trigger: none
+pr: none
+jobs:
+  - job: j
+    strategy: {matrix: {a: {x: 1, X: 2}}}
+    steps: [{script: echo}]

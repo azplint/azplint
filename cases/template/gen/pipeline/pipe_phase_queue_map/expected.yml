@@ -1,0 +1,24 @@
+trigger:
+  enabled: false
+pr:
+  enabled: false
+stages:
+- stage: __default
+  jobs:
+  - job: p
+    condition: always()
+    timeoutInMinutes: 10
+    cancelTimeoutInMinutes: 2
+    pool:
+      name: Default
+      demands:
+      - agent.os -equals Linux
+    container:
+      alias: c
+    workspace:
+      clean: all
+    continueOnError: true
+    steps:
+    - task: CmdLine@2
+      inputs:
+        script: a

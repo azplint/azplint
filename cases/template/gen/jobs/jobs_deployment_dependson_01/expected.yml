@@ -1,0 +1,30 @@
+parameters:
+- name: p
+  type: deployment
+  default:
+    deployment: d
+    dependsOn:
+    - a
+    - b
+trigger:
+  enabled: false
+pr:
+  enabled: false
+variables:
+- name: v
+  value: >-
+    {
+      "deployment": "d",
+      "dependsOn": [
+        "a",
+        "b"
+      ]
+    }
+stages:
+- stage: __default
+  jobs:
+  - job: Job
+    steps:
+    - task: CmdLine@2
+      inputs:
+        script: echo

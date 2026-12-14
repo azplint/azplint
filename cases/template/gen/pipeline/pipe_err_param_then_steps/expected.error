@@ -1,0 +1,3 @@
+PipelineValidationException
+/azure-pipelines.yml (Line: 3, Col: 11): Unexpected value 'x'
+/azure-pipelines.yml (Line: 7, Col: 5): Unexpected value 'foo'

@@ -1,0 +1,8 @@
+trigger: none
+pr: none
+schedules:
+  - ${{ if true }}:
+    - cron: '0 0 * * *'
+      branches: {include: [main]}
+steps:
+  - script: echo

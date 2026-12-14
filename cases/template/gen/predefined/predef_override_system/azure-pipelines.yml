@@ -1,0 +1,6 @@
+trigger: none
+pr: none
+variables:
+  system: x
+steps:
+  - script: system=${{ coalesce(variables['system'], 'NULL') }}

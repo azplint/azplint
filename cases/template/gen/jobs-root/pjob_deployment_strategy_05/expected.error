@@ -1,0 +1,3 @@
+PipelineValidationException
+Job d: Environment is required.
+Deployment strategy should contain life cycle hook of type 'Deploy'

@@ -1,0 +1,9 @@
+trigger: none
+pr: none
+steps:
+  - ${{ if eq(variables['Build.SourceBranch'], 'refs/heads/main') }}:
+    - script: main
+  - ${{ else }}:
+    - script: other
+  - ${{ if eq(variables['Build.Reason'], 'PullRequest') }}:
+    - script: pr

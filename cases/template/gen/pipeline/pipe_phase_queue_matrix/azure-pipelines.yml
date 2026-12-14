@@ -1,0 +1,13 @@
+trigger: none
+pr: none
+phases:
+  - phase: p
+    queue:
+      matrix:
+        l1:
+          X: 1
+        l2:
+          X: 2
+      parallel: 1
+    steps:
+      - script: a

@@ -1,0 +1,7 @@
+trigger: none
+pr: none
+jobs:
+  - job: j
+    continueOnError: $[ eq(variables.a, 'b') ]
+    steps:
+      - script: a

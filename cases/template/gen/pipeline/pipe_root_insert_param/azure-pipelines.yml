@@ -1,0 +1,9 @@
+parameters:
+  - name: p
+    type: object
+    default: {pool: x}
+trigger: none
+pr: none
+${{ insert }}: ${{ parameters.p }}
+steps:
+  - script: echo

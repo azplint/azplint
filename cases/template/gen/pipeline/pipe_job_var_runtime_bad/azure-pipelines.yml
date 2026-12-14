@@ -1,0 +1,6 @@
+trigger: none
+pr: none
+jobs:
+  - job: a
+    variables: {v: '$[ eq(1 ]'}
+    steps: [{script: echo}]

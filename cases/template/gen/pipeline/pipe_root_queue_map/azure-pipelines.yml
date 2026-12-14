@@ -1,0 +1,7 @@
+trigger: none
+pr: none
+queue:
+  name: Default
+  timeoutInMinutes: 5
+steps:
+  - script: a

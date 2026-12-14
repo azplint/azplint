@@ -1,0 +1,5 @@
+trigger: none
+pr: none
+resources: {repositories: []}
+steps:
+  - script: echo

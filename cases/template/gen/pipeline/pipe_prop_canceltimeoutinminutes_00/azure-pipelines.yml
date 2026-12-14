@@ -1,0 +1,5 @@
+trigger: none
+pr: none
+cancelTimeoutInMinutes: 5
+steps:
+  - script: echo

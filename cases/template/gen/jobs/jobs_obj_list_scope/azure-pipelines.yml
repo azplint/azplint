@@ -1,0 +1,7 @@
+trigger: none
+pr: none
+parameters:
+  - name: l
+    type: object
+    default: [{job: A, variables: {a: b}, steps: [{script: s}]}, {job: B, steps: [{script: s}]}]
+jobs: ${{ parameters.l }}

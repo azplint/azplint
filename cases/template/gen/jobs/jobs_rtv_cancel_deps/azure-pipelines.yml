@@ -1,0 +1,7 @@
+trigger: none
+pr: none
+jobs:
+  - job: a
+    cancelTimeoutInMinutes: '$[ dependencies.x.result ]'
+    steps:
+      - script: a

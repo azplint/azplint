@@ -1,0 +1,5 @@
+trigger: none
+pr: none
+pool: [a]
+steps:
+  - foo: 1

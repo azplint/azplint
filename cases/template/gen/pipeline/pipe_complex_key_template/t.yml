@@ -1,0 +1,5 @@
+steps:
+  - script: a
+    env:
+      ? [k]
+      : v

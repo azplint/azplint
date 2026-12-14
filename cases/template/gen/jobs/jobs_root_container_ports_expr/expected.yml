@@ -1,0 +1,19 @@
+trigger:
+  enabled: false
+pr:
+  enabled: false
+parameters:
+- name: p
+  default: "80"
+stages:
+- stage: __default
+  jobs:
+  - job: Job
+    container:
+      image: ubuntu
+      ports:
+      - 80
+    steps:
+    - task: CmdLine@2
+      inputs:
+        script: a

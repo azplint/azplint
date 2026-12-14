@@ -1,0 +1,6 @@
+trigger: none
+pr: none
+jobs:
+  - job: j
+    uses: {repositories: [a], pools: [p]}
+    steps: [{script: echo}]

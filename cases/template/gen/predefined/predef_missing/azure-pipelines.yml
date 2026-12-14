@@ -1,0 +1,28 @@
+trigger: none
+pr: none
+steps:
+  - script: Build.BuildId=${{ coalesce(variables['Build.BuildId'], 'NULL') }}
+  - script: Build.BuildNumber=${{ coalesce(variables['Build.BuildNumber'], 'NULL') }}
+  - script: Build.Repository.Provider=${{ coalesce(variables['Build.Repository.Provider'], 'NULL') }}
+  - script: Build.SourceVersionMessage=${{ coalesce(variables['Build.SourceVersionMessage'], 'NULL') }}
+  - script: Build.Repository.LocalPath=${{ coalesce(variables['Build.Repository.LocalPath'], 'NULL') }}
+  - script: Build.ArtifactStagingDirectory=${{ coalesce(variables['Build.ArtifactStagingDirectory'], 'NULL') }}
+  - script: Build.SourcesDirectory=${{ coalesce(variables['Build.SourcesDirectory'], 'NULL') }}
+  - script: Agent.OS=${{ coalesce(variables['Agent.OS'], 'NULL') }}
+  - script: Agent.Name=${{ coalesce(variables['Agent.Name'], 'NULL') }}
+  - script: Pipeline.Workspace=${{ coalesce(variables['Pipeline.Workspace'], 'NULL') }}
+  - script: System.AccessToken=${{ coalesce(variables['System.AccessToken'], 'NULL') }}
+  - script: System.JobId=${{ coalesce(variables['System.JobId'], 'NULL') }}
+  - script: System.StageName=${{ coalesce(variables['System.StageName'], 'NULL') }}
+  - script: System.JobName=${{ coalesce(variables['System.JobName'], 'NULL') }}
+  - script: System.DefaultWorkingDirectory=${{ coalesce(variables['System.DefaultWorkingDirectory'], 'NULL') }}
+  - script: System.PullRequest.PullRequestId=${{ coalesce(variables['System.PullRequest.PullRequestId'], 'NULL') }}
+  - script: System.PullRequest.SourceBranch=${{ coalesce(variables['System.PullRequest.SourceBranch'], 'NULL') }}
+  - script: System.PullRequest.TargetBranch=${{ coalesce(variables['System.PullRequest.TargetBranch'], 'NULL') }}
+  - script: Build.Repository.Clean=${{ coalesce(variables['Build.Repository.Clean'], 'NULL') }}
+  - script: Build.TriggeredBy.BuildId=${{ coalesce(variables['Build.TriggeredBy.BuildId'], 'NULL') }}
+  - script: Resources.Pipeline.x.RunID=${{ coalesce(variables['Resources.Pipeline.x.RunID'], 'NULL') }}
+  - script: System.Debug=${{ coalesce(variables['System.Debug'], 'NULL') }}
+  - script: Environment.Name=${{ coalesce(variables['Environment.Name'], 'NULL') }}
+  - script: Strategy.Name=${{ coalesce(variables['Strategy.Name'], 'NULL') }}
+  - script: System.PlanId=${{ coalesce(variables['System.PlanId'], 'NULL') }}

@@ -1,0 +1,2 @@
+PipelineValidationException
+/azure-pipelines.yml (Line: 4, Col: 13): Unrecognized value: '1e10'. Located at position 18 within expression: 'substring('abc', 1e10, 1)'. For more help, refer to https://go.microsoft.com/fwlink/?linkid=842996

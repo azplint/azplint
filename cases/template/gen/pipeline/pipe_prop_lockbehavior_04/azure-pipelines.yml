@@ -1,0 +1,5 @@
+trigger: none
+pr: none
+lockBehavior: ''
+steps:
+  - script: echo

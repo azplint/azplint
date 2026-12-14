@@ -1,0 +1,6 @@
+trigger: none
+pr: none
+jobs:
+  - job: a
+    uses: {repositories: [self]}
+    steps: [{script: echo}]

@@ -1,0 +1,6 @@
+trigger: none
+pr: none
+stages:
+  - stage: a
+  - stage: b
+    dependsOn: a

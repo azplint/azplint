@@ -1,0 +1,5 @@
+resources: {foo: 1}
+trigger: none
+pr: none
+steps:
+  - foo: 1

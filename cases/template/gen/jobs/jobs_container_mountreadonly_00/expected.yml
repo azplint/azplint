@@ -1,0 +1,36 @@
+parameters:
+- name: p
+  type: container
+  default:
+    container: c
+    image: u
+    mountReadOnly:
+      work: true
+      externals: false
+      tools: yes
+      tasks: TRUE
+trigger:
+  enabled: false
+pr:
+  enabled: false
+variables:
+- name: v
+  value: >-
+    {
+      "container": "c",
+      "image": "u",
+      "mountReadOnly": {
+        "work": "true",
+        "externals": "false",
+        "tools": "true",
+        "tasks": "TRUE"
+      }
+    }
+stages:
+- stage: __default
+  jobs:
+  - job: Job
+    steps:
+    - task: CmdLine@2
+      inputs:
+        script: echo

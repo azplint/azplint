@@ -1,0 +1,5 @@
+trigger: none
+pr: none
+steps:
+  - script: ${{ containsValue(variables, 'refs/heads/main') }}
+  - script: ${{ in('build.sourcebranch', 'a') }}

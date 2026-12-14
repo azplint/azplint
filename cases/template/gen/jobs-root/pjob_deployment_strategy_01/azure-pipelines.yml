@@ -1,0 +1,5 @@
+trigger: none
+pr: none
+jobs:
+  - deployment: d
+    strategy: {rolling: {maxParallel: 2, deploy: {steps: [{script: a}]}}}

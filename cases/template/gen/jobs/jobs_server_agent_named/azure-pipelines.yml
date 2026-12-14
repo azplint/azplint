@@ -1,0 +1,9 @@
+trigger: none
+pr: none
+jobs:
+  - job: a
+    pool: {vmImage: ubuntu-latest}
+    steps:
+      - task: Delay@1
+        name: d1
+        inputs: {delayForMinutes: '0'}

@@ -1,0 +1,2 @@
+PipelineValidationException
+/azure-pipelines.yml (Line: 5, Col: 35): 'X' is already defined

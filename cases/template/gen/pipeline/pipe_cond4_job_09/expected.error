@@ -1,0 +1,2 @@
+PipelineValidationException
+Unexpected symbol: 'true'. Located at position 13 within expression: 'succeeded() true'. For more help, refer to https://go.microsoft.com/fwlink/?linkid=842996

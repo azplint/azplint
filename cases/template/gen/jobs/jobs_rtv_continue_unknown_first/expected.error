@@ -1,0 +1,2 @@
+PipelineValidationException
+/azure-pipelines.yml (Line: 5, Col: 22): Unclosed function: 'foo'. Located at position 1 within expression: 'foo('. For more help, refer to https://go.microsoft.com/fwlink/?linkid=842996

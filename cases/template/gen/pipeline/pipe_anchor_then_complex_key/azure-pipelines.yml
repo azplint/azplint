@@ -1,0 +1,8 @@
+trigger: none
+pr: none
+steps:
+  - script: &a b
+  - script: a
+    env:
+      ? [k]
+      : v

@@ -1,0 +1,6 @@
+trigger: none
+pr: none
+jobs:
+  - job: j
+    foo: x
+    steps: [{script: echo}]

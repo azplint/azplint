@@ -1,0 +1,5 @@
+trigger: none
+pr: none
+appendCommitMessageToRunName: true
+steps:
+  - script: echo

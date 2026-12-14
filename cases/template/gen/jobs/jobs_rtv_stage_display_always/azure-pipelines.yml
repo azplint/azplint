@@ -1,0 +1,9 @@
+trigger: none
+pr: none
+stages:
+  - stage: s
+    displayName: '$[ always() ]'
+    jobs:
+      - job: a
+        steps:
+          - script: a

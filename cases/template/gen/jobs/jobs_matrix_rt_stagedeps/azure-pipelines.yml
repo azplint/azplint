@@ -1,0 +1,17 @@
+trigger: none
+pr: none
+stages:
+  - stage: s
+    jobs:
+      - job: a
+        steps:
+          - script: echo a
+            name: s
+  - stage: t
+    dependsOn: s
+    jobs:
+      - job: b
+        strategy:
+          matrix: $[ stageDependencies.s.a.outputs['s.m'] ]
+        steps:
+          - script: b

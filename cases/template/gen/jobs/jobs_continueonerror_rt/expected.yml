@@ -1,0 +1,13 @@
+trigger:
+  enabled: false
+pr:
+  enabled: false
+stages:
+- stage: __default
+  jobs:
+  - job: j
+    continueOnError: $[ eq(variables.a, 'b') ]
+    steps:
+    - task: CmdLine@2
+      inputs:
+        script: a

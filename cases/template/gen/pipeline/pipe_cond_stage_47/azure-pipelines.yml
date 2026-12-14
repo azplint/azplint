@@ -1,0 +1,6 @@
+trigger: none
+pr: none
+stages:
+  - stage: s
+    condition: 'eq(dependencies.a.outputs.x, 1)'
+    jobs: [{job: j, steps: [{script: echo}]}]

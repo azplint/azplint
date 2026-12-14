@@ -1,0 +1,2 @@
+PipelineValidationException
+/azure-pipelines.yml (Line: 7, Col: 1): A template expression is not allowed in this context

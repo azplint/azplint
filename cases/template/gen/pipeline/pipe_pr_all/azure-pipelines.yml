@@ -1,0 +1,4 @@
+trigger: none
+pr: {autoCancel: false, drafts: false, branches: {include: [main]}, paths: {exclude: [d]}}
+steps:
+  - script: echo

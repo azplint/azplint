@@ -1,0 +1,5 @@
+{
+  "templateParameters": {
+    "p": "{stage: s, jobs: [{job: j, steps: [{bash: b}]}]}"
+  }
+}

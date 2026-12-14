@@ -1,0 +1,53 @@
+parameters:
+- name: p
+  type: container
+  default:
+    container: c
+    mapDockerSocket: true
+    mountReadOnly:
+      tasks: true
+      work: true
+    volumes:
+    - '/a:/b'
+    ports:
+    - 80
+    env:
+      A: b
+    endpoint: e
+    options: o
+    image: u
+trigger:
+  enabled: false
+pr:
+  enabled: false
+variables:
+- name: v
+  value: >-
+    {
+      "container": "c",
+      "mapDockerSocket": "true",
+      "mountReadOnly": {
+        "tasks": "true",
+        "work": "true"
+      },
+      "volumes": [
+        "/a:/b"
+      ],
+      "ports": [
+        "80"
+      ],
+      "env": {
+        "A": "b"
+      },
+      "endpoint": "e",
+      "options": "o",
+      "image": "u"
+    }
+stages:
+- stage: __default
+  jobs:
+  - job: Job
+    steps:
+    - task: CmdLine@2
+      inputs:
+        script: echo

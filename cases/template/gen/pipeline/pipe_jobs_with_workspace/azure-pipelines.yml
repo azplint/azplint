@@ -1,0 +1,6 @@
+trigger: none
+pr: none
+jobs:
+  - job: a
+    steps: [{script: echo}]
+workspace: {clean: all}

@@ -1,0 +1,15 @@
+trigger:
+  enabled: false
+pr:
+  enabled: false
+stages:
+- stage: __default
+  jobs:
+  - job: Job
+    timeoutInMinutes: 5
+    pool:
+      name: Default
+    steps:
+    - task: CmdLine@2
+      inputs:
+        script: a

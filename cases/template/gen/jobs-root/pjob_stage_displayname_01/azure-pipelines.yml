@@ -1,0 +1,6 @@
+trigger: none
+pr: none
+stages:
+  - stage: s
+    displayName: x
+    jobs: [{job: j, steps: [{script: echo}]}]

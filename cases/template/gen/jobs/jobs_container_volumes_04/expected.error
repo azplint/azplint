@@ -1,0 +1,10 @@
+PipelineValidationException
+The 'p' parameter is not a valid Container.
+/azure-pipelines.yml (Line: 7, Col: 16): A mapping was not expected
+/azure-pipelines.yml: Expected end of template object. State:
+
+MappingState:
+  IsStart: False
+  Index: 3
+  IsKey: True
+  IsEnd: True

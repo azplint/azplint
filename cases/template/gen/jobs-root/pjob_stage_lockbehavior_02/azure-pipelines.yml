@@ -1,0 +1,6 @@
+trigger: none
+pr: none
+stages:
+  - stage: s
+    lockBehavior: RunLatest
+    jobs: [{job: j, steps: [{script: echo}]}]

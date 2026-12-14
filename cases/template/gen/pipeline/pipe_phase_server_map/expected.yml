@@ -1,0 +1,15 @@
+trigger:
+  enabled: false
+pr:
+  enabled: false
+stages:
+- stage: __default
+  jobs:
+  - job: p
+    timeoutInMinutes: 5
+    pool:
+      name: server
+    steps:
+    - task: Delay@1
+      inputs:
+        delayForMinutes: '0'

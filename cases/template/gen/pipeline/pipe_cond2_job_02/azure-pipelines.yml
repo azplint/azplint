@@ -1,0 +1,6 @@
+trigger: none
+pr: none
+jobs:
+  - job: a
+    condition: 'succeeded(''a'', ''b'', ''c'')'
+    steps: [{script: echo}]

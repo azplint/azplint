@@ -1,0 +1,9 @@
+trigger: none
+pr: none
+stages:
+  - stage: s
+    trigger: manual
+    jobs: [{job: j, steps: [{script: echo}]}]
+  - stage: t
+    dependsOn: []
+    jobs: [{job: j, steps: [{script: echo}]}]

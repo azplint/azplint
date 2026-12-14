@@ -1,0 +1,18 @@
+trigger:
+  enabled: false
+pr:
+  enabled: false
+resources:
+  containers:
+  - container: c
+    image: ubuntu:22.04
+stages:
+- stage: __default
+  jobs:
+  - job: j
+    container:
+      alias: c
+    steps:
+    - task: CmdLine@2
+      inputs:
+        script: a

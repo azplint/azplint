@@ -1,0 +1,8 @@
+trigger: none
+pr: none
+jobs:
+  - job: b
+    strategy:
+      matrix: $[ pipeline.startTime ]
+    steps:
+      - script: b

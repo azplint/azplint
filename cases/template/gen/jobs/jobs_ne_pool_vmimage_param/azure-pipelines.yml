@@ -1,0 +1,11 @@
+trigger: none
+pr: none
+parameters:
+  - name: v
+    default: ''
+jobs:
+  - job: j
+    pool:
+      vmImage: ${{ parameters.v }}
+    steps:
+      - script: a

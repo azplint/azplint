@@ -1,0 +1,5 @@
+trigger: none
+pr: none
+strategy: {matrix: {a: {x: 1}}, maxParallel: x}
+steps:
+  - script: echo

@@ -1,0 +1,20 @@
+trigger: none
+pr: none
+pool: '$[ ]'
+stages:
+  - stage: s
+    pool: x
+    jobs:
+      - job: a
+        steps:
+          - script: a
+  - stage: t
+    pool: '$[ ]'
+    jobs:
+      - job: a
+        pool: x
+        steps:
+          - script: a
+      - job: b
+        steps:
+          - script: a

@@ -1,0 +1,7 @@
+trigger: none
+pr: none
+jobs:
+  - job: Job
+    steps: [{script: echo}]
+  - job:
+    steps: [{script: a}]

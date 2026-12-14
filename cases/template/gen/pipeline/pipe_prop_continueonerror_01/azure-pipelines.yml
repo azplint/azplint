@@ -1,0 +1,5 @@
+trigger: none
+pr: none
+continueOnError: yes
+steps:
+  - script: echo

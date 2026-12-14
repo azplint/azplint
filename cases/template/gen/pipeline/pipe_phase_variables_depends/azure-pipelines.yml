@@ -1,0 +1,12 @@
+trigger: none
+pr: none
+phases:
+  - phase: a
+    steps:
+      - script: a
+  - phase: b
+    dependsOn: a
+    variables:
+      x: 1
+    steps:
+      - script: b

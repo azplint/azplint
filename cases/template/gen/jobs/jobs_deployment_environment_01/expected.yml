@@ -1,0 +1,27 @@
+parameters:
+- name: p
+  type: deployment
+  default:
+    deployment: d
+    environment: e.r
+trigger:
+  enabled: false
+pr:
+  enabled: false
+variables:
+- name: v
+  value: >-
+    {
+      "deployment": "d",
+      "environment": {
+        "name": "e.r"
+      }
+    }
+stages:
+- stage: __default
+  jobs:
+  - job: Job
+    steps:
+    - task: CmdLine@2
+      inputs:
+        script: echo

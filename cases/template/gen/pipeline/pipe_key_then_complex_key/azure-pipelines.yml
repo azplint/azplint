@@ -1,0 +1,6 @@
+trigger: none
+pr: none
+foo: 1
+{{x}}
+steps:
+  - script: a

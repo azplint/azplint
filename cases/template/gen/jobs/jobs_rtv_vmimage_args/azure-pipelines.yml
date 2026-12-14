@@ -1,0 +1,8 @@
+trigger: none
+pr: none
+jobs:
+  - job: a
+    pool:
+      vmImage: '$[ always(1) ]'
+    steps:
+      - script: a

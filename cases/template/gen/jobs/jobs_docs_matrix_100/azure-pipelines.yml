@@ -1,0 +1,9 @@
+trigger: none
+pr: none
+jobs:
+  - job: j
+    strategy:
+      matrix:
+        aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa: {v: 1}
+    steps:
+      - script: a

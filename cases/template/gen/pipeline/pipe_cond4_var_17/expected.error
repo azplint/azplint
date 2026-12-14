@@ -1,0 +1,2 @@
+PipelineValidationException
+An error occurred while loading the YAML build pipeline. Unrecognized value: 'succeeded'. Located at position 1 within expression: 'succeeded().x y'. For more help, refer to https://go.microsoft.com/fwlink/?linkid=842996

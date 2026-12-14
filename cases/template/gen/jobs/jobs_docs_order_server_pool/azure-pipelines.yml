@@ -1,0 +1,11 @@
+trigger: none
+pr: none
+jobs:
+  - job: j
+    timeoutInMinutes: x
+    strategy:
+      maxParallel: y
+      matrix: {a: {v: 1}}
+    pool: server
+    steps:
+      - script: a

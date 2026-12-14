@@ -1,0 +1,5 @@
+trigger: none
+pr: none
+jobs:
+  - job: a
+    steps: [{task: Nope@1}, {script: a, name: a-b}]

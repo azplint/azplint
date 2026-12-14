@@ -1,0 +1,8 @@
+trigger: none
+pr: none
+jobs:
+  - job: j
+    strategy:
+      parallel: ''
+    steps:
+      - script: a

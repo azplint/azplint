@@ -1,0 +1,15 @@
+trigger:
+  enabled: false
+pr:
+  enabled: false
+stages:
+- stage: __default
+  jobs:
+  - job: j
+    templateContext:
+      a:
+        b: 1
+    steps:
+    - task: CmdLine@2
+      inputs:
+        script: echo

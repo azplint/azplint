@@ -1,0 +1,6 @@
+trigger: none
+pr: none
+jobs:
+  - job: a
+    condition: 'xor(true, false)'
+    steps: [{script: echo}]

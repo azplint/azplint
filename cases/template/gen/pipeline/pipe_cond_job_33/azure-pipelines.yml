@@ -1,0 +1,6 @@
+trigger: none
+pr: none
+jobs:
+  - job: a
+    condition: 'coalesce('''', ''a'')'
+    steps: [{script: echo}]

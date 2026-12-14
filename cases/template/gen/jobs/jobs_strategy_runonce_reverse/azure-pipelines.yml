@@ -1,0 +1,12 @@
+parameters:
+  - name: p
+    type: deployment
+    default:
+      deployment: d
+      strategy: {runOnce: {on: {success: {steps: []}, failure: {steps: []}}, postRouteTraffic: {steps: []}, routeTraffic: {steps: []}, deploy: {steps: []}, preDeploy: {steps: []}}}
+trigger: none
+pr: none
+variables:
+  v: ${{ convertToJson(parameters.p) }}
+steps:
+  - script: echo

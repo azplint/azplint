@@ -1,0 +1,9 @@
+trigger: none
+pr: none
+variables:
+  Build.SourceBranch: x
+  system.teamProject: y
+steps:
+  - script: Build.SourceBranch=${{ coalesce(variables['Build.SourceBranch'], 'NULL') }}
+  - script: system.teamProject=${{ coalesce(variables['system.teamProject'], 'NULL') }}
+  - script: build.sourceBranchName=${{ coalesce(variables['build.sourceBranchName'], 'NULL') }}

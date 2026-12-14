@@ -250,28 +250,27 @@ func (env *Env) checkVariableItemForm(item *yaml.Node) error {
 	return err
 }
 
-// checkRuntime checks the $[ ] expressions in the values of variables. The
-// server reports the first error alone, without its place.
-func checkRuntime(variables *yaml.Node) error {
-	const prefix = "An error occurred while loading the YAML build pipeline. "
+// checkRuntimeVariables checks the $[ ] expressions in the values of
+// variables. The server reports the first error alone, without its place.
+func checkRuntimeVariables(variables *yaml.Node) error {
 	if variables == nil {
 		return nil
 	}
 	for _, item := range variables.Content {
 		value := text(item, "value")
-		if len(value) <= len("$[]") || !strings.HasPrefix(value, "$[") || !strings.HasSuffix(value, "]") {
+		if !isRuntime(value) {
 			continue
 		}
 		expression := strings.TrimSpace(value[len("$[") : len(value)-len("]")])
 		if expression == "" {
-			return serverErrorf(prefix+"'%s' is not a valid expression. Expressions must be enclosed with '$[' and ']'.", value)
+			return serverErrorf(msgLoading+msgInvalidRuntime, value)
 		}
 		_, err := expr.Parse(expression, expr.ParseOptions{
 			NamedValues: []string{"variables", "pipeline", "resources"},
 			Functions:   expr.VariableRuntimeFunctions,
 		})
 		if err != nil {
-			return serverErrorf(prefix+"%v", err)
+			return serverErrorf(msgLoading+"%v", err)
 		}
 	}
 	return nil

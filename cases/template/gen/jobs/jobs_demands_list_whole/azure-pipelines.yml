@@ -1,0 +1,13 @@
+trigger: none
+pr: none
+parameters:
+  - name: d
+    type: object
+    default: [a, b -equals c]
+jobs:
+  - job: a
+    pool:
+      name: Default
+      demands: ${{ parameters.d }}
+    steps:
+      - script: a

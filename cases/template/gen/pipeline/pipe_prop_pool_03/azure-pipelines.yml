@@ -1,0 +1,5 @@
+trigger: none
+pr: none
+pool: {name: n, demands: a}
+steps:
+  - script: echo

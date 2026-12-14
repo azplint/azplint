@@ -1,0 +1,6 @@
+trigger: none
+pr: none
+variables:
+  BUILD.SOURCEBRANCH: x
+steps:
+  - script: build.sourceBranch=${{ coalesce(variables['build.sourceBranch'], 'NULL') }}

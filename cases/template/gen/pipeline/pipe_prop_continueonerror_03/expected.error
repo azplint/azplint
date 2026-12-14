@@ -1,0 +1,2 @@
+PipelineValidationException
+/azure-pipelines.yml (Line: 3, Col: 18): Expected a Boolean value. Actual value: 'x'

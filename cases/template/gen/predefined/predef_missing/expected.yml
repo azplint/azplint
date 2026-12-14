@@ -1,0 +1,84 @@
+trigger:
+  enabled: false
+pr:
+  enabled: false
+stages:
+- stage: __default
+  jobs:
+  - job: Job
+    steps:
+    - task: CmdLine@2
+      inputs:
+        script: Build.BuildId=NULL
+    - task: CmdLine@2
+      inputs:
+        script: Build.BuildNumber=NULL
+    - task: CmdLine@2
+      inputs:
+        script: Build.Repository.Provider=NULL
+    - task: CmdLine@2
+      inputs:
+        script: Build.SourceVersionMessage=NULL
+    - task: CmdLine@2
+      inputs:
+        script: Build.Repository.LocalPath=NULL
+    - task: CmdLine@2
+      inputs:
+        script: Build.ArtifactStagingDirectory=NULL
+    - task: CmdLine@2
+      inputs:
+        script: Build.SourcesDirectory=NULL
+    - task: CmdLine@2
+      inputs:
+        script: Agent.OS=NULL
+    - task: CmdLine@2
+      inputs:
+        script: Agent.Name=NULL
+    - task: CmdLine@2
+      inputs:
+        script: Pipeline.Workspace=NULL
+    - task: CmdLine@2
+      inputs:
+        script: System.AccessToken=NULL
+    - task: CmdLine@2
+      inputs:
+        script: System.JobId=NULL
+    - task: CmdLine@2
+      inputs:
+        script: System.StageName=NULL
+    - task: CmdLine@2
+      inputs:
+        script: System.JobName=NULL
+    - task: CmdLine@2
+      inputs:
+        script: System.DefaultWorkingDirectory=NULL
+    - task: CmdLine@2
+      inputs:
+        script: System.PullRequest.PullRequestId=NULL
+    - task: CmdLine@2
+      inputs:
+        script: System.PullRequest.SourceBranch=NULL
+    - task: CmdLine@2
+      inputs:
+        script: System.PullRequest.TargetBranch=NULL
+    - task: CmdLine@2
+      inputs:
+        script: Build.Repository.Clean=NULL
+    - task: CmdLine@2
+      inputs:
+        script: Build.TriggeredBy.BuildId=NULL
+    - task: CmdLine@2
+      inputs:
+        script: Resources.Pipeline.x.RunID=NULL
+    - task: CmdLine@2
+      inputs:
+        script: System.Debug=NULL
+    - task: CmdLine@2
+      inputs:
+        script: Environment.Name=NULL
+    - task: CmdLine@2
+      inputs:
+        script: Strategy.Name=NULL
+    - task: CmdLine@2
+      inputs:
+        script: System.PlanId=NULL

@@ -1,0 +1,17 @@
+trigger: none
+pr: none
+parameters:
+  - name: d
+    type: object
+    default: [a, b]
+jobs:
+  - job: a
+    steps:
+      - script: a
+  - job: b
+    steps:
+      - script: b
+  - job: c
+    dependsOn: ${{ parameters.d }}
+    steps:
+      - script: c

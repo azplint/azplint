@@ -1,0 +1,7 @@
+trigger: none
+pr: none
+pool: x
+variables: {a: b}
+steps:
+  - script: echo
+workspace: {clean: all}

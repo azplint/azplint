@@ -1,0 +1,4 @@
+trigger: none
+pr: {drafts: yes}
+steps:
+  - script: echo

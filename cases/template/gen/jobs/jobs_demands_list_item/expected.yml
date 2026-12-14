@@ -1,0 +1,24 @@
+trigger:
+  enabled: false
+pr:
+  enabled: false
+parameters:
+- name: d
+  type: object
+  default:
+  - a
+  - b -equals c
+stages:
+- stage: __default
+  jobs:
+  - job: a
+    pool:
+      name: Default
+      demands:
+      - x
+      - a
+      - b -equals c
+    steps:
+    - task: CmdLine@2
+      inputs:
+        script: a

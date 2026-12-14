@@ -1,0 +1,6 @@
+trigger: none
+pr: none
+jobs:
+  - job: a
+    continueOnError: TRUE
+    steps: [{script: echo}]

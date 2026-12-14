@@ -1,0 +1,26 @@
+parameters:
+  - name: p
+    type: job
+    default:
+      job: j
+      templateContext: {a: 1}
+      steps: [{script: a}]
+      uses: {pools: [p]}
+      workspace: {clean: all}
+      services: {a: b}
+      container: {image: u}
+      pool: {vmImage: u}
+      strategy: {parallel: 2}
+      variables: {a: b}
+      cancelTimeoutInMinutes: 1
+      timeoutInMinutes: 1
+      continueOnError: true
+      condition: c
+      dependsOn: a
+      displayName: d
+trigger: none
+pr: none
+variables:
+  v: ${{ convertToJson(parameters.p) }}
+steps:
+  - script: echo

@@ -1,0 +1,8 @@
+trigger: none
+pr: none
+jobs:
+  - job: a
+    strategy:
+      matrix: '$[]'
+    steps:
+      - script: a

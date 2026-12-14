@@ -1,0 +1,4 @@
+steps:
+  - foo: 1
+trigger: {foo: 1}
+pr: none

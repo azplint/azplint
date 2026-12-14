@@ -1,0 +1,2 @@
+PipelineValidationException
+/azure-pipelines.yml (Line: 3, Col: 13): Invalid Schedule schema, schedule does not have usable branch filters.

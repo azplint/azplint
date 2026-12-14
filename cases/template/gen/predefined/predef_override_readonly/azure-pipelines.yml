@@ -1,0 +1,8 @@
+trigger: none
+pr: none
+variables:
+  - name: Build.SourceVersion
+    value: x
+    readonly: true
+steps:
+  - script: Build.SourceVersion=${{ coalesce(variables['Build.SourceVersion'], 'NULL') }}

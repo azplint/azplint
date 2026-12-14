@@ -1,0 +1,13 @@
+trigger: none
+pr: none
+steps:
+  - script: echo
+workspace: {clean: all}
+services: {a: b}
+container: u
+pool: x
+strategy: {parallel: 2}
+variables: {a: b}
+cancelTimeoutInMinutes: 1
+timeoutInMinutes: 1
+continueOnError: true

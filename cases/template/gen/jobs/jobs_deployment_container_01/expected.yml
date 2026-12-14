@@ -1,0 +1,27 @@
+parameters:
+- name: p
+  type: deployment
+  default:
+    deployment: d
+    container: x
+trigger:
+  enabled: false
+pr:
+  enabled: false
+variables:
+- name: v
+  value: >-
+    {
+      "deployment": "d",
+      "container": {
+        "alias": "x"
+      }
+    }
+stages:
+- stage: __default
+  jobs:
+  - job: Job
+    steps:
+    - task: CmdLine@2
+      inputs:
+        script: echo

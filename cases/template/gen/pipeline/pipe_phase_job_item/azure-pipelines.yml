@@ -1,0 +1,6 @@
+trigger: none
+pr: none
+phases:
+  - job: j
+    steps:
+      - script: a

@@ -1,0 +1,6 @@
+trigger: none
+pr: none
+stages:
+  - stage: s
+    condition: 'always()[0]'
+    jobs: [{job: j, steps: [{script: echo}]}]

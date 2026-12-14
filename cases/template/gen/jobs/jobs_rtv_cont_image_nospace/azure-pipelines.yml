@@ -1,0 +1,8 @@
+trigger: none
+pr: none
+jobs:
+  - job: a
+    container:
+      image: '$[variables.x]'
+    steps:
+      - script: a

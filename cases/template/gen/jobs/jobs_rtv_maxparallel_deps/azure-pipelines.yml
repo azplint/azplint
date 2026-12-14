@@ -1,0 +1,9 @@
+trigger: none
+pr: none
+jobs:
+  - job: a
+    strategy:
+      matrix: {x: {a: b}}
+      maxParallel: '$[ dependencies.x.result ]'
+    steps:
+      - script: a

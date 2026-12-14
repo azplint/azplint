@@ -1,0 +1,2 @@
+PipelineValidationException
+/azure-pipelines.yml (Line: 6, Col: 23): Unexpected symbol: 'foo'. Located at position 3 within expression: '1 foo'. For more help, refer to https://go.microsoft.com/fwlink/?linkid=842996

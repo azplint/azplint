@@ -1,0 +1,8 @@
+trigger: none
+pr: none
+pool:
+  name: 'n'
+  vmImage: "u"
+  demands: 'a'
+steps:
+  - script: echo

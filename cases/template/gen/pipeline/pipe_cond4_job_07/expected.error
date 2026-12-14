@@ -1,0 +1,2 @@
+PipelineValidationException
+Unexpected symbol: ','. Located at position 13 within expression: 'and(always(1, 2), true)'. For more help, refer to https://go.microsoft.com/fwlink/?linkid=842996

@@ -1,0 +1,4 @@
+trigger: none
+pr: {tags: {include: [v]}}
+steps:
+  - script: echo

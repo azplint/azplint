@@ -1,0 +1,6 @@
+trigger: none
+pr: none
+variables:
+  v: '$[ always(foo ]'
+steps:
+  - script: echo

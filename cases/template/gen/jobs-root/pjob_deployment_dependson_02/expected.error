@@ -1,0 +1,3 @@
+PipelineValidationException
+Job d: Environment is required.
+The pipeline must contain at least one job with no dependencies.

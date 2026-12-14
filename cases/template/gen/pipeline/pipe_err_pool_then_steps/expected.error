@@ -1,0 +1,3 @@
+PipelineValidationException
+/azure-pipelines.yml (Line: 3, Col: 7): A sequence was not expected
+/azure-pipelines.yml (Line: 5, Col: 5): Unexpected value 'foo'

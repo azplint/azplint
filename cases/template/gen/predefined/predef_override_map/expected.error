@@ -1,0 +1,3 @@
+PipelineValidationException
+/azure-pipelines.yml (Line: 4, Col: 3): Cannot override system variable 'Build.SourceBranch'
+/azure-pipelines.yml (Line: 5, Col: 3): Cannot override system variable 'system.teamProject'

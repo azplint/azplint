@@ -1,0 +1,4 @@
+PipelineValidationException
+/azure-pipelines.yml (Line: 3, Col: 1): Unexpected value 'foo'
+/azure-pipelines.yml: Anchors are not currently supported. Remove the anchor 'a'
+Object reference not set to an instance of an object.

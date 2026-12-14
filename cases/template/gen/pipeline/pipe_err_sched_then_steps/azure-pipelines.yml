@@ -1,0 +1,5 @@
+schedules: [{cron: x}]
+trigger: none
+pr: none
+steps:
+  - foo: 1

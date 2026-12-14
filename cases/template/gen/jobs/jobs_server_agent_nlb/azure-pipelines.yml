@@ -1,0 +1,8 @@
+trigger: none
+pr: none
+jobs:
+  - job: a
+    pool: {vmImage: ubuntu-latest}
+    steps:
+      - task: AzureNLBManagement@1
+        inputs: {ConnectedServiceName: x, LoadBalancer: x, ResourceGroupName: x, Action: Start}

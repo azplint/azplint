@@ -1,0 +1,2 @@
+PipelineValidationException
+Expected a property name to follow the dereference operator '.': '.'. Located at position 9 within expression: 'always().'. For more help, refer to https://go.microsoft.com/fwlink/?linkid=842996

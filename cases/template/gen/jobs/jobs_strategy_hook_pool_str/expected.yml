@@ -1,0 +1,36 @@
+parameters:
+- name: p
+  type: deployment
+  default:
+    deployment: d
+    strategy:
+      runOnce:
+        deploy:
+          pool: p
+trigger:
+  enabled: false
+pr:
+  enabled: false
+variables:
+- name: v
+  value: >-
+    {
+      "deployment": "d",
+      "strategy": {
+        "runOnce": {
+          "deploy": {
+            "pool": {
+              "name": "p"
+            }
+          }
+        }
+      }
+    }
+stages:
+- stage: __default
+  jobs:
+  - job: Job
+    steps:
+    - task: CmdLine@2
+      inputs:
+        script: echo

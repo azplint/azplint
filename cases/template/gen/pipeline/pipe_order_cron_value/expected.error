@@ -1,0 +1,3 @@
+PipelineValidationException
+/azure-pipelines.yml (Line: 3, Col: 13): Error while validating cron input. Improperly formed cron syntax: 'x'.
+/azure-pipelines.yml (Line: 6, Col: 23): Expected an integer value. Actual value: 'x'

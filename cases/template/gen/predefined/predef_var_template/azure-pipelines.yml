@@ -1,0 +1,7 @@
+trigger: none
+pr: none
+variables:
+  - template: v.yml
+steps:
+  - script: a=${{ coalesce(variables['a'], 'NULL') }}
+  - script: Build.Reason=${{ coalesce(variables['Build.Reason'], 'NULL') }}

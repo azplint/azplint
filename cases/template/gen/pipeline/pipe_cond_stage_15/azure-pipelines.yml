@@ -1,0 +1,6 @@
+trigger: none
+pr: none
+stages:
+  - stage: s
+    condition: 'eq(resources.pipeline.p.runID, 1)'
+    jobs: [{job: j, steps: [{script: echo}]}]

@@ -41,6 +41,13 @@ func newCopy(n *yaml.Node) *yaml.Node {
 }
 
 func (env *Env) expandMapping(n *yaml.Node) (*yaml.Node, error) {
+	return env.expandPairs(n, func(env *Env, _ string, value *yaml.Node) (*yaml.Node, error) {
+		return env.expand(value)
+	})
+}
+
+// expandPairs is expandMapping with each value expanded by expandValue.
+func (env *Env) expandPairs(n *yaml.Node, expandValue func(env *Env, key string, value *yaml.Node) (*yaml.Node, error)) (*yaml.Node, error) {
 	out := mappingNode()
 	out.Line, out.Column = n.Line, n.Column
 	seen := keySet{}
@@ -54,7 +61,7 @@ func (env *Env) expandMapping(n *yaml.Node) (*yaml.Node, error) {
 		if !seen.add(key.Value) {
 			return env.errorf(key, msgAlreadyDefined, key.Value)
 		}
-		value, err = env.expand(value)
+		value, err = expandValue(env, key.Value, value)
 		add(out, key, value)
 		return err
 	})
@@ -62,10 +69,15 @@ func (env *Env) expandMapping(n *yaml.Node) (*yaml.Node, error) {
 }
 
 func (env *Env) expandSequence(n *yaml.Node) (*yaml.Node, error) {
+	return env.expandItems(n, (*Env).expand)
+}
+
+// expandItems is expandSequence with each item expanded by expandItem.
+func (env *Env) expandItems(n *yaml.Node, expandItem func(env *Env, item *yaml.Node) (*yaml.Node, error)) (*yaml.Node, error) {
 	out := sequenceNode()
 	out.Line, out.Column = n.Line, n.Column
 	err := env.eachItem(n, func(env *Env, item *yaml.Node) error {
-		expanded, err := env.expand(item)
+		expanded, err := expandItem(env, item)
 		if err != nil && item.Kind == yaml.ScalarNode {
 			return err // the item is left out
 		}

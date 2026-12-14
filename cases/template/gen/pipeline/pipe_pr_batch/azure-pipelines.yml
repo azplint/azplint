@@ -1,0 +1,4 @@
+trigger: none
+pr: {batch: true}
+steps:
+  - script: echo

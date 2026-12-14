@@ -1,0 +1,10 @@
+trigger: none
+pr: none
+jobs:
+  - job: a
+    pool: server
+    steps:
+      - task: Bash@3
+        inputs: {targetType: inline, script: x}
+      - task: CmdLine@2
+        inputs: {script: x}

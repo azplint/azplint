@@ -1,0 +1,5 @@
+PipelineValidationException
+Job b depends on job c which creates a cycle in the dependency graph.
+Job c depends on job b which creates a cycle in the dependency graph.
+Job d depends on job e which creates a cycle in the dependency graph.
+Job e depends on job d which creates a cycle in the dependency graph.

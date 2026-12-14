@@ -1,0 +1,6 @@
+trigger: none
+pr: none
+jobs:
+  - job: a
+    condition: 'replace(''a'', ''b'', ''c'')'
+    steps: [{script: echo}]

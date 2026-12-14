@@ -1,0 +1,14 @@
+trigger:
+  enabled: false
+pr:
+  enabled: false
+stages:
+- stage: s
+  checks:
+  - type: productionReadinessPolicy
+  jobs:
+  - job: j
+    steps:
+    - task: CmdLine@2
+      inputs:
+        script: a

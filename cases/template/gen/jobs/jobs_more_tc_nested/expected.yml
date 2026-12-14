@@ -1,0 +1,37 @@
+parameters:
+- name: p
+  type: job
+  default:
+    job: j
+    templateContext:
+      a:
+      - 1
+      - b: 2
+      c: ~
+trigger:
+  enabled: false
+pr:
+  enabled: false
+variables:
+- name: v
+  value: >-
+    {
+      "job": "j",
+      "templateContext": {
+        "a": [
+          "1",
+          {
+            "b": "2"
+          }
+        ],
+        "c": "~"
+      }
+    }
+stages:
+- stage: __default
+  jobs:
+  - job: Job
+    steps:
+    - task: CmdLine@2
+      inputs:
+        script: echo

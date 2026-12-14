@@ -1,0 +1,35 @@
+parameters:
+- name: p
+  type: stage
+trigger:
+  enabled: false
+pr:
+  enabled: false
+variables:
+- name: v
+  value: >-
+    {
+      "stage": "s",
+      "jobs": [
+        {
+          "job": "j",
+          "steps": [
+            {
+              "task": "Bash@3",
+              "inputs": {
+                "targetType": "inline",
+                "script": "b"
+              }
+            }
+          ]
+        }
+      ]
+    }
+stages:
+- stage: __default
+  jobs:
+  - job: Job
+    steps:
+    - task: CmdLine@2
+      inputs:
+        script: echo

@@ -1,0 +1,6 @@
+trigger: none
+pr: none
+jobs:
+  - job: j
+    variables: [{name: a, value: 1}, {name: a, value: 2}]
+    steps: [{script: echo}]

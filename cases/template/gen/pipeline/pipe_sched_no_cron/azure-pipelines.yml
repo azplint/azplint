@@ -1,0 +1,5 @@
+trigger: none
+pr: none
+schedules: [{branches: {include: [main]}}]
+steps:
+  - script: echo

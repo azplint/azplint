@@ -1,0 +1,4 @@
+trigger: true
+pr: none
+steps:
+  - script: echo

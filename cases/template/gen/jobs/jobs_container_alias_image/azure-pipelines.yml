@@ -1,0 +1,13 @@
+trigger: none
+pr: none
+resources:
+  containers:
+    - container: c
+      image: ubuntu:22.04
+jobs:
+  - job: j
+    container:
+      alias: c
+      image: ubuntu:22.04
+    steps:
+      - script: a

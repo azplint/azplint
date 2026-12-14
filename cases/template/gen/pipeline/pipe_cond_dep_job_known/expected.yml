@@ -1,0 +1,20 @@
+trigger:
+  enabled: false
+pr:
+  enabled: false
+stages:
+- stage: __default
+  jobs:
+  - job: a
+    steps:
+    - task: CmdLine@2
+      inputs:
+        script: echo
+  - job: b
+    dependsOn:
+    - a
+    condition: eq(dependencies.a.result, 'Succeeded')
+    steps:
+    - task: CmdLine@2
+      inputs:
+        script: echo

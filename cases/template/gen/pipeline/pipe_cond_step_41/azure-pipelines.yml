@@ -1,0 +1,5 @@
+trigger: none
+pr: none
+steps:
+  - script: echo
+    condition: '''x'''

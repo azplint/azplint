@@ -1,0 +1,9 @@
+pool: x
+trigger: none
+pr: none
+variables: {a: b}
+container: u
+name: n
+steps:
+  - script: echo
+lockBehavior: sequential

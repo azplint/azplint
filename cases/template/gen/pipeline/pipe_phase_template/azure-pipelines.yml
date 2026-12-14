@@ -1,0 +1,6 @@
+trigger: none
+pr: none
+phases:
+  - template: t.yml
+    parameters:
+      n: x

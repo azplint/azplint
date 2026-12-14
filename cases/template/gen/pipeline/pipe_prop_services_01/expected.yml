@@ -1,0 +1,15 @@
+trigger:
+  enabled: false
+pr:
+  enabled: false
+stages:
+- stage: __default
+  jobs:
+  - job: Job
+    services:
+      a:
+        image: u
+    steps:
+    - task: CmdLine@2
+      inputs:
+        script: echo

@@ -1,0 +1,6 @@
+trigger: none
+pr: none
+stages:
+  - stage: s
+    condition: 'iif(true, 1, 2)'
+    jobs: [{job: j, steps: [{script: echo}]}]

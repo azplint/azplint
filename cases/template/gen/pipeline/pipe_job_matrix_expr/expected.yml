@@ -1,0 +1,14 @@
+trigger:
+  enabled: false
+pr:
+  enabled: false
+stages:
+- stage: __default
+  jobs:
+  - job: a
+    strategy:
+      matrix: '$[ variables.m ]'
+    steps:
+    - task: CmdLine@2
+      inputs:
+        script: echo

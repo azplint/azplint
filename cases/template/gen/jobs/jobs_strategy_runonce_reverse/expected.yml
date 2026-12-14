@@ -1,0 +1,62 @@
+parameters:
+- name: p
+  type: deployment
+  default:
+    deployment: d
+    strategy:
+      runOnce:
+        on:
+          success:
+            steps: []
+          failure:
+            steps: []
+        postRouteTraffic:
+          steps: []
+        routeTraffic:
+          steps: []
+        deploy:
+          steps: []
+        preDeploy:
+          steps: []
+trigger:
+  enabled: false
+pr:
+  enabled: false
+variables:
+- name: v
+  value: >-
+    {
+      "deployment": "d",
+      "strategy": {
+        "runOnce": {
+          "on": {
+            "success": {
+              "steps": []
+            },
+            "failure": {
+              "steps": []
+            }
+          },
+          "postRouteTraffic": {
+            "steps": []
+          },
+          "routeTraffic": {
+            "steps": []
+          },
+          "deploy": {
+            "steps": []
+          },
+          "preDeploy": {
+            "steps": []
+          }
+        }
+      }
+    }
+stages:
+- stage: __default
+  jobs:
+  - job: Job
+    steps:
+    - task: CmdLine@2
+      inputs:
+        script: echo

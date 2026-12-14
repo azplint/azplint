@@ -1,0 +1,11 @@
+trigger: none
+pr: none
+jobs:
+  - job: a
+    timeoutInMinutes: '$[ ]'
+    steps:
+      - script: a
+  - job: b
+    container: '$[ ]'
+    steps:
+      - script: a

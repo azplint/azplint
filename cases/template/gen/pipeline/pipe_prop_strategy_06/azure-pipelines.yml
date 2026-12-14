@@ -1,0 +1,5 @@
+trigger: none
+pr: none
+strategy: x
+steps:
+  - script: echo

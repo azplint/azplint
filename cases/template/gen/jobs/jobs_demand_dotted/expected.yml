@@ -1,0 +1,16 @@
+trigger:
+  enabled: false
+pr:
+  enabled: false
+stages:
+- stage: __default
+  jobs:
+  - job: j
+    pool:
+      name: x
+      demands:
+      - 'Agent.OS -equals Windows_NT'
+    steps:
+    - task: CmdLine@2
+      inputs:
+        script: a

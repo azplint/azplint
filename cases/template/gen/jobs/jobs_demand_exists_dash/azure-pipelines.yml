@@ -1,0 +1,9 @@
+trigger: none
+pr: none
+jobs:
+  - job: j
+    pool:
+      name: x
+      demands: 'a-b'
+    steps:
+      - script: a

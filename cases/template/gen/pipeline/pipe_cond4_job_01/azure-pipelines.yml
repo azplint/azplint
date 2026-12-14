@@ -1,0 +1,6 @@
+trigger: none
+pr: none
+jobs:
+  - job: a
+    condition: 'always(1, 2, 3)'
+    steps: [{script: echo}]

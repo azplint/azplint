@@ -1,0 +1,7 @@
+trigger: none
+pr: none
+phases:
+  - phase: p
+    queue: Default
+    steps:
+      - script: a

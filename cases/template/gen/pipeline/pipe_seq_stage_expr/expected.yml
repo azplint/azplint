@@ -1,0 +1,21 @@
+trigger:
+  enabled: false
+pr:
+  enabled: false
+parameters:
+- name: s
+  type: stageList
+  default:
+  - stage: s
+    jobs:
+    - job: a
+      steps:
+      - script: a
+stages:
+- stage: s
+  jobs:
+  - job: a
+    steps:
+    - task: CmdLine@2
+      inputs:
+        script: a

@@ -1,0 +1,5 @@
+trigger: none
+pr: none
+schedules: [{cron: '0 0 * * *', displayName: d, branches: {include: [main], exclude: [x]}, always: true, batch: false}]
+steps:
+  - script: echo

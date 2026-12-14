@@ -1,0 +1,5 @@
+trigger: none
+pr: none
+jobs:
+  - deployment: d
+    strategy: {canary: {increments: [10], preDeploy: {steps: []}, deploy: {steps: []}, routeTraffic: {steps: []}, postRouteTraffic: {steps: []}, on: {failure: {steps: []}, success: {steps: []}}}}

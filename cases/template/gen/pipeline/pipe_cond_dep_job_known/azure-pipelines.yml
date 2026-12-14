@@ -1,0 +1,9 @@
+trigger: none
+pr: none
+jobs:
+  - job: a
+    steps: [{script: echo}]
+  - job: b
+    dependsOn: a
+    condition: eq(dependencies.a.result, 'Succeeded')
+    steps: [{script: echo}]

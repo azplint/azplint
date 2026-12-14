@@ -1,0 +1,33 @@
+parameters:
+- name: p
+  type: stageList
+  default:
+  - stage: a
+  - stage: b
+    dependsOn: a
+trigger:
+  enabled: false
+pr:
+  enabled: false
+variables:
+- name: v
+  value: >-
+    [
+      {
+        "stage": "a"
+      },
+      {
+        "stage": "b",
+        "dependsOn": [
+          "a"
+        ]
+      }
+    ]
+stages:
+- stage: __default
+  jobs:
+  - job: Job
+    steps:
+    - task: CmdLine@2
+      inputs:
+        script: echo

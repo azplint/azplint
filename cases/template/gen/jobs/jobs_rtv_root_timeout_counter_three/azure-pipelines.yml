@@ -1,0 +1,5 @@
+trigger: none
+pr: none
+timeoutInMinutes: '$[ counter(1, 2, 3) ]'
+steps:
+  - script: a

@@ -1,0 +1,14 @@
+trigger:
+  branches:
+    include:
+    - '$[ variables.x ]'
+pr:
+  enabled: false
+stages:
+- stage: __default
+  jobs:
+  - job: Job
+    steps:
+    - task: CmdLine@2
+      inputs:
+        script: echo

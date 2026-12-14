@@ -1,0 +1,31 @@
+parameters:
+- name: p
+  type: job
+  default:
+    job: j
+    services:
+      a:
+        image: u
+trigger:
+  enabled: false
+pr:
+  enabled: false
+variables:
+- name: v
+  value: >-
+    {
+      "job": "j",
+      "services": {
+        "a": {
+          "image": "u"
+        }
+      }
+    }
+stages:
+- stage: __default
+  jobs:
+  - job: Job
+    steps:
+    - task: CmdLine@2
+      inputs:
+        script: echo

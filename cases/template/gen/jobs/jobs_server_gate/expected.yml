@@ -1,0 +1,14 @@
+trigger:
+  enabled: false
+pr:
+  enabled: false
+stages:
+- stage: __default
+  jobs:
+  - job: a
+    pool:
+      name: server
+    steps:
+    - task: AzurePolicyCheckGate@0
+      inputs:
+        azureSubscription: x

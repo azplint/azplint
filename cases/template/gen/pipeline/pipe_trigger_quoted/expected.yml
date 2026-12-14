@@ -1,0 +1,15 @@
+trigger:
+  branches:
+    include:
+    - 'main'
+    - "dev"
+pr:
+  enabled: false
+stages:
+- stage: __default
+  jobs:
+  - job: Job
+    steps:
+    - task: CmdLine@2
+      inputs:
+        script: echo

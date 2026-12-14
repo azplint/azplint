@@ -1,0 +1,16 @@
+trigger: none
+pr: none
+parameters:
+  - name: t
+    type: boolean
+    default: true
+jobs:
+  - job: j
+    variables:
+      a: 1
+      ${{ if eq(parameters.t, true) }}:
+        b: Build;Test
+      ${{ else }}:
+        b: Build
+    steps:
+      - script: $(b)

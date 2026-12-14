@@ -1,0 +1,11 @@
+PipelineValidationException
+The 'p' parameter is not a valid Job.
+/azure-pipelines.yml (Line: 6, Col: 20): A mapping was not expected
+/azure-pipelines.yml (Line: 6, Col: 21): Unexpected value 'a'
+/azure-pipelines.yml: Expected end of template object. State:
+
+MappingState:
+  IsStart: False
+  Index: 2
+  IsKey: True
+  IsEnd: True

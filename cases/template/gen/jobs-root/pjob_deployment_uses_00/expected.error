@@ -1,0 +1,3 @@
+PipelineValidationException
+Job 'd' references the pool 'p' which does not exist or is not authorized for use.
+Job d: Environment is required.

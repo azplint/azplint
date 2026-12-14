@@ -1,0 +1,31 @@
+parameters:
+- name: p
+  type: deployment
+  default:
+    deployment: d
+    strategy:
+      rolling:
+        maxParallel: x
+trigger:
+  enabled: false
+pr:
+  enabled: false
+variables:
+- name: v
+  value: >-
+    {
+      "deployment": "d",
+      "strategy": {
+        "rolling": {
+          "maxParallel": "x"
+        }
+      }
+    }
+stages:
+- stage: __default
+  jobs:
+  - job: Job
+    steps:
+    - task: CmdLine@2
+      inputs:
+        script: echo

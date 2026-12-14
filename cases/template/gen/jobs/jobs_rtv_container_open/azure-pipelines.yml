@@ -1,0 +1,7 @@
+trigger: none
+pr: none
+jobs:
+  - job: a
+    container: '$[ eq(1'
+    steps:
+      - script: a

@@ -1,0 +1,2 @@
+PipelineValidationException
+/azure-pipelines.yml (Line: 6, Col: 17): Expected an integer value. Actual value: 'a$[ eq(1 ]'

@@ -78,6 +78,10 @@ func expandFile(path string) (*yaml.Node, error) {
 	})
 }
 
+// newIDRE finds an id the server makes anew, which the expected files have as
+// <id>.
+var newIDRE = regexp.MustCompile(`(container resource: )[0-9a-f]{32}\b`)
+
 // checkCase compares the result of a case, got or gotErr, with the server's.
 func checkCase(t *testing.T, dir string, got *yaml.Node, gotErr error) {
 	t.Helper()
@@ -89,6 +93,9 @@ func checkCase(t *testing.T, dir string, got *yaml.Node, gotErr error) {
 			t.Skip("azplint doesn't know the variable groups of the organization")
 		}
 		_, isSyntax := errors.AsType[*YAMLError](gotErr)
+		if gotErr != nil {
+			gotErr = errors.New(newIDRE.ReplaceAllString(gotErr.Error(), "${1}<id>"))
+		}
 		switch {
 		case isSyntax:
 			// Both say it isn't YAML, in different words.

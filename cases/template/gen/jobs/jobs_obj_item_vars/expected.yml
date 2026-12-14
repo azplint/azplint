@@ -1,0 +1,24 @@
+trigger:
+  enabled: false
+pr:
+  enabled: false
+parameters:
+- name: j
+  type: object
+  default:
+    job: A
+    variables:
+      a: b
+    steps:
+    - script: s
+stages:
+- stage: __default
+  jobs:
+  - job: A
+    variables:
+    - name: a
+      value: b
+    steps:
+    - task: CmdLine@2
+      inputs:
+        script: s

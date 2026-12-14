@@ -1,0 +1,7 @@
+parameters:
+  - name: p
+    default: main
+trigger: ['${{ parameters.p }}']
+pr: none
+steps:
+  - script: echo

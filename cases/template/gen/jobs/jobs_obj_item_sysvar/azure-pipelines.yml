@@ -1,0 +1,8 @@
+trigger: none
+pr: none
+parameters:
+  - name: j
+    type: object
+    default: {job: A, variables: {a: b, Build.Reason: x}, steps: [{script: s}]}
+jobs:
+  - ${{ parameters.j }}

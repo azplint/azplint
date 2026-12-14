@@ -1,0 +1,6 @@
+trigger: none
+pr: none
+steps:
+  - script: ${{ ne(coalesce(variables['system.pipelineStartTime'], ''), '') }}
+  - script: ${{ ne(coalesce(variables['build.queuedBy'], ''), '') }}
+  - script: ${{ ne(coalesce(variables['build.requestedForEmail'], ''), '') }}

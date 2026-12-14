@@ -1,0 +1,9 @@
+trigger: none
+pr: none
+variables:
+  t: 5
+jobs:
+  - job: j
+    timeoutInMinutes: $(t)
+    steps:
+      - script: a

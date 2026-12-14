@@ -1,0 +1,7 @@
+trigger: none
+pr: none
+jobs:
+  - job: a
+    timeoutInMinutes: '$[ dependencies.x.result ]'
+    steps:
+      - script: a

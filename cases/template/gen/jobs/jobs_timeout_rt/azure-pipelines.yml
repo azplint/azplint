@@ -1,0 +1,10 @@
+trigger: none
+pr: none
+variables:
+  t: 5
+jobs:
+  - job: j
+    timeoutInMinutes: $[ variables.t ]
+    cancelTimeoutInMinutes: $[ variables.t ]
+    steps:
+      - script: a

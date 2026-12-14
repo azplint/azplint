@@ -1,0 +1,2 @@
+PipelineValidationException
+Job 'a' references the pool 'p' which does not exist or is not authorized for use.

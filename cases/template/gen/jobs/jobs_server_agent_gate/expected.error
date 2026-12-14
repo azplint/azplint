@@ -1,0 +1,2 @@
+PipelineValidationException
+Job a: Step  references task 'AzurePolicyCheckGate' at version '0.280.0' which is not valid for the given job target.

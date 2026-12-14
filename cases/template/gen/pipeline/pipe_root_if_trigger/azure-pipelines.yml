@@ -1,0 +1,5 @@
+${{ if true }}:
+  trigger: none
+pr: none
+steps:
+  - script: echo

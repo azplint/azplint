@@ -1,0 +1,7 @@
+trigger: none
+pr: none
+jobs:
+  - job: a
+    container: {alias: '$[ ]'}
+    steps:
+      - script: a

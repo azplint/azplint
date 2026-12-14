@@ -1,0 +1,4 @@
+trigger: {Branches: {include: [main]}}
+pr: none
+steps:
+  - script: echo

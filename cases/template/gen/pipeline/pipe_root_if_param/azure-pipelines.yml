@@ -1,0 +1,10 @@
+parameters:
+  - name: p
+    type: boolean
+    default: true
+trigger: none
+pr: none
+${{ if parameters.p }}:
+  pool: a
+steps:
+  - script: echo

@@ -1,0 +1,8 @@
+trigger: none
+pr: none
+phases:
+  - phase: p
+    queue:
+      vmImage: x
+    steps:
+      - script: a

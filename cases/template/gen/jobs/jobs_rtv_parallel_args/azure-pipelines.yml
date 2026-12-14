@@ -1,0 +1,8 @@
+trigger: none
+pr: none
+jobs:
+  - job: a
+    strategy:
+      parallel: '$[ always(1) ]'
+    steps:
+      - script: a

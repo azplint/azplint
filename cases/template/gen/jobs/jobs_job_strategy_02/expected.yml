@@ -1,0 +1,36 @@
+parameters:
+- name: p
+  type: job
+  default:
+    job: j
+    strategy:
+      maxParallel: 2
+      matrix:
+        a:
+          x: 1
+trigger:
+  enabled: false
+pr:
+  enabled: false
+variables:
+- name: v
+  value: >-
+    {
+      "job": "j",
+      "strategy": {
+        "maxParallel": "2",
+        "matrix": {
+          "a": {
+            "x": "1"
+          }
+        }
+      }
+    }
+stages:
+- stage: __default
+  jobs:
+  - job: Job
+    steps:
+    - task: CmdLine@2
+      inputs:
+        script: echo

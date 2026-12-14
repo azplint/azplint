@@ -1,0 +1,2 @@
+PipelineValidationException
+Manually triggered stages cannot be used in a single stage pipeline. Please remove the trigger property.

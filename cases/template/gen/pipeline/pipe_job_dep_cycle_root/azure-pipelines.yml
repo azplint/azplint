@@ -1,0 +1,11 @@
+trigger: none
+pr: none
+jobs:
+  - job: a
+    steps: [{script: echo}]
+  - job: b
+    dependsOn: c
+    steps: [{script: echo}]
+  - job: c
+    dependsOn: b
+    steps: [{script: echo}]

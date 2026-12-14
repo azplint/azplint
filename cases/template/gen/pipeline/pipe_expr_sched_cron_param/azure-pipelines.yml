@@ -1,0 +1,8 @@
+parameters:
+  - name: p
+    default: 0 0 * * *
+trigger: none
+pr: none
+schedules: [{cron: '${{ parameters.p }}', branches: {include: [main]}}]
+steps:
+  - script: echo

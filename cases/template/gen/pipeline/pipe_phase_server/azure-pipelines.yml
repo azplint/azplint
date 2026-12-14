@@ -1,0 +1,9 @@
+trigger: none
+pr: none
+phases:
+  - phase: p
+    server: true
+    steps:
+      - task: Delay@1
+        inputs:
+          delayForMinutes: '0'

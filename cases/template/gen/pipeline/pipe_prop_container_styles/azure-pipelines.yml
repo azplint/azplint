@@ -1,0 +1,5 @@
+trigger: none
+pr: none
+container: 'u'
+steps:
+  - script: echo

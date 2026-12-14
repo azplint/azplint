@@ -1,0 +1,8 @@
+trigger: none
+pr: none
+schedules:
+  - cron: '0 0 * * *'
+    branches: {include: ['main', "dev"]}
+    displayName: "d"
+steps:
+  - script: echo

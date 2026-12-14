@@ -1,0 +1,27 @@
+trigger:
+  enabled: false
+pr:
+  enabled: false
+stages:
+- stage: __default
+  jobs:
+  - job: Job
+    steps:
+    - task: CmdLine@2
+      inputs:
+        script: build.sourceBranch=refs/heads/case/template/gen/predefined/predef_branch
+    - task: CmdLine@2
+      inputs:
+        script: build.sourceBranchName=predef_branch
+    - task: CmdLine@2
+      inputs:
+        script: build.sourceVersion=<commit>
+    - task: CmdLine@2
+      inputs:
+        script: build.sourceBranch=refs/heads/case/template/gen/predefined/predef_branch
+    - task: CmdLine@2
+      inputs:
+        script: build.sourceBranchName=predef_branch
+    - task: CmdLine@2
+      inputs:
+        script: build.sourceVersion=<commit>

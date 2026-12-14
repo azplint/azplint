@@ -1,0 +1,6 @@
+trigger: none
+pr: none
+jobs:
+  - job: a
+    services: {s: c}
+    steps: [{script: echo}]

@@ -1,0 +1,2 @@
+PipelineValidationException
+Stage t depends on stage t which creates a cycle in the dependency graph.

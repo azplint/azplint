@@ -1,0 +1,5 @@
+trigger: none
+pr: none
+jobs:
+  - job: '$(x)'
+    steps: [{script: echo}]

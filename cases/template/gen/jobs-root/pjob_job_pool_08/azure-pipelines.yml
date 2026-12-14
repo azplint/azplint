@@ -1,0 +1,6 @@
+trigger: none
+pr: none
+jobs:
+  - job: j
+    pool: [a]
+    steps: [{script: echo}]

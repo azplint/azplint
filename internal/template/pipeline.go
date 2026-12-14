@@ -111,9 +111,18 @@ func firstErrors(errs errList) error {
 // pipeline is what the root of a file gives.
 type pipeline struct {
 	out       *yaml.Node
+	body      string     // steps, jobs or stages: what the keys so far run
 	job       *yaml.Node // the job that root steps go into
+	stages    *yaml.Node // the stages that root jobs or stages give
 	variables *yaml.Node // nil if none
 }
+
+// bodyKeys are the root keys that say what a pipeline runs. A file has one.
+var bodyKeys = []string{"steps", "jobs", "stages"}
+
+// rootJobKeys are the properties of the job that root steps go into. With one
+// of them, the pipeline runs that job, also without steps.
+var rootJobKeys = []string{"container", "continueOnError", "services", "strategy", "workspace"}
 
 func (env *Env) readRoot(root *yaml.Node) (pipeline, errList) {
 	p := pipeline{out: mappingNode(), job: mappingNode()}
@@ -129,6 +138,20 @@ func (env *Env) readRoot(root *yaml.Node) (pipeline, errList) {
 		if !seen.add(key.Value) {
 			errs.add(env.errorf(key, msgAlreadyDefined, key.Value))
 			continue
+		}
+		switch {
+		case slices.Contains(bodyKeys, key.Value):
+			if p.body != "" && !(p.body == "steps" && key.Value == "steps") {
+				errs.add(env.errorf(key, msgUnexpectedValue, key.Value))
+				continue
+			}
+			p.body = key.Value
+		case slices.Contains(rootJobKeys, key.Value):
+			if p.body != "" && p.body != "steps" {
+				errs.add(env.errorf(key, msgUnexpectedValue, key.Value))
+				continue
+			}
+			p.body = "steps"
 		}
 		switch key.Value {
 		case "trigger", "pr":
@@ -151,6 +174,49 @@ func (env *Env) readRoot(root *yaml.Node) (pipeline, errList) {
 			steps, found := env.readSection(value, env.readSteps)
 			errs = append(errs, found...)
 			add(p.job, copied(key), steps)
+		case "jobs":
+			// Root jobs go into a stage named __default, where the key is.
+			jobs, found := env.readSectionWith(value, func(env *Env, n *yaml.Node) (*yaml.Node, error) {
+				return env.expandJobs(n, false)
+			}, env.readJobs)
+			errs = append(errs, found...)
+			p.stages = sequenceNode(defaultStage(jobs))
+			add(p.out, plain("stages"), p.stages)
+		case "stages":
+			stages, found := env.readSectionWith(value, func(env *Env, n *yaml.Node) (*yaml.Node, error) {
+				return env.expandJobs(n, true)
+			}, env.readStages)
+			errs = append(errs, found...)
+			p.stages = stages
+			add(p.out, copied(key), stages)
+		case "pool":
+			pool, found := env.readLiteral(value, env.readPool)
+			errs = append(errs, found...)
+			if runsSteps(root) { // the root job's
+				add(p.job, copied(key), pool)
+			} else {
+				add(p.out, copied(key), pool)
+			}
+		case "lockBehavior":
+			v, found := env.readLiteral(value, func(n *yaml.Node) (*yaml.Node, error) {
+				return env.readEnum(n, "sequential", "runLatest")
+			})
+			errs = append(errs, found...)
+			add(p.out, copied(key), v)
+		case "appendCommitMessageToRunName":
+			v, found := env.readLiteral(value, env.readBoolean)
+			errs = append(errs, found...)
+			add(p.out, copied(key), v)
+		case "container", "continueOnError", "services", "strategy", "workspace":
+			v, found := env.readLiteral(value, func(n *yaml.Node) (*yaml.Node, error) {
+				return env.rootJobProperty(key, n)
+			})
+			if (key.Value == "container" || key.Value == "services") && hasExpressionIn(value) {
+				// The server evaluates some of their values.
+				found = errList{notImplemented("an expression in the " + key.Value + " of the root")}
+			}
+			errs = append(errs, found...)
+			add(p.job, copied(key), v)
 		default:
 			errs.add(env.errorf(key, msgUnexpectedValue, key.Value))
 		}
@@ -158,9 +224,55 @@ func (env *Env) readRoot(root *yaml.Node) (pipeline, errList) {
 	return p, errs
 }
 
+// runsSteps reports whether the pipeline runs the root job: its first key that
+// says what it runs is steps or a property of that job.
+func runsSteps(root *yaml.Node) bool {
+	for _, key := range keys(root) {
+		switch {
+		case slices.Contains(bodyKeys, key):
+			return key == "steps"
+		case slices.Contains(rootJobKeys, key):
+			return true
+		}
+	}
+	return false
+}
+
+// rootJobProperty reads a property of the root job. Its services may have an
+// empty name, unlike a job's.
+func (env *Env) rootJobProperty(key, value *yaml.Node) (*yaml.Node, error) {
+	if key.Value == "services" {
+		return env.readServices(value, false)
+	}
+	return env.jobProperty(key, value)
+}
+
+// readLiteral reads a root value where no expression is allowed, but for one
+// that is a string literal.
+func (env *Env) readLiteral(value *yaml.Node, read func(n *yaml.Node) (*yaml.Node, error)) (*yaml.Node, errList) {
+	var errs errList
+	if hasExpressionIn(value) {
+		errs.add(env.checkNoExpressions(value))
+		return nil, errs
+	}
+	v, err := read(value)
+	errs.add(err)
+	return v, errs
+}
+
+// hasExpressionIn reports whether n or anything under it has ${{ }}.
+func hasExpressionIn(n *yaml.Node) bool {
+	return hasExpression(n) || slices.ContainsFunc(n.Content, hasExpressionIn)
+}
+
 // readSection reads the value of a root key with read, after evaluating its
 // expressions, or checks it before that.
 func (env *Env) readSection(value *yaml.Node, read func(n *yaml.Node) (*yaml.Node, error)) (*yaml.Node, errList) {
+	return env.readSectionWith(value, (*Env).expand, read)
+}
+
+// readSectionWith is readSection with the expressions evaluated by expand.
+func (env *Env) readSectionWith(value *yaml.Node, expand func(env *Env, n *yaml.Node) (*yaml.Node, error), read func(n *yaml.Node) (*yaml.Node, error)) (*yaml.Node, errList) {
 	var reading errList
 	if env.before {
 		_, err := read(value)
@@ -170,7 +282,7 @@ func (env *Env) readSection(value *yaml.Node, read func(n *yaml.Node) (*yaml.Nod
 	var evaluating errList
 	w := &walk{turnOf: map[*yaml.Node]int{}}
 	env.walk = w
-	expanded, err := env.expand(value)
+	expanded, err := expand(env, value)
 	env.walk = nil
 	evaluating.add(err)
 	out, err := read(expanded)
@@ -219,27 +331,29 @@ func (env *Env) withSyntax(n *yaml.Node, errs errList) errList {
 	return syntax
 }
 
-// finish checks the expanded pipeline and puts it together: root steps go into
-// a job named Job, in a stage named __default.
+// finish puts the expanded pipeline together and checks it. Root steps go into
+// a job named Job, in a stage named __default, written last wherever steps
+// stands.
 func (env *Env) finish(p pipeline) (*yaml.Node, error) {
-	steps := child(p.job, "steps")
-	if steps == nil {
-		return nil, serverErrorf("The pipeline must contain at least one stage with no dependencies.")
+	if p.body == "steps" {
+		p.stages = sequenceNode(defaultStage(sequenceNode(p.job)))
+		add(p.out, plain("stages"), p.stages)
 	}
-	if errs := env.checkValues(steps.Content); len(errs) > 0 {
-		return nil, errs.limited().err()
+	if p.stages == nil {
+		return nil, errNoStage
 	}
-	if err := checkRuntime(p.variables); err != nil {
+	if err := env.checkPipeline(p); err != nil {
 		return nil, err
 	}
-	if err := env.checkSteps("Job", steps.Content); err != nil {
-		return nil, err
-	}
+	return p.out, nil
+}
+
+// defaultStage is the stage that root jobs and steps go into.
+func defaultStage(jobs *yaml.Node) *yaml.Node {
 	stage := mappingNode()
 	add(stage, plain("stage"), plain("__default"))
-	add(stage, plain("jobs"), sequenceNode(p.job))
-	add(p.out, plain("stages"), sequenceNode(stage)) // last, wherever steps stands
-	return p.out, nil
+	add(stage, plain("jobs"), jobs)
+	return stage
 }
 
 // readTrigger reads the none of a trigger or pr, which becomes

@@ -1,0 +1,11 @@
+trigger: none
+pr: none
+jobs:
+  - deployment: d
+    environment: e
+    strategy:
+      canary:
+        increments: ['']
+        deploy:
+          steps:
+            - script: a

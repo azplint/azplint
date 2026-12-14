@@ -1,0 +1,9 @@
+trigger: none
+pr: none
+stages:
+  - stage: s
+    displayName: '$[ eq(1 ]'
+    jobs:
+      - job: a
+        steps:
+          - script: a

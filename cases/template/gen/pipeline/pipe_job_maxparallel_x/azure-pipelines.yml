@@ -1,0 +1,6 @@
+trigger: none
+pr: none
+jobs:
+  - job: a
+    strategy: {matrix: {l: {v: 1}}, maxParallel: x}
+    steps: [{script: echo}]

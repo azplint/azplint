@@ -1,0 +1,14 @@
+parameters:
+  - name: p
+    type: containerList
+    default:
+      - container: a
+        image: u
+      - container: b
+        image: v
+trigger: none
+pr: none
+variables:
+  v: ${{ convertToJson(parameters.p) }}
+steps:
+  - script: echo

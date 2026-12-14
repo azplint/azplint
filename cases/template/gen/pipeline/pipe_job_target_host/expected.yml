@@ -1,0 +1,14 @@
+trigger:
+  enabled: false
+pr:
+  enabled: false
+stages:
+- stage: __default
+  jobs:
+  - job: a
+    steps:
+    - task: CmdLine@2
+      target:
+        container: host
+      inputs:
+        script: a

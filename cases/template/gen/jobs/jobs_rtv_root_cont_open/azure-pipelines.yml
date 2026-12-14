@@ -1,0 +1,5 @@
+trigger: none
+pr: none
+container: '$[ eq(1'
+steps:
+  - script: a

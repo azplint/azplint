@@ -1,0 +1,6 @@
+trigger: none
+pr: none
+jobs:
+  - deployment: a
+    environment: {name: env1, resourceId: '$[ foo ]'}
+    strategy: {runOnce: {deploy: {steps: [{script: a}]}}}

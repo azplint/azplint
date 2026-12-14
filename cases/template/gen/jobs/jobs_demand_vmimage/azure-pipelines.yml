@@ -1,0 +1,9 @@
+trigger: none
+pr: none
+jobs:
+  - job: j
+    pool:
+      vmImage: ubuntu-latest
+      demands: 'a -gt 1'
+    steps:
+      - script: a

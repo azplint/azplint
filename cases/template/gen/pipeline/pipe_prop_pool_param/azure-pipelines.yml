@@ -1,0 +1,9 @@
+parameters:
+  - name: p
+    type: object
+    default: {vmImage: u}
+trigger: none
+pr: none
+pool: ${{ parameters.p }}
+steps:
+  - script: echo

@@ -1,0 +1,14 @@
+trigger:
+  enabled: false
+pr:
+  enabled: false
+stages:
+- stage: __default
+  jobs:
+  - job: b
+    strategy:
+      matrix: $[ format('{0}', counter('a', 1)) ]
+    steps:
+    - task: CmdLine@2
+      inputs:
+        script: b

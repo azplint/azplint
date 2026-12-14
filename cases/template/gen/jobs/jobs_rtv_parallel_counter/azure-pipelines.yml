@@ -1,0 +1,8 @@
+trigger: none
+pr: none
+jobs:
+  - job: a
+    strategy:
+      parallel: '$[ counter() ]'
+    steps:
+      - script: a

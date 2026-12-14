@@ -1,0 +1,5 @@
+trigger: none
+pr: none
+steps:
+  - script: echo
+    condition: 'in(1, 1, 2)'

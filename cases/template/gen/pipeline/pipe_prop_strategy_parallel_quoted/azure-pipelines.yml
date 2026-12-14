@@ -1,0 +1,5 @@
+trigger: none
+pr: none
+strategy: {parallel: '2'}
+steps:
+  - script: echo

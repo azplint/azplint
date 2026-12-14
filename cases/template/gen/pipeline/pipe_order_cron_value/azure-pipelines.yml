@@ -1,0 +1,6 @@
+trigger: none
+pr: none
+schedules: [{cron: x}]
+steps:
+  - script: a
+    timeoutInMinutes: x

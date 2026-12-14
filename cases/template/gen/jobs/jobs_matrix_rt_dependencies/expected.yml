@@ -1,0 +1,22 @@
+trigger:
+  enabled: false
+pr:
+  enabled: false
+stages:
+- stage: __default
+  jobs:
+  - job: a
+    steps:
+    - task: CmdLine@2
+      name: s
+      inputs:
+        script: echo a
+  - job: b
+    dependsOn:
+    - a
+    strategy:
+      matrix: $[ dependencies.a.outputs['s.m'] ]
+    steps:
+    - task: CmdLine@2
+      inputs:
+        script: b

@@ -1,0 +1,25 @@
+parameters:
+- name: p
+  type: deployment
+  default:
+    deployment: d
+    continueOnError: yes
+trigger:
+  enabled: false
+pr:
+  enabled: false
+variables:
+- name: v
+  value: >-
+    {
+      "deployment": "d",
+      "continueOnError": "yes"
+    }
+stages:
+- stage: __default
+  jobs:
+  - job: Job
+    steps:
+    - task: CmdLine@2
+      inputs:
+        script: echo

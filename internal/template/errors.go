@@ -20,6 +20,18 @@ const (
 	msgMappingNotExpected  = "A mapping was not expected"
 	msgNotAllowed          = "A template expression is not allowed in this context"
 	msgExpectedPair        = "Expected at least one key-value pair in the mapping"
+	msgInvalidRuntime      = "'%s' is not a valid expression. Expressions must be enclosed with '$[' and ']'."
+	msgNotInteger          = "Expected an integer value. Actual value: '%s'"
+	msgInvalidName         = "%s has an invalid name. Valid names may only contain alphanumeric characters and '_' and may not start with a number."
+
+	// msgLoading starts the errors the server finds while it builds the
+	// pipeline after expanding it.
+	msgLoading = "An error occurred while loading the YAML build pipeline. "
+)
+
+var (
+	errNoStage = serverErrorf("The pipeline must contain at least one stage with no dependencies.")
+	errNoJob   = serverErrorf("The pipeline must contain at least one job with no dependencies.")
 )
 
 // maxErrors is the most errors the server lists of those that have a place in a

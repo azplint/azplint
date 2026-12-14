@@ -1,0 +1,2 @@
+PipelineValidationException
+/azure-pipelines.yml (Line: 5, Col: 40): '$[ ]' is not a valid expression. Expressions must be enclosed with '$[' and ']'.

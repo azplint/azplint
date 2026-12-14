@@ -1,0 +1,7 @@
+trigger: none
+pr: none
+${{ if true }}:
+  variables:
+    a: b
+steps:
+  - script: echo

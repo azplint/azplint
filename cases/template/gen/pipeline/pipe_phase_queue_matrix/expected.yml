@@ -1,0 +1,19 @@
+trigger:
+  enabled: false
+pr:
+  enabled: false
+stages:
+- stage: __default
+  jobs:
+  - job: p
+    strategy:
+      matrix:
+        l1:
+          X: 1
+        l2:
+          X: 2
+      maxParallel: 1
+    steps:
+    - task: CmdLine@2
+      inputs:
+        script: a

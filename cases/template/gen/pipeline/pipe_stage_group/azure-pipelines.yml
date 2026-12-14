@@ -1,0 +1,9 @@
+trigger: none
+pr: none
+stages:
+  - stage: s
+    group: g
+    jobs:
+      - job: j
+        steps:
+          - script: a

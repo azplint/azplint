@@ -1,0 +1,22 @@
+trigger:
+  enabled: false
+pr:
+  enabled: false
+schedules:
+- cron: '0 0 * * *'
+  displayName: d
+  branches:
+    include:
+    - main
+    exclude:
+    - x
+  always: true
+  batch: false
+stages:
+- stage: __default
+  jobs:
+  - job: Job
+    steps:
+    - task: CmdLine@2
+      inputs:
+        script: echo

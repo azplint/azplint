@@ -1,0 +1,14 @@
+trigger: none
+pr: none
+stages:
+  - stage: s
+    templateContext: {a: 1}
+    isSkippable: true
+    trigger: manual
+    lockBehavior: sequential
+    jobs: [{job: j}]
+    pool: {vmImage: u}
+    variables: {a: b}
+    condition: c
+    dependsOn: a
+    displayName: d

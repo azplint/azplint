@@ -1,0 +1,2 @@
+PipelineValidationException
+Stage s must contain at least one job with no dependencies.

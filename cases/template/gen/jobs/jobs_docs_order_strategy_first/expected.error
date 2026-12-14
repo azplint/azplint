@@ -1,0 +1,3 @@
+PipelineValidationException
+/azure-pipelines.yml (Line: 6, Col: 20): Expected an integer value. Actual value: 'y'
+/azure-pipelines.yml (Line: 8, Col: 23): Expected an integer value. Actual value: 'x'

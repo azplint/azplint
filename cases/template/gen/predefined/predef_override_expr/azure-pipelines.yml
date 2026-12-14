@@ -1,0 +1,6 @@
+trigger: none
+pr: none
+variables:
+  a: ${{ variables['Build.SourceBranchName'] }}
+steps:
+  - script: a=${{ coalesce(variables['a'], 'NULL') }}

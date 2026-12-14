@@ -1,0 +1,19 @@
+trigger:
+  enabled: false
+pr:
+  enabled: false
+parameters:
+- name: e
+  default: x
+stages:
+- stage: __default
+  jobs:
+  - job: Job
+    services:
+      s:
+        image: ubuntu
+        endpoint: x
+    steps:
+    - task: CmdLine@2
+      inputs:
+        script: a

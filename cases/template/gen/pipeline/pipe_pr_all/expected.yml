@@ -1,0 +1,19 @@
+trigger:
+  enabled: false
+pr:
+  autoCancel: false
+  drafts: false
+  branches:
+    include:
+    - main
+  paths:
+    exclude:
+    - d
+stages:
+- stage: __default
+  jobs:
+  - job: Job
+    steps:
+    - task: CmdLine@2
+      inputs:
+        script: echo

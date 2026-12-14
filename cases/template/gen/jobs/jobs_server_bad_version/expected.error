@@ -1,0 +1,2 @@
+PipelineValidationException
+A task is missing. The pipeline references a task called 'Bash' with version '99'. This indicates that the specific task version can not be found. (job 'a', step ''.)

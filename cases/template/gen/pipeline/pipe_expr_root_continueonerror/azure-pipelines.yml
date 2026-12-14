@@ -1,0 +1,6 @@
+trigger: none
+pr: none
+variables: {x: true}
+continueOnError: ${{ variables.x }}
+steps:
+  - script: echo

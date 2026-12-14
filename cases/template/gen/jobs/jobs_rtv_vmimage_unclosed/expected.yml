@@ -1,0 +1,14 @@
+trigger:
+  enabled: false
+pr:
+  enabled: false
+stages:
+- stage: __default
+  jobs:
+  - job: a
+    pool:
+      vmImage: '$[ eq(1 ]'
+    steps:
+    - task: CmdLine@2
+      inputs:
+        script: a

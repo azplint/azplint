@@ -1,0 +1,6 @@
+trigger: none
+pr: none
+schedules: [{cron: x}]
+jobs:
+  - job: a-b
+    steps: [{script: echo}]

@@ -1,0 +1,7 @@
+trigger: none
+pr: none
+jobs:
+  - deployment: a
+    environment: env1
+    container: '$[ 1 foo ]'
+    strategy: {runOnce: {deploy: {steps: [{script: a}]}}}

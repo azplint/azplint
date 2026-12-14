@@ -1,0 +1,4 @@
+trigger: {branches: {include: []}}
+pr: none
+steps:
+  - script: echo

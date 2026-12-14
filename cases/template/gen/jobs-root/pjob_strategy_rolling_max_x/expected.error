@@ -1,0 +1,4 @@
+PipelineValidationException
+Job d: Environment is required.
+Rolling value should be positive integer. Provided maxParallel 'x' is not valid
+Deployment strategy should contain life cycle hook of type 'Deploy'

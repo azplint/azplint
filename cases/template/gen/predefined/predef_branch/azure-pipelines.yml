@@ -1,0 +1,7 @@
+trigger: none
+pr: none
+steps:
+  - template: t.yml
+  - script: build.sourceBranch=${{ coalesce(variables['build.sourceBranch'], 'NULL') }}
+  - script: build.sourceBranchName=${{ coalesce(variables['build.sourceBranchName'], 'NULL') }}
+  - script: build.sourceVersion=${{ coalesce(variables['build.sourceVersion'], 'NULL') }}

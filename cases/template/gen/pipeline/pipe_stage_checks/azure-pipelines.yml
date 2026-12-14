@@ -1,0 +1,10 @@
+trigger: none
+pr: none
+stages:
+  - stage: s
+    checks:
+      - type: productionReadinessPolicy
+    jobs:
+      - job: j
+        steps:
+          - script: a

@@ -1,0 +1,2 @@
+PipelineValidationException
+Unrecognized value: 'y'. Located at position 15 within expression: 'succeeded().x y'. For more help, refer to https://go.microsoft.com/fwlink/?linkid=842996

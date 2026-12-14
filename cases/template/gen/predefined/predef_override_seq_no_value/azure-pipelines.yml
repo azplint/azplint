@@ -1,0 +1,6 @@
+trigger: none
+pr: none
+variables:
+  - name: Build.Reason
+steps:
+  - script: a

@@ -1,0 +1,2 @@
+PipelineValidationException
+Unrecognized value: 'counter'. Located at position 1 within expression: 'counter('a', 1)'. For more help, refer to https://go.microsoft.com/fwlink/?linkid=842996

@@ -1,0 +1,9 @@
+trigger: none
+pr: none
+stages:
+  - stage: s
+    displayName: '$[ dependencies.x.result ]'
+    jobs:
+      - job: a
+        steps:
+          - script: a

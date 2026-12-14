@@ -1,0 +1,8 @@
+trigger: none
+pr: none
+jobs:
+  - job: a
+    condition: ' '
+    container: '$[ ]'
+    steps:
+      - script: a

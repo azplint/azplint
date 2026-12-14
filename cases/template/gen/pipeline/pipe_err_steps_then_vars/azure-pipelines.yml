@@ -1,0 +1,6 @@
+trigger: none
+pr: none
+steps:
+  - foo: 1
+variables:
+  - foo: 1

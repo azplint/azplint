@@ -1,0 +1,30 @@
+parameters:
+- name: p
+  type: job
+  default:
+    job: j
+    container:
+      image: u
+      options: o
+trigger:
+  enabled: false
+pr:
+  enabled: false
+variables:
+- name: v
+  value: >-
+    {
+      "job": "j",
+      "container": {
+        "image": "u",
+        "options": "o"
+      }
+    }
+stages:
+- stage: __default
+  jobs:
+  - job: Job
+    steps:
+    - task: CmdLine@2
+      inputs:
+        script: echo

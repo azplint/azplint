@@ -1,0 +1,24 @@
+trigger:
+  enabled: false
+pr:
+  enabled: false
+parameters:
+- name: j
+  type: jobList
+  default:
+  - job: a
+    steps:
+    - script: a
+stages:
+- stage: __default
+  jobs:
+  - job: a
+    steps:
+    - task: CmdLine@2
+      inputs:
+        script: a
+  - job: b
+    steps:
+    - task: CmdLine@2
+      inputs:
+        script: b

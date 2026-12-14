@@ -1,0 +1,5 @@
+trigger: none
+pr: none
+steps:
+  - task: Delay@1
+    inputs: {delayForMinutes: '0'}

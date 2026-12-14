@@ -1,0 +1,6 @@
+trigger: none
+pr: none
+jobs:
+  - job: j
+    strategy: {parallel: x}
+    steps: [{script: echo}]

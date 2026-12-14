@@ -1,0 +1,7 @@
+parameters:
+  - name: p
+    type: stageList
+    default: [{stage: s, jobs: [{job: a, steps: [{script: echo}]}]}]
+trigger: none
+pr: none
+stages: ${{ parameters.p }}

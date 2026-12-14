@@ -1,0 +1,17 @@
+trigger:
+  enabled: false
+pr:
+  enabled: false
+variables:
+- name: t
+  value: 5
+stages:
+- stage: __default
+  jobs:
+  - job: j
+    timeoutInMinutes: $[ variables.t ]
+    cancelTimeoutInMinutes: $[ variables.t ]
+    steps:
+    - task: CmdLine@2
+      inputs:
+        script: a

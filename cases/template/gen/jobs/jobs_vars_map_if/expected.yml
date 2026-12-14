@@ -1,0 +1,21 @@
+trigger:
+  enabled: false
+pr:
+  enabled: false
+parameters:
+- name: t
+  type: boolean
+  default: true
+stages:
+- stage: __default
+  jobs:
+  - job: j
+    variables:
+    - name: a
+      value: 1
+    - name: b
+      value: Build;Test
+    steps:
+    - task: CmdLine@2
+      inputs:
+        script: $(b)

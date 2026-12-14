@@ -1,0 +1,21 @@
+trigger:
+  enabled: false
+pr:
+  enabled: false
+variables:
+- name: a
+  value: b
+name: n
+lockBehavior: sequential
+stages:
+- stage: __default
+  jobs:
+  - job: Job
+    pool:
+      name: x
+    container:
+      alias: u
+    steps:
+    - task: CmdLine@2
+      inputs:
+        script: echo

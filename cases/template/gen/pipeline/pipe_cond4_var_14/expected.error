@@ -1,0 +1,2 @@
+PipelineValidationException
+An error occurred while loading the YAML build pipeline. Unrecognized value: '=='. Located at position 6 within expression: 'true == 1'. For more help, refer to https://go.microsoft.com/fwlink/?linkid=842996

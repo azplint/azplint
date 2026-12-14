@@ -1,0 +1,32 @@
+parameters:
+- name: p
+  type: container
+  default:
+    container: c
+    image: u
+    ports:
+    - 80
+    - '8080:80'
+trigger:
+  enabled: false
+pr:
+  enabled: false
+variables:
+- name: v
+  value: >-
+    {
+      "container": "c",
+      "image": "u",
+      "ports": [
+        "80",
+        "8080:80"
+      ]
+    }
+stages:
+- stage: __default
+  jobs:
+  - job: Job
+    steps:
+    - task: CmdLine@2
+      inputs:
+        script: echo

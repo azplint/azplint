@@ -1,0 +1,19 @@
+parameters:
+  - name: p
+    type: container
+    default:
+      container: c
+      mapDockerSocket: true
+      mountReadOnly: {tasks: true, work: true}
+      volumes: ['/a:/b']
+      ports: [80]
+      env: {A: b}
+      endpoint: e
+      options: o
+      image: u
+trigger: none
+pr: none
+variables:
+  v: ${{ convertToJson(parameters.p) }}
+steps:
+  - script: echo

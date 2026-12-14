@@ -1,0 +1,4 @@
+trigger: [$(x)]
+pr: none
+steps:
+  - script: echo

@@ -1,0 +1,103 @@
+parameters:
+- name: p
+  type: deployment
+  default:
+    deployment: d
+    templateContext:
+      a: 1
+    strategy:
+      runOnce:
+        deploy:
+          steps:
+          - script: a
+    environment: e
+    uses:
+      pools:
+      - p
+    workspace:
+      clean: all
+    services:
+      a: b
+    container:
+      image: u
+    pool:
+      vmImage: u
+    variables:
+      a: b
+    cancelTimeoutInMinutes: 1
+    timeoutInMinutes: 1
+    continueOnError: true
+    condition: c
+    dependsOn: a
+    displayName: d
+trigger:
+  enabled: false
+pr:
+  enabled: false
+variables:
+- name: v
+  value: >-
+    {
+      "deployment": "d",
+      "templateContext": {
+        "a": "1"
+      },
+      "strategy": {
+        "runOnce": {
+          "deploy": {
+            "steps": [
+              {
+                "task": "CmdLine@2",
+                "inputs": {
+                  "script": "a"
+                }
+              }
+            ]
+          }
+        }
+      },
+      "environment": {
+        "name": "e"
+      },
+      "uses": {
+        "pools": [
+          "p"
+        ]
+      },
+      "workspace": {
+        "clean": "all"
+      },
+      "services": {
+        "a": {
+          "alias": "b"
+        }
+      },
+      "container": {
+        "image": "u"
+      },
+      "pool": {
+        "vmImage": "u"
+      },
+      "variables": [
+        {
+          "name": "a",
+          "value": "b"
+        }
+      ],
+      "cancelTimeoutInMinutes": "1",
+      "timeoutInMinutes": "1",
+      "continueOnError": "true",
+      "condition": "c",
+      "dependsOn": [
+        "a"
+      ],
+      "displayName": "d"
+    }
+stages:
+- stage: __default
+  jobs:
+  - job: Job
+    steps:
+    - task: CmdLine@2
+      inputs:
+        script: echo

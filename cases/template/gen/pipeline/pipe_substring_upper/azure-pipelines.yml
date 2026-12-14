@@ -1,0 +1,4 @@
+trigger: none
+pr: none
+steps:
+  - script: x${{ SUBSTRING('abcdef', 1, 3) }}x

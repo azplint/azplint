@@ -1,0 +1,14 @@
+trigger: none
+pr: none
+parameters:
+  - name: j
+    type: jobList
+    default:
+      - job: a
+        steps:
+          - script: a
+jobs:
+  - ${{ parameters.j }}
+  - job: b
+    steps:
+      - script: b

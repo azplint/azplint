@@ -1,0 +1,10 @@
+trigger: none
+pr: none
+phases:
+  - phase: p
+    steps:
+      - script: a
+jobs:
+  - job: j
+    steps:
+      - script: a

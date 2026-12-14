@@ -1,0 +1,16 @@
+trigger: none
+pr: none
+phases:
+  - phase: p
+    condition: always()
+    queue:
+      name: Default
+      demands: agent.os -equals Linux
+      timeoutInMinutes: 10
+      cancelTimeoutInMinutes: 2
+      container: c
+      workspace:
+        clean: all
+    continueOnError: true
+    steps:
+      - script: a

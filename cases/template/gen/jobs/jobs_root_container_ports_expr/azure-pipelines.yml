@@ -1,0 +1,8 @@
+trigger: none
+pr: none
+parameters:
+  - name: p
+    default: "80"
+container: {image: ubuntu, ports: ["${{ parameters.p }}"]}
+steps:
+  - script: a

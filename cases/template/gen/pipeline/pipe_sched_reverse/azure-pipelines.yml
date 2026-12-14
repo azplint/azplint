@@ -1,0 +1,5 @@
+trigger: none
+pr: none
+schedules: [{batch: false, always: true, branches: {include: [main]}, displayName: d, cron: '0 0 * * *'}]
+steps:
+  - script: echo

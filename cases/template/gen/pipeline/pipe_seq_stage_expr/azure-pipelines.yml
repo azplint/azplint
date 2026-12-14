@@ -1,0 +1,13 @@
+trigger: none
+pr: none
+parameters:
+  - name: s
+    type: stageList
+    default:
+      - stage: s
+        jobs:
+          - job: a
+            steps:
+              - script: a
+stages:
+  - ${{ parameters.s }}

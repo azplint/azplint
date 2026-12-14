@@ -1,0 +1,4 @@
+trigger: ['${{ variables.x }}']
+pr: none
+steps:
+  - script: echo

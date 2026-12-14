@@ -1,0 +1,3 @@
+PipelineValidationException
+/azure-pipelines.yml (Line: 7, Col: 17): Invalid demand 'a -gt 1'. The demand should be in the format '<NAME>' to test existence, and '<NAME> -equals <VALUE>' to test for a specific value. For example, 'VISUALSTUDIO' or 'agent.os -equals Windows_NT'.
+/azure-pipelines.yml (Line: 7, Col: 28): Invalid demand 'b c'. The demand should be in the format '<NAME>' to test existence, and '<NAME> -equals <VALUE>' to test for a specific value. For example, 'VISUALSTUDIO' or 'agent.os -equals Windows_NT'.

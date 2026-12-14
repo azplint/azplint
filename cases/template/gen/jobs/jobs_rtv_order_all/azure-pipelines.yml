@@ -1,0 +1,14 @@
+trigger: none
+pr: none
+jobs:
+  - job: a
+    services: {x: '$[ ]', y: '$[ ]'}
+    container: '$[ ]'
+    cancelTimeoutInMinutes: '$[ ]'
+    timeoutInMinutes: '$[ ]'
+    pool: '$[ ]'
+    strategy: {maxParallel: '$[ ]', matrix: '$[ ]'}
+    steps:
+      - script: a
+        timeoutInMinutes: x
+    continueOnError: '$[ ]'

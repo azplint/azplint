@@ -1,0 +1,3 @@
+PipelineValidationException
+/azure-pipelines.yml (Line: 4, Col: 11): Cannot override system variable 'Build.Reason'
+/azure-pipelines.yml (Line: 5, Col: 12): Unrecognized value: 'foo'. Located at position 1 within expression: 'foo'. For more help, refer to https://go.microsoft.com/fwlink/?linkid=842996

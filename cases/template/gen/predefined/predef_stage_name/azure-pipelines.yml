@@ -1,0 +1,8 @@
+trigger: none
+pr: none
+stages:
+  - stage: s_${{ replace(variables['Build.SourceBranch'], '/', '_') }}
+    jobs:
+      - job: a
+        steps:
+          - script: a

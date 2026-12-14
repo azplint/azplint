@@ -10,9 +10,7 @@ import (
 // it gets a NotImplementedError, not a wrong result.
 var (
 	missingRootKeys = []string{
-		"appendCommitMessageToRunName", "container", "continueOnError", "extends", "jobs", "lockBehavior",
-		"phases", "pool", "queue", "resources", "schedules", "server", "services", "stages", "strategy",
-		"workspace",
+		"extends", "phases", "queue", "resources", "schedules", "server",
 	}
 	missingStepKinds = []string{
 		"downloadBuild", "getPackage", "template",

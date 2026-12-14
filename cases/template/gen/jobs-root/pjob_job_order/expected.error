@@ -1,0 +1,2 @@
+PipelineValidationException
+Unrecognized value: 'c'. Located at position 1 within expression: 'c'. For more help, refer to https://go.microsoft.com/fwlink/?linkid=842996

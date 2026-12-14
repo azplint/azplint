@@ -1,0 +1,5 @@
+trigger: none
+pr: none
+jobs:
+  - deployment: d
+    strategy: {runOnce: {preDeploy: {steps: [{script: a}], pool: {vmImage: u}}, deploy: {steps: [{script: a}], pool: {vmImage: u}}, routeTraffic: {steps: [{script: a}], pool: {vmImage: u}}, postRouteTraffic: {steps: [{script: a}], pool: {vmImage: u}}, on: {failure: {steps: [{script: a}], pool: {vmImage: u}}, success: {steps: [{script: a}], pool: {vmImage: u}}}}}

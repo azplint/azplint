@@ -1,0 +1,5 @@
+trigger: none
+pr: none
+jobs:
+  - deployment: d
+    strategy: {runOnce: {deploy: {foo: 1}}}

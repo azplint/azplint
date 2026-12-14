@@ -1,0 +1,6 @@
+trigger: none
+pr: none
+stages:
+  - stage: s
+    condition: 'or(failed(), always())'
+    jobs: [{job: j, steps: [{script: echo}]}]

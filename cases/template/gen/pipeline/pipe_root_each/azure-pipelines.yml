@@ -1,0 +1,10 @@
+parameters:
+  - name: p
+    type: object
+    default: [a]
+trigger: none
+pr: none
+${{ each x in parameters.p }}:
+  pool: ${{ x }}
+steps:
+  - script: echo

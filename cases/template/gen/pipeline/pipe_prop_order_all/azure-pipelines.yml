@@ -1,0 +1,8 @@
+trigger: none
+pr: none
+lockBehavior: sequential
+appendCommitMessageToRunName: false
+name: n
+pool: x
+steps:
+  - script: echo

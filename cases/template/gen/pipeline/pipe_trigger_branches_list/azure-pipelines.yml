@@ -1,0 +1,4 @@
+trigger: {branches: [main]}
+pr: none
+steps:
+  - script: echo

@@ -1,0 +1,14 @@
+trigger: none
+pr: none
+stages:
+  - stage: s
+    variables:
+      ${{ if true }}:
+        b: c
+    jobs:
+      - job: j
+        variables:
+          ${{ if true }}:
+            d: e
+        steps:
+          - script: $(b)$(d)

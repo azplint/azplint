@@ -1,0 +1,7 @@
+trigger: none
+pr: none
+parameters:
+  - name: p
+    default: ${{ variables['Build.SourceBranch'] }}
+steps:
+  - script: ${{ parameters.p }}

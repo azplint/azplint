@@ -1,0 +1,6 @@
+trigger: none
+pr: none
+jobs:
+  - deployment: a
+    environment: env1
+    strategy: {runOnce: {deploy: {pool: '$[ ]', steps: [{script: a}]}}}

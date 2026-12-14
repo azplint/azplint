@@ -1,0 +1,6 @@
+trigger: none
+pr: none
+variables:
+  Build.BuildId: 5
+steps:
+  - script: Build.BuildId=${{ coalesce(variables['Build.BuildId'], 'NULL') }}

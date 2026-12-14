@@ -1,0 +1,6 @@
+trigger: none
+pr: none
+variables: {x: true}
+services: {a: '${{ variables.x }}'}
+steps:
+  - script: echo

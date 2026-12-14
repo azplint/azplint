@@ -1,0 +1,7 @@
+trigger: none
+pr: none
+jobs:
+  - job: a
+    pool: server
+    steps:
+      - checkout: self

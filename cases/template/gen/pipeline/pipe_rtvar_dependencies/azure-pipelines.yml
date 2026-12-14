@@ -1,0 +1,6 @@
+trigger: none
+pr: none
+variables:
+  r: $[ dependencies.a.result ]
+steps:
+  - script: a

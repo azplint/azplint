@@ -1,0 +1,2 @@
+PipelineValidationException
+An error occurred while loading the YAML build pipeline. Unrecognized value: 'always'. Located at position 5 within expression: 'and(always(1, 2), true)'. For more help, refer to https://go.microsoft.com/fwlink/?linkid=842996

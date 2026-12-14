@@ -1,0 +1,7 @@
+trigger: none
+pr: none
+phases:
+  - phase: a
+    queue: {name: x, container: '$[ ]'}
+    steps:
+      - script: a

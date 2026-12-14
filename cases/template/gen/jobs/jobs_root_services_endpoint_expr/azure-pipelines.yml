@@ -1,0 +1,8 @@
+trigger: none
+pr: none
+parameters:
+  - name: e
+    default: x
+services: {s: {image: ubuntu, endpoint: "${{ parameters.e }}"}}
+steps:
+  - script: a

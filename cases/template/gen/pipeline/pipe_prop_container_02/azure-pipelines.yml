@@ -1,0 +1,5 @@
+trigger: none
+pr: none
+container: {image: u, options: o}
+steps:
+  - script: echo

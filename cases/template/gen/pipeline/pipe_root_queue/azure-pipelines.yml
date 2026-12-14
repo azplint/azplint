@@ -1,0 +1,5 @@
+trigger: none
+pr: none
+queue: Default
+steps:
+  - script: a

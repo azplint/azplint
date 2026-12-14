@@ -1,0 +1,4 @@
+PipelineValidationException
+/azure-pipelines.yml (Line: 3, Col: 1): Unexpected value 'foo'
+/azure-pipelines.yml: (Line: 5, Col: 1, Idx: 36) - (Line: 5, Col: 1, Idx: 36): While scanning a simple key, could not find expected ':'.
+Object reference not set to an instance of an object.

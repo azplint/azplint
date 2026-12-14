@@ -1,0 +1,2 @@
+steps:
+  - script: Build.Reason=${{ coalesce(variables['Build.Reason'], 'NULL') }}

@@ -1,0 +1,7 @@
+trigger:
+  - main
+  - ${{ if true }}:
+    - dev
+pr: none
+steps:
+  - script: echo

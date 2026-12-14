@@ -1,0 +1,25 @@
+parameters:
+- name: p
+  type: stage
+  default:
+    stage: s
+    isSkippable: yes
+trigger:
+  enabled: false
+pr:
+  enabled: false
+variables:
+- name: v
+  value: >-
+    {
+      "stage": "s",
+      "isSkippable": "true"
+    }
+stages:
+- stage: __default
+  jobs:
+  - job: Job
+    steps:
+    - task: CmdLine@2
+      inputs:
+        script: echo

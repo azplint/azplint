@@ -1,0 +1,14 @@
+trigger:
+  enabled: false
+pr:
+  enabled: false
+stages:
+- stage: __default
+  jobs:
+  - job: j
+    pool:
+      Name: n
+    steps:
+    - task: CmdLine@2
+      inputs:
+        script: echo

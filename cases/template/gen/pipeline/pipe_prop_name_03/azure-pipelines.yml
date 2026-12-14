@@ -1,0 +1,5 @@
+trigger: none
+pr: none
+name: $(Rev:r)
+steps:
+  - script: echo

@@ -1,0 +1,8 @@
+trigger: none
+pr: none
+jobs:
+  - job: a
+    pool: server
+    steps:
+      - task: 6c731c3c-3c68-459a-a5c9-bde6e6595b5b@3
+        inputs: {targetType: inline, script: x}

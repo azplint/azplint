@@ -1,0 +1,12 @@
+parameters:
+  - name: p
+    type: deployment
+    default:
+      deployment: d
+      displayName: d
+trigger: none
+pr: none
+variables:
+  v: ${{ convertToJson(parameters.p) }}
+steps:
+  - script: echo

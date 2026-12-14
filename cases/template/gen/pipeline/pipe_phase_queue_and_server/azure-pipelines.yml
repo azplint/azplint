@@ -1,0 +1,8 @@
+trigger: none
+pr: none
+phases:
+  - phase: p
+    queue: Default
+    server: true
+    steps:
+      - script: a

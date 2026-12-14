@@ -1,0 +1,33 @@
+parameters:
+- name: p
+  type: containerList
+  default:
+  - container: a
+    image: u
+  - container: b
+    image: v
+trigger:
+  enabled: false
+pr:
+  enabled: false
+variables:
+- name: v
+  value: >-
+    [
+      {
+        "container": "a",
+        "image": "u"
+      },
+      {
+        "container": "b",
+        "image": "v"
+      }
+    ]
+stages:
+- stage: __default
+  jobs:
+  - job: Job
+    steps:
+    - task: CmdLine@2
+      inputs:
+        script: echo

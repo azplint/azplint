@@ -1,0 +1,2 @@
+PipelineValidationException
+'Job' is a server job, but contains task 'Bash' which can only run on agents.

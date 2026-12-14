@@ -1,0 +1,7 @@
+trigger: none
+pr: none
+pool: a
+${{ if true }}:
+  pool: b
+steps:
+  - script: echo

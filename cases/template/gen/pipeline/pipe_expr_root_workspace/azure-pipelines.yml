@@ -1,0 +1,6 @@
+trigger: none
+pr: none
+variables: {x: true}
+workspace: {clean: '${{ variables.x }}'}
+steps:
+  - script: echo

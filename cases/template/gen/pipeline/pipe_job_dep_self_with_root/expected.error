@@ -1,0 +1,2 @@
+PipelineValidationException
+Job b depends on job b which creates a cycle in the dependency graph.

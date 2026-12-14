@@ -1,0 +1,5 @@
+trigger: none
+pr: none
+schedules: [{cron: '0 0 * * *', foo: 1}]
+steps:
+  - script: echo

@@ -1,0 +1,7 @@
+trigger: none
+pr: none
+jobs:
+  - job: a
+    steps:
+      - script: a
+        condition: "eq(1, "

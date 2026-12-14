@@ -1,0 +1,9 @@
+parameters:
+  - name: p
+    default: n
+trigger: none
+pr: none
+pool:
+  name: ${{ parameters.p }}
+steps:
+  - script: echo

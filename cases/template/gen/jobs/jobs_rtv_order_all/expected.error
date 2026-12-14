@@ -1,0 +1,11 @@
+PipelineValidationException
+/azure-pipelines.yml (Line: 13, Col: 27): Expected an integer value. Actual value: 'x'
+/azure-pipelines.yml (Line: 14, Col: 22): '$[ ]' is not a valid expression. Expressions must be enclosed with '$[' and ']'.
+/azure-pipelines.yml (Line: 9, Col: 11): '$[ ]' is not a valid expression. Expressions must be enclosed with '$[' and ']'.
+/azure-pipelines.yml (Line: 10, Col: 29): '$[ ]' is not a valid expression. Expressions must be enclosed with '$[' and ']'.
+/azure-pipelines.yml (Line: 10, Col: 45): '$[ ]' is not a valid expression. Expressions must be enclosed with '$[' and ']'.
+/azure-pipelines.yml (Line: 8, Col: 23): '$[ ]' is not a valid expression. Expressions must be enclosed with '$[' and ']'.
+/azure-pipelines.yml (Line: 7, Col: 29): '$[ ]' is not a valid expression. Expressions must be enclosed with '$[' and ']'.
+/azure-pipelines.yml (Line: 6, Col: 16): '$[ ]' is not a valid expression. Expressions must be enclosed with '$[' and ']'.
+/azure-pipelines.yml (Line: 5, Col: 19): '$[ ]' is not a valid expression. Expressions must be enclosed with '$[' and ']'.
+/azure-pipelines.yml (Line: 5, Col: 30): '$[ ]' is not a valid expression. Expressions must be enclosed with '$[' and ']'.

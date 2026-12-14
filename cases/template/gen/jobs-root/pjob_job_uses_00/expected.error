@@ -1,0 +1,3 @@
+PipelineValidationException
+Job 'j' references the repository 'a' which is not defined by the pipeline
+Job 'j' references the pool 'p' which does not exist or is not authorized for use.

@@ -1,0 +1,9 @@
+trigger: none
+pr: none
+jobs:
+  - job: a
+    timeoutInMinutes: x
+    steps: [{script: echo}]
+  - job: b
+    timeoutInMinutes: y
+    steps: [{script: echo}]

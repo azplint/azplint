@@ -1,0 +1,4 @@
+trigger: {'${{ ''batch'' }}': true}
+pr: none
+steps:
+  - script: echo
