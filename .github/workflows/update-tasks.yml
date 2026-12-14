@@ -2,9 +2,10 @@
 # internal/tasks/tasks.json changes.
 #
 # It needs the environment update-tasks (Settings, Environments), for the
-# branch main only, with the secrets AZURE_DEVOPS_ORG and AZURE_DEVOPS_TOKEN, and
-# "Allow GitHub Actions to create and approve pull requests" (Settings, Actions,
-# General).
+# branch main only, with the secrets AZURE_DEVOPS_ORG (https://dev.azure.com/name)
+# and AZURE_DEVOPS_TOKEN (a personal access token with Agent Pools: Read, nothing
+# else), and "Allow GitHub Actions to create and approve pull requests" (Settings,
+# Actions, General).
 name: update-tasks
 
 on:
