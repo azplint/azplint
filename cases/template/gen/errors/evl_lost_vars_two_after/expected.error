@@ -1,0 +1,13 @@
+PipelineValidationException
+/azure-pipelines.yml (Line: 8, Col: 10): A mapping was not expected
+/azure-pipelines.yml (Line: 9, Col: 3): Unexpected value 'z'
+/azure-pipelines.yml (Line: 10, Col: 3): Unexpected value 'y'
+/azure-pipelines.yml: Expected end of template object. State:
+
+LiteralState
+
+MappingState:
+  IsStart: False
+  Index: 4
+  IsKey: True
+  IsEnd: False

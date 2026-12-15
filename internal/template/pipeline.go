@@ -444,7 +444,7 @@ func (env *Env) readVariables(value *yaml.Node) (*yaml.Node, errList) {
 		errs.add(env.checkVariablesForm(value))
 		return nil, env.withSyntax(value, errs)
 	}
-	out, err := env.variables(value)
+	out, err := env.variables(value, false)
 	errs.add(err)
 	return out, errs
 }

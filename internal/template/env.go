@@ -56,6 +56,9 @@ type Env struct {
 	// parameter: what is read is the value of a parameter, which nothing
 	// has expanded.
 	parameter bool
+	// tokens is set while the value of a parameter of a type of the pipeline
+	// is read, which the server reads from what it parsed (tokenState).
+	tokens *tokenState
 	// walk, while expressions are evaluated, is the order of what is met.
 	walk *walk
 

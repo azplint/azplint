@@ -134,7 +134,7 @@ func (env *Env) extendsTemplate(value *yaml.Node, out *extended) error {
 			t.record(res)
 			resources = append(resources, res)
 		case "variables":
-			variables, err := t.variables(value)
+			variables, err := t.variables(value, false)
 			if err != nil {
 				return err
 			}

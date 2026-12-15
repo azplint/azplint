@@ -1,0 +1,5 @@
+PipelineValidationException
+/azure-pipelines.yml (Line: 10, Col: 14): A mapping was not expected
+/azure-pipelines.yml (Line: 11, Col: 5): Unexpected value 'steps'
+/azure-pipelines.yml (Line: 12, Col: 7): A sequence was not expected
+/azure-pipelines.yml: Expected a scalar value, a sequence, or a mapping

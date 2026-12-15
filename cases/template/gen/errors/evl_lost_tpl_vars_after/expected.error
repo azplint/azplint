@@ -1,0 +1,10 @@
+PipelineValidationException
+/v.yml (Line: 6, Col: 10): A mapping was not expected
+/v.yml (Line: 7, Col: 3): Unexpected value 'z'
+/v.yml: Expected end of template object. State:
+
+MappingState:
+  IsStart: False
+  Index: 1
+  IsKey: True
+  IsEnd: True

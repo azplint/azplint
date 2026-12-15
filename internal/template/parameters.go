@@ -290,7 +290,22 @@ func (env *Env) convertNode(p parameter, n *yaml.Node) (expr.Value, error) {
 	case p.kind == "stringList":
 		return env.stringList(p, n)
 	case p.isSchema():
-		out, err := env.schemaReader(p.kind)(n)
+		tokens := &tokenState{}
+		inner := *env
+		inner.tokens = tokens
+		out, err := inner.schemaReader(p.kind)(n)
+		var errs errList
+		errs.add(err)
+		// Not known: what a list reads after a mapping that wasn't expected,
+		// which errors are listed past ten, and what follows one that wasn't
+		// read as stray.
+		lostInList := tokens.lost && (inSequence(n, tokens.at) || len(errs) >= maxErrors)
+		if lostInList || !tokens.lost && strayLeft(errs, n) {
+			return expr.Value{}, notImplemented("a mapping that isn't expected here, in a parameter of type " + p.kind)
+		}
+		if tokens.lost {
+			err = errors.Join(err, env.fileError(env.File, errEndOfTemplateObject))
+		}
 		if isNotImplemented(err) {
 			return expr.Value{}, err
 		}

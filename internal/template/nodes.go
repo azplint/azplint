@@ -144,8 +144,10 @@ func (env *Env) readMapping(n *yaml.Node, read func(key, value *yaml.Node) (*yam
 	out.Line, out.Column, out.Alias = n.Line, n.Column, n // for errors found later
 	seen := keySet{}
 	var errs errList
-	for i := 0; i+1 < len(n.Content); i += 2 {
-		key, value := n.Content[i], n.Content[i+1]
+	pairs := n.Content
+	strayed := false // a mapping wasn't expected: see tokenState
+	for i := 0; i+1 < len(pairs); i += 2 {
+		key, value := pairs[i], pairs[i+1]
 		if env.stands(key, true) {
 			continue
 		}
@@ -160,7 +162,12 @@ func (env *Env) readMapping(n *yaml.Node, read func(key, value *yaml.Node) (*yam
 		v, err := read(key, value)
 		errs.add(err)
 		add(out, copied(key), v)
+		var stop bool
+		if pairs, i, stop = env.nextPairs(err, value, pairs, i, &strayed); stop {
+			break
+		}
 	}
+	env.endPairs(strayed)
 	return out, errs.err()
 }
 

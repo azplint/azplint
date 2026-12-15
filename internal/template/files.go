@@ -229,7 +229,7 @@ func (env *Env) variableTemplate(item *yaml.Node) ([]*yaml.Node, error) {
 	if t == nil || err != nil || child(root, "variables") == nil {
 		return nil, err
 	}
-	out, err := t.variables(child(root, "variables"))
+	out, err := t.variables(child(root, "variables"), false)
 	if out == nil {
 		return nil, err
 	}

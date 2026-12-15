@@ -1,0 +1,6 @@
+parameters:
+  - name: p
+    type: object
+    default: {a: 1}
+variables:
+  probe: ${{ parameters.p }}

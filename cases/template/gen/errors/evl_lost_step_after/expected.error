@@ -1,0 +1,12 @@
+PipelineValidationException
+The 'p' parameter is not a valid Step.
+/azure-pipelines.yml (Line: 4, Col: 38): A mapping was not expected
+/azure-pipelines.yml: Expected end of template object. State:
+
+LiteralState
+
+MappingState:
+  IsStart: False
+  Index: 2
+  IsKey: True
+  IsEnd: False

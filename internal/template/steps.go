@@ -122,8 +122,16 @@ func (env *Env) readStep(n *yaml.Node) (*yaml.Node, error) {
 	if !ok {
 		return nil, env.errorf(first, msgUnexpectedValue, first.Value)
 	}
+	var errs errList
+	pairs, start := n.Content, 2
+	strayed := false // a mapping wasn't expected: see tokenState
 	value, err := env.readText(n.Content[1], kind.nonEmpty)
-	if err != nil {
+	switch {
+	case env.stray(err, n.Content[1]):
+		errs.add(err)
+		pairs, start, strayed = n.Content[1].Content, 0, true
+		value = plain("")
+	case err != nil:
 		return nil, err
 	}
 
@@ -141,9 +149,9 @@ func (env *Env) readStep(n *yaml.Node) (*yaml.Node, error) {
 	inputs, more := mappingNode(), mappingNode()
 	seen := keySet{}
 	seen.add(first.Value)
-	var errs errList
-	for i := 2; i+1 < len(n.Content); i += 2 {
-		key, v := n.Content[i], n.Content[i+1]
+	for i := start; i+1 < len(pairs); i += 2 {
+		key, v := pairs[i], pairs[i+1]
+		var pairErr error // of the value
 		switch {
 		case env.stands(key, true):
 		case !seen.add(key.Value):
@@ -151,22 +159,29 @@ func (env *Env) readStep(n *yaml.Node) (*yaml.Node, error) {
 		case slices.Contains(kind.inputs, key.Value):
 			input, err := env.readText(v, kind.nonEmptyInputs)
 			errs.add(err)
+			pairErr = err
 			add(inputs, key, input)
 		case kind.moreInputs && key.Value == "inputs":
 			m, err := env.readStringMap(v)
 			errs.add(err)
+			pairErr = err
 			if m != nil {
 				more = m
 			}
 		default:
 			property, err := env.readProperty(key, v)
 			errs.add(err)
-			if kind.dropProperties || none && key.Value == "condition" {
-				continue
+			pairErr = err
+			if !kind.dropProperties && !(none && key.Value == "condition") {
+				add(out, copied(key), property)
 			}
-			add(out, copied(key), property)
+		}
+		var stop bool
+		if pairs, i, stop = env.nextPairs(pairErr, v, pairs, i, &strayed); stop {
+			break
 		}
 	}
+	env.endPairs(strayed)
 	if err := errs.err(); err != nil {
 		return nil, err
 	}

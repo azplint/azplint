@@ -250,9 +250,8 @@ func checkCase(t *testing.T, dir string, got *yaml.Node, gotErr error) {
 }
 
 // isStartOfDump reports whether want is a list of errors that ends with the
-// state of the server's parser, which has failed, and got is the start of the
-// list. After the first errors the server lists what its parser trips over.
+// server dumping the state of its parser, and got is that list up to the dump.
 func isStartOfDump(got, want string) bool {
 	errors, _, dumped := strings.Cut(want, " State:\n")
-	return dumped && (strings.HasPrefix(errors, got+"\n") || got == errors+" State:")
+	return dumped && got == errors+" State:"
 }

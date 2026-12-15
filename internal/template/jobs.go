@@ -44,7 +44,7 @@ func (env *Env) expandJobs(n *yaml.Node, stages bool) (*yaml.Node, error) {
 			switch {
 			case key == "variables":
 				env.step()
-				out, err := env.variables(value)
+				out, err := env.variables(value, true)
 				if out == nil {
 					out = sequenceNode()
 				}

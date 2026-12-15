@@ -1,0 +1,10 @@
+parameters:
+  - name: p
+    type: job
+    default: {job: j, condition: {a: {b: 1}}}
+trigger: none
+pr: none
+variables:
+  v: ${{ convertToJson(parameters.p) }}
+steps:
+  - script: echo

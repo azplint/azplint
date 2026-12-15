@@ -1,0 +1,12 @@
+parameters:
+  - name: p
+    type: object
+    default: {a: 1}
+trigger: none
+pr: none
+jobs:
+  - job: j
+    variables:
+      probe: ${{ parameters.p }}
+    steps:
+      - script: a

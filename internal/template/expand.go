@@ -209,6 +209,89 @@ func toNode(v expr.Value, at *yaml.Node) *yaml.Node {
 	return out
 }
 
+// tokenState is what the server's reader of a value it parsed has met.
+type tokenState struct {
+	// lost: a mapping wasn't expected, after which the ends of the mappings
+	// come one too early and the reader fails at the end.
+	lost bool
+	at   *yaml.Node // the first mapping that wasn't expected
+}
+
+// errEndOfTemplateObject ends the errors of a reader that got lost; the server
+// then dumps its state, which azplint doesn't give.
+var errEndOfTemplateObject = &endError{"Expected end of template object. State:"}
+
+// stray reports whether err says that value, a mapping, wasn't expected while
+// the server reads what it parsed: it then reads the pairs of value in place of
+// those after it, and the end of value ends the mapping (tokenState).
+func (env *Env) stray(err error, value *yaml.Node) bool {
+	if env.tokens == nil || env.tokens.lost || value.Kind != yaml.MappingNode || !isErrorAt(err, value, msgMappingNotExpected) {
+		return false
+	}
+	if env.tokens.at == nil {
+		env.tokens.at = value
+	}
+	return true
+}
+
+// nextPairs returns the pairs that a reader of a mapping goes on with after
+// the pair at i whose value is value, read with err, and the place before the
+// next one: the pairs of value, from their start, if it was stray. stop: a
+// reader inside got lost, and this one stops too.
+func (env *Env) nextPairs(err error, value *yaml.Node, pairs []*yaml.Node, i int, strayed *bool) (next []*yaml.Node, at int, stop bool) {
+	switch {
+	case env.lostInside():
+		return pairs, i, true
+	case env.stray(err, value):
+		*strayed = true
+		return value.Content, -2, false
+	}
+	return pairs, i, false
+}
+
+// endPairs ends a reader of a mapping: after a mapping that wasn't expected in
+// it, the ends after it end the mappings around.
+func (env *Env) endPairs(strayed bool) {
+	if strayed {
+		env.tokens.lost = true
+	}
+}
+
+// strayLeft reports whether one of errs is a mapping under root that wasn't
+// expected and wasn't read as stray: what the server reads after it isn't
+// known. Root itself, a mapping in place of a list, is only that error
+// (param_type_stepList_map).
+func strayLeft(errs errList, root *yaml.Node) bool {
+	for _, err := range errs {
+		if e, ok := err.(*Error); ok && e.node != nil && e.node != root && e.node.Kind == yaml.MappingNode && e.Err.Error() == msgMappingNotExpected {
+			return true
+		}
+	}
+	return false
+}
+
+// inSequence reports whether a sequence of root holds target.
+func inSequence(root, target *yaml.Node) bool {
+	for _, c := range root.Content {
+		if c == target {
+			return root.Kind == yaml.SequenceNode
+		}
+		if inSequence(c, target) {
+			return true
+		}
+	}
+	return false
+}
+
+// lostInside reports whether a reader of what is being read got lost.
+func (env *Env) lostInside() bool { return env.tokens != nil && env.tokens.lost }
+
+// isErrorAt reports whether err is msg at n, alone.
+func isErrorAt(err error, n *yaml.Node, msg string) bool {
+	e, ok := err.(*Error)
+	return ok && e.node == n && e.Err.Error() == msg
+}
+
 // eachPair calls visit for every pair of a mapping, following directives: in
 // place of one come the pairs of its value, if its branch is taken, once for
 // each item of an each. Errors don't end it.
