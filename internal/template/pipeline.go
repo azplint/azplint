@@ -15,19 +15,20 @@ import (
 	"github.com/azplint/azplint/internal/yamlout"
 )
 
-// ReadPipeline reads the YAML of a pipeline file, named as the server names it
-// ("/azure-pipelines.yml"), and returns its root node. A syntax error is a
-// *YAMLError.
-func ReadPipeline(data []byte, file string) (*yaml.Node, error) {
+// Expand reads the YAML of a pipeline file and expands it as the server does.
+// The server first checks the whole file, with each expression standing for
+// any value. Only if it finds no error does it evaluate the expressions. A
+// syntax error is a *YAMLError; a second document is an error the server lists
+// after those of the first.
+func Expand(data []byte, env *Env) (*yaml.Node, error) {
 	root, secondDocument, err := decodeFile(data)
 	switch {
 	case err == io.EOF: // the server is left with nothing
-		return nil, errors.Join(&Error{File: file, Err: errNoDocument}, &Error{Err: errObjectReference})
-	case secondDocument:
-		// The server lists the errors of the first document before it.
-		return nil, notImplemented("a file with more than one document")
+		return nil, errors.Join(&Error{File: env.File, Err: errNoDocument}, &Error{Err: errObjectReference})
+	case err != nil:
+		return nil, err
 	}
-	return root, err
+	return env.expandPipeline(root, secondDocument)
 }
 
 // markPlain marks the plain scalars that span lines, which yaml.v3 doesn't
@@ -41,26 +42,42 @@ func markPlain(n *yaml.Node) {
 	}
 }
 
-// ExpandPipeline expands a pipeline and returns it as the server writes it. The
-// server first checks the whole file, with each expression standing for any
-// value. Only if it finds no error does it evaluate the expressions.
-func ExpandPipeline(root *yaml.Node, env *Env) (*yaml.Node, error) {
-	if err := checkSupported(root); err != nil {
-		return nil, err
-	}
-	if hasExpression(root) {
-		return nil, env.notAllowed(root)
-	}
-	if err := env.expectMapping(root); err != nil {
-		return nil, err
-	}
+// expandPipeline expands the root of a pipeline file and returns the pipeline
+// as the server writes it.
+func (env *Env) expandPipeline(root *yaml.Node, secondDocument bool) (*yaml.Node, error) {
 	env.shared = nil // a new pipeline: start makes what its files share
 	env.start()
-	env.addRepositories(child(root, "resources"), false)
+	// withSecond adds the error of a second document, which the server lists
+	// after those of the first.
+	withSecond := func(err error) error {
+		if !secondDocument {
+			return err
+		}
+		return errors.Join(err, env.fileError(env.File, errStreamEnd))
+	}
 	before := *env
 	before.before = true
-	if _, errs := before.readRoot(root); len(errs) > 0 {
+	if readerFailure(root, nil) != nil {
+		var read errList
+		if root.Kind == yaml.MappingNode { // readRoot reads a mapping only
+			_, read = before.readRoot(root)
+		}
+		if err := readerFailed(root, read, env.File, &Error{Err: errObjectReference}); err != nil {
+			return nil, err
+		}
+	}
+	if hasExpression(root) {
+		return nil, withSecond(env.notAllowed(root))
+	}
+	if err := env.expectMapping(root); err != nil {
+		return nil, withSecond(err)
+	}
+	env.addRepositories(child(root, "resources"), false)
+	if _, errs := before.readRoot(root); len(errs) > 0 || secondDocument {
 		slices.SortStableFunc(errs, comparePlaces)
+		if secondDocument { // after the errors of the first, if there is room
+			errs.add(env.fileError(env.File, errStreamEnd))
+		}
 		return nil, firstErrors(errs)
 	}
 	if err := env.setParameters(child(root, "parameters")); err != nil {

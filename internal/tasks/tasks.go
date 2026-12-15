@@ -55,7 +55,7 @@ type Input struct {
 // A task has an id, which stays when it is renamed: ShellScript is the old
 // name of Bash. Each of its names takes every version of the id.
 type List struct {
-	ids      map[string]string // by name in lower case
+	ids      map[string]string // by name in lower case; "" if tasks share it
 	versions map[string][]Version
 }
 
@@ -69,30 +69,42 @@ var Builtin = sync.OnceValue(func() *List {
 	if err != nil {
 		panic(err)
 	}
-	l := NewList(versions)
-	// Known by their ids only: no step can name them.
-	l.versions[CheckoutID] = []Version{{ID: CheckoutID, Name: "Checkout", Major: 1, Agent: true}}
-	l.versions[DownloadID] = []Version{{ID: DownloadID, Name: "Download", Major: 1, Agent: true}}
-	return l
+	return NewList(versions)
 })
 
-// NewList returns a list of the given versions.
+// NewList returns a list of the given versions, and of the tasks of the steps
+// checkout and download.
 func NewList(versions []Version) *List {
-	l := &List{ids: map[string]string{}, versions: map[string][]Version{}}
+	l := &List{ids: map[string]string{}, versions: map[string][]Version{
+		// Known by their ids only: no step can name them.
+		CheckoutID: {{ID: CheckoutID, Name: "Checkout", Major: 1, Agent: true}},
+		DownloadID: {{ID: DownloadID, Name: "Download", Major: 1, Agent: true}},
+	}}
 	for _, v := range versions {
-		l.ids[strings.ToLower(v.Name)] = v.ID
+		name := strings.ToLower(v.Name)
+		if id, ok := l.ids[name]; ok && id != v.ID {
+			l.ids[name] = "" // two tasks, from two extensions or one and the server
+		} else {
+			l.ids[name] = v.ID
+		}
 		l.versions[v.ID] = append(l.versions[v.ID], v)
 	}
 	return l
 }
 
 // Versions returns the versions of a task, given by its name in any case or by
-// its id, or nil if there is no such task.
+// its id, or nil if there is no such task or more than one has the name.
 func (l *List) Versions(task string) []Version {
 	if id, ok := parseID(task); ok {
 		return l.versions[id]
 	}
 	return l.versions[l.ids[strings.ToLower(task)]]
+}
+
+// Shared reports whether more than one task has the name.
+func (l *List) Shared(name string) bool {
+	id, ok := l.ids[strings.ToLower(name)]
+	return ok && id == ""
 }
 
 // Read reads what Write has written.

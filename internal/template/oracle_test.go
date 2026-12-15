@@ -161,10 +161,7 @@ func expandFile(path, name string) (*yaml.Node, error) {
 	if err != nil {
 		return nil, err
 	}
-	root, err := ReadPipeline(data, "/azure-pipelines.yml")
-	if err != nil {
-		return nil, err
-	}
+
 	var run struct{ TemplateParameters map[string]string }
 	if data, err := os.ReadFile(filepath.Join(filepath.Dir(path), "case.json")); err == nil {
 		if err := json.Unmarshal(data, &run); err != nil {
@@ -176,7 +173,7 @@ func expandFile(path, name string) (*yaml.Node, error) {
 	if entries, err := os.ReadDir(filepath.Dir(path)); err == nil && slices.ContainsFunc(entries, isTemplateFile) {
 		branch = "refs/heads/case/template/" + name
 	}
-	return ExpandPipeline(root, &Env{
+	return Expand(data, &Env{
 		File:       "/azure-pipelines.yml",
 		System:     SystemVariables(branch, "<commit>"),
 		Parameters: run.TemplateParameters,
@@ -237,5 +234,5 @@ func checkCase(t *testing.T, dir string, got *yaml.Node, gotErr error) {
 // list. After the first errors the server lists what its parser trips over.
 func isStartOfDump(got, want string) bool {
 	errors, _, dumped := strings.Cut(want, " State:\n")
-	return dumped && strings.HasPrefix(errors, got+"\n")
+	return dumped && (strings.HasPrefix(errors, got+"\n") || got == errors+" State:")
 }

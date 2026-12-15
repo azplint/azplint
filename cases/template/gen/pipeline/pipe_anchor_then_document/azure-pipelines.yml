@@ -1,0 +1,6 @@
+trigger: none
+pr: none
+steps:
+  - script: &a x
+---
+x: 1

@@ -1,0 +1,4 @@
+PipelineValidationException
+/azure-pipelines.yml (Line: 1, Col: 1): Unexpected value 'trigerr'
+/azure-pipelines.yml: Expected mapping end
+Object reference not set to an instance of an object.

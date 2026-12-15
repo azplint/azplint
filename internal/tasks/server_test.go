@@ -1,13 +1,9 @@
-package main
+package tasks
 
 import (
-	"fmt"
-	"net/http"
-	"net/http/httptest"
 	"reflect"
+	"strings"
 	"testing"
-
-	"github.com/azplint/azplint/internal/tasks"
 )
 
 // A task as the server gives it, shortened.
@@ -26,33 +22,18 @@ const answer = `{"count": 1, "value": [{
 	]
 }]}`
 
-func TestGetTasks(t *testing.T) {
-	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if _, token, _ := r.BasicAuth(); token != "secret" {
-			w.WriteHeader(http.StatusNonAuthoritativeInfo) // as the server does
-			return
-		}
-		if r.URL.Path != "/org/_apis/distributedtask/tasks" {
-			t.Errorf("asked for %s", r.URL.Path)
-		}
-		fmt.Fprint(w, answer)
-	}))
-	defer server.Close()
-
-	if _, err := getTasks(server.URL+"/org", "wrong"); err == nil {
-		t.Error("a wrong token: no error")
-	}
-	got, err := getTasks(server.URL+"/org/", "secret")
+func TestFromServer(t *testing.T) {
+	got, err := FromServer(strings.NewReader(answer), false)
 	if err != nil {
 		t.Fatal(err)
 	}
 	if len(got) != 1 {
 		t.Fatalf("got %d tasks", len(got))
 	}
-	want := tasks.Version{
+	want := Version{
 		ID: "x", Name: "Delay", Major: 1, Server: true, Deprecated: true, Retired: "2024-01-31",
 		Handlers: []string{"Node16", "Node20_1"},
-		Inputs: []tasks.Input{
+		Inputs: []Input{
 			{Name: "text", Aliases: []string{"t"}, Required: true},
 			{Name: "withDefault", Type: "boolean"},
 			{Name: "hidden", Type: "int"},
@@ -61,7 +42,7 @@ func TestGetTasks(t *testing.T) {
 			{Name: "bound", Type: "pickList"},
 		},
 	}
-	if v := got[0].version(); !reflect.DeepEqual(v, want) {
-		t.Errorf("got  %+v\nwant %+v", v, want)
+	if !reflect.DeepEqual(got[0], want) {
+		t.Errorf("got  %+v\nwant %+v", got[0], want)
 	}
 }

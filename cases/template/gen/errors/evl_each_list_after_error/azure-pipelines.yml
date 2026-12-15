@@ -1,0 +1,8 @@
+trigger: none
+pr: none
+steps:
+  - script: a
+    foo: x
+    ${{ each i in split('1', ',') }}:
+      - b
+    bar: x

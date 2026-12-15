@@ -1,6 +1,9 @@
 package main
 
 import (
+	"fmt"
+	"net/http"
+	"net/http/httptest"
 	"os"
 	"path/filepath"
 	"strings"
@@ -90,5 +93,80 @@ func checkOutput(t *testing.T, name, got, want string) {
 	t.Helper()
 	if want == "" && got != "" || !strings.Contains(got, want) {
 		t.Errorf("%s is %q, want %q in it", name, got, want)
+	}
+}
+
+// organization answers as an organization with a project, "web", whose tasks
+// are CmdLine, FromExtension and two named Shared, and whose pool is Default.
+var organization = map[string]string{
+	"/org/_apis/distributedtask/tasks": `{"value": [
+		{"id": "d9bafed4-0b18-4f58-968d-86655b4d2ce9", "name": "CmdLine", "version": {"major": 2}, "runsOn": ["Agent"]},
+		{"id": "b", "name": "FromExtension", "version": {"major": 1}, "runsOn": ["Agent"], "contributionIdentifier": "x.y"},
+		{"id": "c", "name": "Shared", "version": {"major": 1}, "runsOn": ["Agent"], "contributionIdentifier": "x.y"},
+		{"id": "d", "name": "Shared", "version": {"major": 1}, "runsOn": ["Agent"], "contributionIdentifier": "x.z"}]}`,
+	"/org/_apis/projects/web":                     `{"id": "id-1", "name": "Web"}`,
+	"/org/_apis/git/repositories":                 `{"value": [{"name": "web", "project": {"name": "Web"}}]}`,
+	"/org/web/_apis/pipelines":                    `{"value": []}`,
+	"/org/web/_apis/serviceendpoint/endpoints":    `{"value": []}`,
+	"/org/web/_apis/distributedtask/queues":       `{"value": [{"name": "Default"}]}`,
+	"/org/web/_apis/distributedtask/environments": `{"value": []}`,
+}
+
+func TestOrganization(t *testing.T) {
+	s := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		answer, ok := organization[r.URL.Path]
+		if _, token, _ := r.BasicAuth(); !ok || token != "secret" {
+			w.WriteHeader(http.StatusNotFound)
+			return
+		}
+		fmt.Fprint(w, answer)
+	}))
+	defer s.Close()
+	t.Setenv("AZURE_DEVOPS_TOKEN", "secret")
+
+	dir := t.TempDir()
+	write := func(name, text string) string {
+		path := filepath.Join(dir, name)
+		if err := os.WriteFile(path, []byte(text), 0o644); err != nil {
+			t.Fatal(err)
+		}
+		return path
+	}
+	extension := write("extension.yml", "steps:\n  - task: FromExtension@1\n")
+	unknown := write("unknown.yml", "steps:\n  - task: Unknown@1\n")
+	project := write("project.yml", "steps:\n  - script: ${{ variables['System.TeamProject'] }}\n")
+	checkout := write("checkout.yml", "steps:\n  - checkout: self\n")
+	shared := write("shared.yml", "steps:\n  - task: Shared@1\n")
+	fullName := write("full.yml", "steps:\n  - task: x.y.c.FromExtension@1\n")
+	pool := write("pool.yml", "jobs:\n- job: a\n  uses: {pools: [Other]}\n  steps: [{script: echo}]\n")
+	org := s.URL + "/org"
+
+	tests := []struct {
+		name           string
+		args           []string
+		code           int
+		stdout, stderr string
+	}{
+		{"task of an extension", []string{"expand", "--org", org, "--project", "web", extension}, exitOK, "task: FromExtension@1", ""},
+		{"unknown task", []string{"expand", "--org", org, "--project", "web", unknown}, exitInvalid, "", "A task is missing."},
+		{"project", []string{"expand", "--org", org, "--project", "web", project}, exitOK, "script: Web", ""},
+		{"project given", []string{"expand", "--org", org, "--project", "web", "--var", "system.teamProject=x", project}, exitOK, "script: x", ""},
+		{"checkout", []string{"expand", "--org", org, "--project", "web", checkout}, exitOK, "repository: self", ""},
+		{"shared name", []string{"expand", "--org", org, "--project", "web", shared}, exitUnsupported, "", "more than one task"},
+		{"name with the extension", []string{"expand", "--org", org, "--project", "web", fullName}, exitUnsupported, "", "named with its extension"},
+		{"unknown pool", []string{"expand", "--org", org, "--project", "web", pool}, exitInvalid, "", "the pool 'Other'"},
+		{"no project", []string{"expand", "--org", org, project}, exitFailed, "", "go together"},
+		{"unknown project", []string{"expand", "--org", org, "--project", "none", project}, exitFailed, "", "azplint:"},
+		{"http", []string{"expand", "--org", "http://dev.azure.com/x", "--project", "web", project}, exitFailed, "", "https only"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			var stdout, stderr strings.Builder
+			if code := run(tt.args, &stdout, &stderr); code != tt.code {
+				t.Errorf("exit code %d, want %d", code, tt.code)
+			}
+			checkOutput(t, "stdout", stdout.String(), tt.stdout)
+			checkOutput(t, "stderr", stderr.String(), tt.stderr)
+		})
 	}
 }

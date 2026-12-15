@@ -11,11 +11,14 @@ import (
 	"path/filepath"
 	"strings"
 
+	"github.com/azplint/azplint/internal/azdo"
+	"github.com/azplint/azplint/internal/tasks"
 	"github.com/azplint/azplint/internal/template"
 	"github.com/azplint/azplint/internal/yamlout"
 )
 
-const usage = `usage: azplint expand [--param name=value]... [--var name=value]... [--repo alias=dir]... [file]
+const usage = `usage: azplint expand [--param name=value]... [--var name=value]... [--repo alias=dir]...
+                      [--org URL --project name] [file]
 
 expand prints the pipeline as Azure Pipelines expands it.
 file defaults to azure-pipelines.yml.
@@ -25,6 +28,10 @@ file defaults to azure-pipelines.yml.
            the others are those of a run started by hand on the branch main
   --repo   where a repository of resources is, for templates read from it
            (file@alias): the folder of its clone, at the ref the pipeline names
+  --org    the organization, such as https://dev.azure.com/name, to check
+           against its tasks and what its project has; the token is
+           AZURE_DEVOPS_TOKEN
+  --project  the project of the pipeline, with --org
 `
 
 // The exit codes.
@@ -49,37 +56,52 @@ func run(args []string, stdout, stderr io.Writer) int {
 		return exitFailed
 	}
 
-	params := map[string]string{}
-	variables := map[string]string{}
-	repos := map[string]string{} // folders, by alias
+	o := options{
+		file:      "azure-pipelines.yml",
+		params:    map[string]string{},
+		variables: map[string]string{},
+		repos:     map[string]string{},
+	}
 	flags := flag.NewFlagSet("expand", flag.ContinueOnError)
 	flags.SetOutput(stderr)
 	flags.Usage = func() { fmt.Fprint(stderr, usage) }
-	flags.Func("param", "", func(s string) error { return setPair(params, s) })
-	flags.Func("var", "", func(s string) error { return setPair(variables, s) })
-	flags.Func("repo", "", func(s string) error { return setPair(repos, s) })
+	flags.Func("param", "", func(s string) error { return setPair(o.params, s) })
+	flags.Func("var", "", func(s string) error { return setPair(o.variables, s) })
+	flags.Func("repo", "", func(s string) error { return setPair(o.repos, s) })
+	flags.StringVar(&o.org, "org", "", "")
+	flags.StringVar(&o.project, "project", "", "")
 	if err := flags.Parse(args[1:]); err != nil {
 		return exitFailed
 	}
-	file := "azure-pipelines.yml"
 	switch flags.NArg() {
 	case 0:
 	case 1:
-		file = flags.Arg(0)
+		o.file = flags.Arg(0)
 	default:
 		fmt.Fprint(stderr, usage)
 		return exitFailed
 	}
-	return expand(file, params, withDefaults(variables), repos, stdout, stderr)
+	if (o.org == "") != (o.project == "") {
+		fmt.Fprintln(stderr, "azplint: --org and --project go together")
+		return exitFailed
+	}
+	o.variables = withDefaults(o.variables)
+	return expand(o, stdout, stderr)
+}
+
+// options are what expand is given.
+type options struct {
+	file              string
+	params, variables map[string]string
+	repos             map[string]string // folders, by alias
+	org, project      string
 }
 
 // withDefaults adds the variables of the server that aren't given.
 func withDefaults(given map[string]string) map[string]string {
 	branch := "refs/heads/main"
-	for name, value := range given {
-		if strings.EqualFold(name, "Build.SourceBranch") {
-			branch = value
-		}
+	if value, ok := lookup(given, "Build.SourceBranch"); ok {
+		branch = value
 	}
 	// The commit isn't known: nothing is better than a made-up one.
 	variables := template.SystemVariables(branch, "")
@@ -99,46 +121,84 @@ func setPair(m map[string]string, pair string) error {
 	return nil
 }
 
+// lookup returns the value of name in m, in any case.
+func lookup(m map[string]string, name string) (string, bool) {
+	for old, value := range m {
+		if strings.EqualFold(old, name) {
+			return value, true
+		}
+	}
+	return "", false
+}
+
 // set sets a value, in place of one whose name differs in case only.
 func set(m map[string]string, name, value string) {
 	maps.DeleteFunc(m, func(old, _ string) bool { return strings.EqualFold(old, name) })
 	m[name] = value
 }
 
-func expand(file string, params, variables, repos map[string]string, stdout, stderr io.Writer) int {
-	data, err := os.ReadFile(file)
+func expand(o options, stdout, stderr io.Writer) int {
+	data, err := os.ReadFile(o.file)
 	if err != nil {
 		fmt.Fprintln(stderr, "azplint:", err)
 		return exitFailed
 	}
-	repoRoot, name := repository(file)
-	root, err := template.ReadPipeline(data, name)
-	if err != nil {
-		return report(file, err, stderr)
-	}
-	pipeline, err := template.ExpandPipeline(root, &template.Env{
+	repoRoot, name := repository(o.file)
+	env := &template.Env{
 		File:       name,
-		System:     variables,
-		Parameters: params,
+		System:     o.variables,
+		Parameters: o.params,
 		WarnTask:   func(err error) { fmt.Fprintln(stderr, "warning:", err) },
 		Repository: &template.Repository{Files: os.DirFS(repoRoot)},
 		OpenRepository: func(r template.RepositoryResource) (*template.Repository, error) {
-			for alias, dir := range repos {
-				if strings.EqualFold(alias, r.Alias) {
-					return &template.Repository{Files: os.DirFS(dir)}, nil
-				}
+			if dir, ok := lookup(o.repos, r.Alias); ok {
+				return &template.Repository{Files: os.DirFS(dir)}, nil
 			}
 			return nil, &template.NotImplementedError{What: "the files of repository " + r.Alias + ": give them with --repo " + r.Alias + "=dir"}
 		},
-	})
+	}
+	if o.org != "" {
+		if err := fromOrganization(env, o.org, o.project); err != nil {
+			fmt.Fprintln(stderr, "azplint:", err)
+			return exitFailed
+		}
+	}
+	pipeline, err := template.Expand(data, env)
 	if err != nil {
-		return report(file, err, stderr)
+		return report(o.file, err, stderr)
 	}
 	if _, err := io.WriteString(stdout, yamlout.Marshal(pipeline)); err != nil {
 		fmt.Fprintln(stderr, "azplint:", err)
 		return exitFailed
 	}
 	return exitOK
+}
+
+// fromOrganization sets what env knows of the organization: its tasks, with
+// those of its extensions, and what its project has.
+func fromOrganization(env *template.Env, org, project string) error {
+	client, err := azdo.New(org, project, os.Getenv("AZURE_DEVOPS_TOKEN"))
+	if err != nil {
+		return err
+	}
+	versions, err := client.Tasks(true)
+	if err != nil {
+		return err
+	}
+	env.Organization, err = client.Organization()
+	if err != nil {
+		return err
+	}
+	for name, value := range map[string]string{
+		"System.TeamProject":   env.Organization.Project,
+		"System.TeamProjectId": env.Organization.ProjectID,
+	} {
+		if _, ok := lookup(env.System, name); !ok {
+			env.System[name] = value
+		}
+	}
+	env.Tasks = tasks.NewList(versions)
+	return nil
 }
 
 // repository returns the root of the git repository that file is in, or its

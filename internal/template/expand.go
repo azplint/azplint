@@ -1,6 +1,7 @@
 package template
 
 import (
+	"errors"
 	"maps"
 	"slices"
 
@@ -210,23 +211,42 @@ func toNode(v expr.Value, at *yaml.Node) *yaml.Node {
 // eachPair calls visit for every pair of a mapping, following directives: in
 // place of one come the pairs of its value, if its branch is taken, once for
 // each item of an each. Errors don't end it.
+//
+// A list in place of the mapping of a directive leaves the server's parser
+// lost, after which it fails.
 func (env *Env) eachPair(n *yaml.Node, visit func(env *Env, key, value *yaml.Node) error) error {
+	lost, err := env.walkPairs(n, visit)
+	if lost {
+		err = errors.Join(err, env.fileError(env.File, errObjectReference))
+	}
+	return err
+}
+
+// walkPairs is eachPair, which tells whether the server's parser got lost: what
+// it lists then depends on what reads the mapping.
+func (env *Env) walkPairs(n *yaml.Node, visit func(env *Env, key, value *yaml.Node) error) (lost bool, err error) {
+	var errs errList
+	env.pairs(n, visit, &errs, &lost)
+	return lost, errs.err()
+}
+
+// pairs is walkPairs adding to errs. It reports whether the walk ended, which
+// ends that of the mappings around it too: their pairs are one mapping.
+func (env *Env) pairs(n *yaml.Node, visit func(env *Env, key, value *yaml.Node) error, errs *errList, lost *bool) (ended bool) {
 	// inserted visits the pairs of the value of a directive.
-	inserted := func(env *Env, d *directive, value *yaml.Node) error {
-		if value.Kind == yaml.SequenceNode && d.name != "insert" {
-			return notImplemented("a list in an " + d.name + " among keys") // the server fails in its parser
-		}
+	inserted := func(env *Env, value *yaml.Node) bool {
 		m, err := env.evaluate(value)
 		if err != nil {
-			return err
+			errs.add(err)
+			return false
 		}
 		if m.Kind != yaml.MappingNode {
-			return env.errorf(m, "Expected a mapping")
+			errs.add(env.errorf(m, "Expected a mapping"))
+			return false
 		}
-		return env.eachPair(m, visit)
+		return env.pairs(m, visit, errs, lost)
 	}
 
-	var errs errList
 	var branches ifChain
 	for i := 0; i+1 < len(n.Content); i += 2 {
 		key, value := n.Content[i], n.Content[i+1]
@@ -239,24 +259,50 @@ func (env *Env) eachPair(n *yaml.Node, visit func(env *Env, key, value *yaml.Nod
 			errs.add(visit(env, key, value)) // an else after it still belongs to the if before it
 		case d.name == "insert":
 			branches = noIf
-			errs.add(inserted(env, d, value))
+			if inserted(env, value) {
+				return true
+			}
+		case d.name == "each" && value.Kind == yaml.SequenceNode:
+			branches = noIf
+			errs.add(env.loop(d, key, func(env *Env) error {
+				return env.errorf(value, "Expected a mapping") // in each turn, and then lost
+			}))
+			if len(*errs) > 0 {
+				*lost = true
+				return true
+			}
 		case d.name == "each":
 			branches = noIf
-			errs.add(env.loop(d, key, func(env *Env) error { return inserted(env, d, value) }))
+			ended := false
+			errs.add(env.loop(d, key, func(env *Env) error {
+				ended = ended || inserted(env, value)
+				return nil
+			}))
+			if ended {
+				return true
+			}
 		case branches.isOrphan(d):
 			errs.add(env.orphanError(d, key))
 			errs.add(visit(env, asText(key), value))
 		default:
 			take, err := branches.take(env, d, key)
 			errs.add(err)
-			if take {
-				errs.add(inserted(env, d, value))
-			} else if value.Kind == yaml.SequenceNode {
-				errs.add(notImplemented("a list in an " + d.name + " among keys"))
+			switch {
+			case take && value.Kind == yaml.SequenceNode:
+				errs.add(env.errorf(value, "Expected a mapping"))
+				*lost = true
+				return true
+			case take:
+				if inserted(env, value) {
+					return true
+				}
+			case value.Kind == yaml.SequenceNode: // a branch not taken: the server fails
+				errs.add(env.fileError(env.File, errObjectReference))
+				return true
 			}
 		}
 	}
-	return errs.err()
+	return false
 }
 
 // eachItem is eachPair for the items of a sequence. A directive there is an

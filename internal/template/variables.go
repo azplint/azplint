@@ -106,7 +106,7 @@ func (env *Env) variableItem(item *yaml.Node) (*yaml.Node, error) {
 	seen := keySet{}
 	first := ""         // the first key, which says what the item is
 	var nameErr errList // reported with the first error of the values, or last
-	err := env.eachPair(item, func(env *Env, key, value *yaml.Node) error {
+	lost, err := env.walkPairs(item, func(env *Env, key, value *yaml.Node) error {
 		if first != "" && itemKeys[first] == nil {
 			return nil // the first key says nothing: the server reads no more of the item
 		}
@@ -154,8 +154,11 @@ func (env *Env) variableItem(item *yaml.Node) (*yaml.Node, error) {
 		add(out, plain(key.Value), v)
 		return nil
 	})
-	if first == "" {
+	switch {
+	case first == "": // also when the parser got lost
 		err = errors.Join(err, env.errorf(item, msgExpectedPair))
+	case lost: // the server dumps the state of its parser, which starts so
+		err = errors.Join(err, env.fileError(env.File, &endError{"Unexpected state while attempting to read the mapping end. State:"}))
 	}
 	if err = errors.Join(err, nameErr.err()); err != nil {
 		return nil, err

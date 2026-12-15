@@ -1,0 +1,11 @@
+trigger: none
+pr: none
+parameters:
+  - name: e
+    type: object
+    default: []
+steps:
+  - script: a
+    ${{ each i in parameters.e }}:
+      - b
+    bar: x

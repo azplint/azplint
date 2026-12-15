@@ -1,0 +1,3 @@
+PipelineValidationException
+/azure-pipelines.yml: Anchors are not currently supported. Remove the anchor 'a'
+Object reference not set to an instance of an object.

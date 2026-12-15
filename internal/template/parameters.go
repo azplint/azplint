@@ -2,6 +2,7 @@ package template
 
 import (
 	"errors"
+	"io"
 	"maps"
 	"slices"
 	"strings"
@@ -224,12 +225,17 @@ func (env *Env) givenValue(p parameter, text string) (expr.Value, error) {
 	if p.kind == "string" || p.kind == "number" || p.kind == "boolean" {
 		return p.convert(text)
 	}
-	n, err := ReadPipeline([]byte(text), "")
-	if err != nil {
+	n, secondDocument, err := decodeFile([]byte(text))
+	switch {
+	case err == io.EOF: // only comments
+		return expr.Value{}, errors.Join(p.notValid(), &Error{Err: errNoDocument}, &Error{Err: errObjectReference})
+	case err != nil:
 		return expr.Value{}, errors.Join(p.notValid(), err)
+	case secondDocument:
+		return expr.Value{}, notImplemented("a value with more than one document")
 	}
-	if what := missingYAML(n); what != "" {
-		return expr.Value{}, notImplemented(what)
+	if at := readerFailure(n, nil); at != nil {
+		return expr.Value{}, errors.Join(p.notValid(), readerError(at, ""))
 	}
 	outside := *env
 	outside.File = ""

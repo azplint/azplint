@@ -146,15 +146,17 @@ func (l errList) err() error {
 // comparePlaces compares where two errors are in the file. One without a place
 // comes first.
 func comparePlaces(a, b error) int {
-	var none Error
-	errA, errB := &none, &none
-	if e, ok := errors.AsType[*Error](a); ok {
-		errA = e
+	lineA, colA := place(a)
+	lineB, colB := place(b)
+	return cmp.Or(cmp.Compare(lineA, lineB), cmp.Compare(colA, colB))
+}
+
+// place returns the line and column of an error, 0 if it has none.
+func place(err error) (line, col int) {
+	if e, ok := errors.AsType[*Error](err); ok {
+		return e.Line, e.Col
 	}
-	if e, ok := errors.AsType[*Error](b); ok {
-		errB = e
-	}
-	return cmp.Or(cmp.Compare(errA.Line, errB.Line), cmp.Compare(errA.Col, errB.Col))
+	return 0, 0
 }
 
 // turnOfError returns the turn in which the node of an error of reading was

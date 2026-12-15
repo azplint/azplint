@@ -265,6 +265,7 @@ func (env *Env) openFile(item *yaml.Node, keys []string) (t *Env, root, passed *
 		File:           p,
 		System:         env.System,
 		WarnTask:       env.WarnTask,
+		Tasks:          env.Tasks,
 		Organization:   env.Organization,
 		Repository:     env.Repository,
 		OpenRepository: env.OpenRepository,
@@ -275,12 +276,17 @@ func (env *Env) openFile(item *yaml.Node, keys []string) (t *Env, root, passed *
 	t.start()
 	before := *t
 	before.before = true
-	if errs := before.checkTemplate(root, keys); len(errs) > 0 || secondDocument != nil {
+	errs := before.checkTemplate(root, keys)
+	// The server is left with nothing, and fails in the file that refers to it.
+	if err := readerFailed(root, errs, p, env.fileError(env.File, errObjectReference)); err != nil {
+		env.shared.failed = true
+		return nil, nil, nil, err
+	}
+	if len(errs) > 0 || secondDocument != nil {
 		env.shared.failed = true
 		slices.SortStableFunc(errs, comparePlaces)
-		errs = errs.limited()
-		errs.add(secondDocument)
-		return nil, nil, nil, errs.err()
+		errs.add(secondDocument) // after the errors of the first, if there is room
+		return nil, nil, nil, errs.limited().err()
 	}
 	return t, root, passed, nil
 }
@@ -477,9 +483,6 @@ func (env *Env) load(ref string) (p string, root *yaml.Node, secondDocument bool
 	}
 	if err != nil {
 		return "", nil, false, err
-	}
-	if what := missingYAML(root); what != "" {
-		return "", nil, false, notImplemented(what)
 	}
 	return p, root, secondDocument, nil
 }

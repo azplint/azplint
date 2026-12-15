@@ -7,6 +7,7 @@ import (
 	"go.yaml.in/yaml/v3"
 
 	"github.com/azplint/azplint/internal/expr"
+	"github.com/azplint/azplint/internal/tasks"
 )
 
 // Env is what is known at a place in a file.
@@ -16,10 +17,13 @@ type Env struct {
 	System map[string]string
 	// Parameters are the values the run is started with.
 	Parameters map[string]string
-	// WarnTask, if set, is called with the error of a task azplint doesn't
-	// know, and the pipeline expands all the same: the task may come from an
-	// extension.
+	// WarnTask, if set and Tasks is nil, is called with the error of a task
+	// azplint doesn't know, and the pipeline expands all the same: the task
+	// may come from an extension.
 	WarnTask func(error)
+	// Tasks are the tasks the organization has. If nil, they are those
+	// built into the server.
+	Tasks *tasks.List
 	// Organization is what is known of the organization and the project. If
 	// nil, nothing is, and what it would check isn't checked.
 	Organization *Organization

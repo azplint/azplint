@@ -110,15 +110,16 @@ func (env *Env) checkSteps(job string, steps []*yaml.Node, c stepChecks) error {
 // checkTask checks the task of a step, if it has one, and returns it: the
 // steps downloadBuild and getPackage don't. The task must be one the server
 // knows and that runs where the job runs. An unknown one is a warning if
-// env.WarnTask is set.
+// env.WarnTask is set and the tasks are the built-in ones: it may be from an
+// extension.
 func (env *Env) checkTask(step *yaml.Node, job, name string, server bool) (tasks.Version, error) {
 	ref := text(step, "task")
 	if ref == "" {
 		return tasks.Version{}, nil
 	}
-	task, err := findTask(ref, job, name)
+	task, err := env.findTask(ref, job, name)
 	switch {
-	case err != nil && env.WarnTask != nil:
+	case err != nil && env.WarnTask != nil && env.Tasks == nil:
 		env.WarnTask(err)
 		return task, nil
 	case err != nil:
@@ -134,9 +135,21 @@ func (env *Env) checkTask(step *yaml.Node, job, name string, server bool) (tasks
 
 // findTask finds the task a step asks for. The server knows major versions
 // only: no task has the version 2.0.0.
-func findTask(task, job, step string) (tasks.Version, error) {
+func (env *Env) findTask(task, job, step string) (tasks.Version, error) {
 	name, version, _ := strings.Cut(task, "@")
-	versions := tasks.Builtin().Versions(name)
+	list := env.Tasks
+	if list == nil {
+		list = tasks.Builtin()
+	}
+	versions := list.Versions(name)
+	switch {
+	case list.Shared(name):
+		return tasks.Version{}, notImplemented("a task whose name more than one task has: " + name)
+	case len(versions) == 0 && env.Tasks != nil && strings.Contains(name, "."):
+		// The tasks of the organization don't say by what full names, with
+		// their extension, they can be named.
+		return tasks.Version{}, notImplemented("a task named with its extension: " + name)
+	}
 	if len(versions) == 0 || strings.Contains(version, ".") {
 		return tasks.Version{}, serverErrorf("A task is missing. The pipeline references a task called '%s'. This usually indicates the task isn't installed, and you may be able to install it from the Marketplace: https://marketplace.visualstudio.com. (Task version %s, job '%s', step '%s'.)", name, version, job, step)
 	}

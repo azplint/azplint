@@ -1,0 +1,11 @@
+PipelineValidationException
+/azure-pipelines.yml (Line: 5, Col: 5): Unexpected value 'k0'
+/azure-pipelines.yml (Line: 6, Col: 5): Unexpected value 'k1'
+/azure-pipelines.yml (Line: 7, Col: 5): Unexpected value 'k2'
+/azure-pipelines.yml (Line: 8, Col: 5): Unexpected value 'k3'
+/azure-pipelines.yml (Line: 9, Col: 5): Unexpected value 'k4'
+/azure-pipelines.yml (Line: 10, Col: 5): Unexpected value 'k5'
+/azure-pipelines.yml (Line: 11, Col: 5): Unexpected value 'k6'
+/azure-pipelines.yml (Line: 12, Col: 5): Unexpected value 'k7'
+/azure-pipelines.yml (Line: 13, Col: 5): Unexpected value 'k8'
+/azure-pipelines.yml (Line: 14, Col: 5): Unexpected value 'k9'
