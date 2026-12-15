@@ -1,0 +1,13 @@
+resources:
+  containers:
+  - container: t
+    image: u
+  repositories: []
+stages:
+- stage: __default
+  jobs:
+  - job: Job
+    steps:
+    - task: CmdLine@2
+      inputs:
+        script: a

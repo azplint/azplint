@@ -1,0 +1,16 @@
+trigger: none
+pr: none
+resources:
+  containers:
+    - container: c
+      image: ubuntu:22.04
+extends:
+  template: e1.yml
+  parameters:
+    stages:
+      - stage: s
+        jobs:
+          - job: j
+            container: c
+            steps:
+              - script: a

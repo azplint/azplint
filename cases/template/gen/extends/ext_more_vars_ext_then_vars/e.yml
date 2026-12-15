@@ -1,0 +1,4 @@
+extends:
+  template: f.yml
+variables:
+  a: 1

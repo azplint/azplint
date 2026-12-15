@@ -1,0 +1,6 @@
+variables:
+  b: 1
+jobs:
+  - job: a-b
+    steps:
+      - script: a

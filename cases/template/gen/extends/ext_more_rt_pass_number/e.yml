@@ -1,0 +1,5 @@
+parameters:
+  - name: p
+    type: string
+steps:
+  - script: ${{ parameters.p }}

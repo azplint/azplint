@@ -1,0 +1,5 @@
+container: ubuntu
+trigger: none
+pr: none
+extends:
+  template: e.yml

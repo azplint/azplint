@@ -1,0 +1,5 @@
+pr: none
+trigger:
+  - main
+extends:
+  template: e.yml

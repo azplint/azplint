@@ -1,0 +1,6 @@
+parameters:
+  - name: p
+    type: stepList
+    default: []
+steps:
+  - ${{ parameters.p }}

@@ -1,0 +1,4 @@
+jobs:
+  - job: j
+    steps:
+      - bash: b

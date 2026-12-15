@@ -1,0 +1,12 @@
+parameters:
+- name: r
+  type: number
+  default: 2
+stages:
+- stage: __default
+  jobs:
+  - job: Job
+    steps:
+    - task: CmdLine@2
+      inputs:
+        script: 2

@@ -1,0 +1,3 @@
+${{ if true }}:
+  steps:
+    - script: a

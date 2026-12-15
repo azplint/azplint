@@ -1,0 +1,4 @@
+pr:
+  - dev
+steps:
+  - script: a

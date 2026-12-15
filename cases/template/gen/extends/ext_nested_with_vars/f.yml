@@ -1,0 +1,4 @@
+variables:
+  b: 2
+steps:
+  - script: a

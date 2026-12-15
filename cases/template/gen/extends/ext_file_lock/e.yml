@@ -1,0 +1,3 @@
+lockBehavior: sequential
+steps:
+  - script: a

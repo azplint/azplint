@@ -1,0 +1,7 @@
+parameters:
+  - name: stages
+    type: stageList
+extends:
+  template: e2.yml
+  parameters:
+    stages: ${{ parameters.stages }}

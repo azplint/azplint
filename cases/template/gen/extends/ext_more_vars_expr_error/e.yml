@@ -1,0 +1,4 @@
+variables:
+  a: ${{ eq(1 }}
+steps:
+  - script: a

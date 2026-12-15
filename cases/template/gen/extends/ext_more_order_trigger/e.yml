@@ -1,0 +1,6 @@
+variables:
+  a: 1
+trigger:
+  - dev
+steps:
+  - script: a

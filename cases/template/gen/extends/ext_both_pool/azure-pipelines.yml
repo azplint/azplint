@@ -1,0 +1,4 @@
+pr: none
+pool: a
+extends:
+  template: e.yml

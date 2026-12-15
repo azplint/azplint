@@ -1,0 +1,8 @@
+schedules:
+  - cron: '0 0 * * *'
+    branches:
+      include: [main]
+trigger: none
+pr: none
+extends:
+  template: e.yml

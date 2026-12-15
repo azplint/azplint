@@ -1,0 +1,6 @@
+resources:
+  containers:
+    - container: a
+      image: alpine
+steps:
+  - script: a

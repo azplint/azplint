@@ -1,0 +1,6 @@
+variables:
+  f: e.yml
+trigger: none
+pr: none
+extends:
+  template: ${{ variables.f }}

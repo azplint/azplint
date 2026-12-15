@@ -1,0 +1,6 @@
+parameters:
+  - name: r
+    type: string
+    default: d
+extends:
+  template: e.yml

@@ -1,0 +1,6 @@
+pr: none
+variables:
+  a: 1
+  c: 1
+extends:
+  template: e.yml

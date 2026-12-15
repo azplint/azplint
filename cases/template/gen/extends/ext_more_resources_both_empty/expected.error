@@ -1,0 +1,2 @@
+PipelineValidationException
+/azure-pipelines.yml: Unexpected type 'SequenceToken' encountered while reading 'resources'. The type 'MappingToken' was expected.

@@ -1,0 +1,4 @@
+variables:
+  b: 1
+steps:
+  - foo: a

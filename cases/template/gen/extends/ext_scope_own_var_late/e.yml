@@ -1,0 +1,4 @@
+steps:
+  - script: a${{ variables.v }}
+variables:
+  v: tv

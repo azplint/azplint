@@ -74,7 +74,7 @@ func (env *Env) evaluateCollection(n *yaml.Node) (v *yaml.Node, ok bool) {
 func (env *Env) readStages(n *yaml.Node) (*yaml.Node, error) {
 	kinds := map[string]readPair{"stage": env.stageProperty}
 	return env.readList(n, func(item *yaml.Node) (*yaml.Node, error) {
-		return env.readFirstKey(item, "stage", kinds)
+		return env.readFirstKey(item, kinds)
 	})
 }
 
@@ -82,7 +82,7 @@ func (env *Env) readStages(n *yaml.Node) (*yaml.Node, error) {
 func (env *Env) readJobs(n *yaml.Node) (*yaml.Node, error) {
 	kinds := map[string]readPair{"job": env.jobProperty, "deployment": env.deploymentProperty}
 	return env.readList(n, func(item *yaml.Node) (*yaml.Node, error) {
-		return env.readFirstKey(item, "job", kinds)
+		return env.readFirstKey(item, kinds)
 	})
 }
 
@@ -108,9 +108,8 @@ func (env *Env) readList(n *yaml.Node, read func(item *yaml.Node) (*yaml.Node, e
 type readPair = func(key, value *yaml.Node) (*yaml.Node, error)
 
 // readFirstKey reads a mapping whose first key says what it is. kinds has the
-// reader of the values for each first key there can be; what names the items
-// in errors.
-func (env *Env) readFirstKey(n *yaml.Node, what string, kinds map[string]readPair) (*yaml.Node, error) {
+// reader of the values for each first key there can be.
+func (env *Env) readFirstKey(n *yaml.Node, kinds map[string]readPair) (*yaml.Node, error) {
 	if err := env.expectMapping(n); err != nil {
 		return nil, err
 	}

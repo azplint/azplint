@@ -1,0 +1,4 @@
+parameters:
+  - name: q
+steps:
+  - script: ${{ parameters.q }}

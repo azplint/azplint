@@ -1,0 +1,5 @@
+jobs:
+  - job: a
+    dependsOn: b
+    steps:
+      - script: a

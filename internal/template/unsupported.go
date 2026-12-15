@@ -10,7 +10,7 @@ import (
 // it gets a NotImplementedError, not a wrong result.
 var (
 	missingRootKeys = []string{
-		"extends", "phases", "queue", "resources", "schedules", "server",
+		"phases", "queue", "resources", "schedules", "server",
 	}
 	missingStepKinds = []string{
 		"downloadBuild", "getPackage",

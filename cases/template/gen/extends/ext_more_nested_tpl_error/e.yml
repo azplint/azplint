@@ -1,0 +1,3 @@
+extends:
+  template: f.yml
+  foo: 1

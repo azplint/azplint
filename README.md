@@ -6,7 +6,7 @@ Expand and lint Azure Pipelines YAML locally, without pushing a commit to see wh
 
 ## Planned
 
-- `azplint expand [file]`: print the pipeline with its templates and `${{ }}` expressions expanded. It works so far for pipelines of steps, jobs, stages and deployments, with parameters, variables, `if`, `each`, `insert` and templates from the same repository; for anything else it says what is missing. What only the organization knows isn't checked: a task from an extension is a warning, and the environment of a deployment isn't looked up.
+- `azplint expand [file]`: print the pipeline with its templates and `${{ }}` expressions expanded. It works so far for pipelines of steps, jobs, stages and deployments, with parameters, variables, `if`, `each`, `insert`, templates from the same repository and `extends`; for anything else it says what is missing. What only the organization knows isn't checked: a task from an extension is a warning, and the environment of a deployment isn't looked up.
 - `azplint lint`: report mistakes with their file and line.
 
 ## License

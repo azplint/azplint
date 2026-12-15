@@ -1,0 +1,5 @@
+parameters:
+  - name: p
+    type: stageList
+    default: []
+stages: ${{ parameters.p }}

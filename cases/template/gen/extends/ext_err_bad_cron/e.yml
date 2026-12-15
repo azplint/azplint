@@ -1,0 +1,6 @@
+schedules:
+  - cron: x
+    branches:
+      include: [main]
+steps:
+  - script: a

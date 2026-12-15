@@ -1,0 +1,2 @@
+PipelineValidationException
+/e.yml (Line: 3, Col: 1): Unexpected value 'variables'

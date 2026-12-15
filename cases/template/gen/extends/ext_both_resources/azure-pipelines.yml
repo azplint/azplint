@@ -1,0 +1,7 @@
+pr: none
+resources:
+  containers:
+    - container: a
+      image: ubuntu
+extends:
+  template: e.yml

@@ -1,0 +1,5 @@
+resources:
+  builds:
+    - {build: b, type: Jenkins, connection: nope, source: x}
+steps:
+  - script: a

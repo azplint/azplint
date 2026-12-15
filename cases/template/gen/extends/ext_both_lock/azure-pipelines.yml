@@ -1,0 +1,4 @@
+pr: none
+lockBehavior: runLatest
+extends:
+  template: e.yml

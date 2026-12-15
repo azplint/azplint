@@ -1,0 +1,2 @@
+PipelineValidationException
+/azure-pipelines.yml: File /E.yml not found in repository https://dev.azure.com/org/project/_git/pipelines branch refs/heads/case/template/gen/extends/ext_ref_case_file version <commit>.

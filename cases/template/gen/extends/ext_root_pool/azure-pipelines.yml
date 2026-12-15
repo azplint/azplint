@@ -1,0 +1,5 @@
+pool: x
+trigger: none
+pr: none
+extends:
+  template: e.yml

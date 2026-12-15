@@ -1,0 +1,5 @@
+parameters:
+  - name: p
+    type: jobList
+    default: []
+jobs: ${{ parameters.p }}

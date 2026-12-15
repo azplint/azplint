@@ -1,0 +1,3 @@
+extends:
+  template: e.yml
+name: ${{ eq(1 }}

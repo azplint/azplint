@@ -1,0 +1,3 @@
+name: n
+extends:
+  template: e.yml

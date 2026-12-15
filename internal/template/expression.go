@@ -264,7 +264,8 @@ func asFormat(parts []part) string {
 			continue
 		}
 		fmt.Fprintf(&format, "{%d}", n)
-		args.WriteString(", " + p.text)
+		args.WriteString(", ")
+		args.WriteString(p.text)
 		n++
 	}
 	return "format('" + format.String() + "'" + args.String() + ")"

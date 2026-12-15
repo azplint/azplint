@@ -1,0 +1,5 @@
+container: ubuntu
+jobs:
+  - job: a
+    steps:
+      - script: a

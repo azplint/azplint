@@ -1,0 +1,4 @@
+trigger:
+  foo: 1
+steps:
+  - script: a

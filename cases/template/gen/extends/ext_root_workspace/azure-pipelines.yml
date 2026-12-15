@@ -1,0 +1,6 @@
+workspace:
+  clean: all
+trigger: none
+pr: none
+extends:
+  template: e.yml

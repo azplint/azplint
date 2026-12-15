@@ -1,0 +1,7 @@
+parameters:
+  - name: f
+    default: e.yml
+trigger: none
+pr: none
+extends:
+  template: ${{ parameters.f }}

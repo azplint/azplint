@@ -1,0 +1,3 @@
+variables: {}
+extends:
+  template: e.yml

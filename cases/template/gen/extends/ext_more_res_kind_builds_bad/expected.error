@@ -1,0 +1,2 @@
+PipelineValidationException
+/e.yml (Line: 3, Col: 15): Cannot find a valid service connection for nope. Either the service conneciton don't exist or its not authorized.

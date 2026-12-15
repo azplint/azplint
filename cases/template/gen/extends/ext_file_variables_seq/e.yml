@@ -1,0 +1,5 @@
+variables:
+  - name: a
+    value: 1
+steps:
+  - script: a

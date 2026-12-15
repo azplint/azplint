@@ -1,0 +1,3 @@
+resources: {}
+extends:
+  template: e.yml

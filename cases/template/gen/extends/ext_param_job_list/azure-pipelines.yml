@@ -1,0 +1,9 @@
+trigger: none
+pr: none
+extends:
+  template: e.yml
+  parameters:
+    p:
+    - job: a
+      steps:
+        - script: a

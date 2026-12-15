@@ -1,0 +1,6 @@
+parameters:
+  - name: t
+    default: none
+trigger: ${{ parameters.t }}
+steps:
+  - script: a

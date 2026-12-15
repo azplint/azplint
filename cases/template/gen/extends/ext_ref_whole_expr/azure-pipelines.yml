@@ -1,0 +1,7 @@
+parameters:
+  - name: e
+    type: object
+    default: {template: e.yml}
+trigger: none
+pr: none
+extends: ${{ parameters.e }}

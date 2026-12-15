@@ -1,0 +1,9 @@
+parameters:
+  - name: r
+    default: rd
+trigger: none
+pr: none
+extends:
+  template: e.yml
+  parameters:
+    p: ${{ parameters.r }}

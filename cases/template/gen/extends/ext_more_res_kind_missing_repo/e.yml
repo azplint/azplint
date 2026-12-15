@@ -1,0 +1,5 @@
+resources:
+  repositories:
+    - {repository: o, type: git, name: nope}
+steps:
+  - script: a

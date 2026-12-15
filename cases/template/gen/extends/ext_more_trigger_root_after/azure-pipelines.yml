@@ -1,0 +1,4 @@
+extends:
+  template: e.yml
+trigger:
+  - main

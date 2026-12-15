@@ -1,0 +1,7 @@
+resources:
+  containers:
+    - container: r
+      image: u
+name: n
+extends:
+  template: e.yml

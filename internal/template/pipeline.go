@@ -117,10 +117,11 @@ type pipeline struct {
 	job       *yaml.Node // the job that root steps go into
 	stages    *yaml.Node // the stages that root jobs or stages give
 	variables *yaml.Node // nil if none
+	extends   *yaml.Node // the value of extends, nil if none
 }
 
 // bodyKeys are the root keys that say what a pipeline runs. A file has one.
-var bodyKeys = []string{"steps", "jobs", "stages"}
+var bodyKeys = []string{"steps", "jobs", "stages", "extends"}
 
 // rootJobKeys are the properties of the job that root steps go into. With one
 // of them, the pipeline runs that job, also without steps.
@@ -193,6 +194,16 @@ func (env *Env) readRoot(root *yaml.Node) (pipeline, errList) {
 			errs.add(found.err())
 			p.stages = stages
 			add(p.out, copied(key), stages)
+		case "extends":
+			// Evaluated once the other keys are read (Env.extend).
+			p.extends = value
+			if env.before {
+				_, found := env.readSection(value, func(n *yaml.Node) (*yaml.Node, error) {
+					_, _, err := env.readTemplateRef(n)
+					return nil, err
+				})
+				errs.add(found.err())
+			}
 		case "pool":
 			pool, found := env.readLiteral(value, env.readPool)
 			errs.add(found.err())
@@ -362,6 +373,11 @@ func (env *Env) withSyntax(n *yaml.Node, errs errList) errList {
 // a job named Job, in a stage named __default, written last wherever steps
 // stands.
 func (env *Env) finish(p pipeline) (*yaml.Node, error) {
+	if p.extends != nil {
+		if err := env.extend(&p); err != nil {
+			return nil, err
+		}
+	}
 	if p.body == "steps" {
 		p.stages = sequenceNode(defaultStage(sequenceNode(p.job)))
 		add(p.out, plain("stages"), p.stages)

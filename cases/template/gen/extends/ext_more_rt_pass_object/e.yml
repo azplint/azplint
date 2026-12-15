@@ -1,0 +1,6 @@
+parameters:
+  - name: p
+    type: object
+steps:
+  - ${{ each x in parameters.p }}:
+    - script: ${{ x }}

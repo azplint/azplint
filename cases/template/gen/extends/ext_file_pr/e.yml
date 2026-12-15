@@ -1,0 +1,3 @@
+pr: none
+steps:
+  - script: a

@@ -1,0 +1,6 @@
+resources:
+  containers:
+    - container: ${{ 'c' }}
+      image: u
+steps:
+  - script: a

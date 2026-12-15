@@ -1,0 +1,8 @@
+parameters:
+  - name: r
+    type: object
+    default: [a, b]
+extends:
+  template: e.yml
+  parameters:
+    p: ${{ parameters.r }}

@@ -1,0 +1,8 @@
+parameters:
+  - name: r
+    type: number
+    default: 2
+extends:
+  template: e.yml
+  parameters:
+    p: ${{ parameters.r }}

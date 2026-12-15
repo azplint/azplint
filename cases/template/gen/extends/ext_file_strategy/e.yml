@@ -1,0 +1,4 @@
+strategy:
+  parallel: 2
+steps:
+  - script: a

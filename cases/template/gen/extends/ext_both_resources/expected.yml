@@ -1,0 +1,16 @@
+pr:
+  enabled: false
+resources:
+  containers:
+  - container: b
+    image: ubuntu
+  - container: a
+    image: ubuntu
+stages:
+- stage: __default
+  jobs:
+  - job: Job
+    steps:
+    - task: CmdLine@2
+      inputs:
+        script: a

@@ -1,0 +1,6 @@
+schedules:
+  - cron: '0 1 * * *'
+    branches:
+      include: [dev]
+steps:
+  - script: a

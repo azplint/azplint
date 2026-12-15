@@ -1,0 +1,8 @@
+variables:
+  v: rv
+trigger: none
+pr: none
+extends:
+  template: e.yml
+  parameters:
+    p: x${{ variables.v }}

@@ -1,0 +1,8 @@
+variables:
+  a: 1
+resources:
+  containers:
+    - container: c
+      image: u
+steps:
+  - script: a

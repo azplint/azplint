@@ -1,0 +1,4 @@
+jobs:
+  - job: a-b
+    steps:
+      - script: a

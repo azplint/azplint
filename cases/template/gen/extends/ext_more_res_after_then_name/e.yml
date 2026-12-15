@@ -1,0 +1,6 @@
+resources:
+  containers:
+    - container: t
+      image: u
+steps:
+  - script: a

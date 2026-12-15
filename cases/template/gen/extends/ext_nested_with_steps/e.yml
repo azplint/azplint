@@ -1,0 +1,4 @@
+steps:
+  - script: a
+extends:
+  template: f.yml

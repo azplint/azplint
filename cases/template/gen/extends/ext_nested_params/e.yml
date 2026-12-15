@@ -1,0 +1,7 @@
+parameters:
+  - name: p
+    default: d
+extends:
+  template: f.yml
+  parameters:
+    q: ${{ parameters.p }}

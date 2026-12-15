@@ -1,0 +1,5 @@
+resources: []
+variables:
+  b: 1
+steps:
+  - script: a

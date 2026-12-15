@@ -1,0 +1,3 @@
+pool: x
+steps:
+  - script: a

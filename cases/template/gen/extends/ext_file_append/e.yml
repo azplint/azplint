@@ -1,0 +1,3 @@
+appendCommitMessageToRunName: false
+steps:
+  - script: a

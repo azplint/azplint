@@ -1,0 +1,3 @@
+pr: none
+extends:
+  template: e.yml

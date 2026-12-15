@@ -148,25 +148,48 @@ func (env *Env) variableTemplate(item *yaml.Node) ([]*yaml.Node, error) {
 // be those named. A nil Env and no error: the server opens no template after
 // an error, and the item gives nothing.
 func (env *Env) openTemplate(item *yaml.Node, keys ...string) (*Env, map[string]*yaml.Node, error) {
+	t, root, passed, err := env.openFile(item, keys)
+	if t == nil || err != nil {
+		return nil, nil, err
+	}
+	sections := map[string]*yaml.Node{}
+	for i := 0; i+1 < len(root.Content); i += 2 {
+		sections[root.Content[i].Value] = root.Content[i+1]
+	}
+	if err := t.templateParameters(sections["parameters"], passed, env); err != nil {
+		env.shared.errors++
+		return nil, nil, err
+	}
+	return t, sections, nil
+}
+
+// openFile opens the template that item refers to and checks it. It returns
+// the template's Env, with its parameters not set yet, its root, and the
+// parameters the caller passed. A nil Env and no error: the server opens no
+// template after an error.
+func (env *Env) openFile(item *yaml.Node, keys []string) (t *Env, root, passed *yaml.Node, err error) {
 	expanded, err := env.expand(item)
 	if err != nil {
-		return nil, nil, err
+		return nil, nil, nil, err
+	}
+	if err := env.expectMapping(expanded); err != nil {
+		return nil, nil, nil, err
 	}
 	file, passed, err := env.readTemplateRef(expanded)
-	if err != nil {
-		return nil, nil, err
-	}
-	if env.Repository == nil {
-		return nil, nil, notImplemented("templates without the files of the repository")
-	}
-	if env.shared.errors > 0 || env.walk != nil && env.shared.closedAfter > 0 && env.walk.turns > env.shared.closedAfter {
-		return nil, nil, nil
-	}
-	if env.nesting >= maxNesting {
-		return nil, nil, notImplemented(fmt.Sprintf("templates nested more than %d deep", maxNesting))
+	switch {
+	case err != nil:
+		return nil, nil, nil, err
+	case child(expanded, "template") == nil: // extends without a template
+		return nil, nil, nil, env.fileError(env.File, errObjectReference)
+	case env.Repository == nil:
+		return nil, nil, nil, notImplemented("templates without the files of the repository")
+	case env.shared.errors > 0 || env.walk != nil && env.shared.closedAfter > 0 && env.walk.turns > env.shared.closedAfter:
+		return nil, nil, nil, nil
+	case env.nesting >= maxNesting:
+		return nil, nil, nil, notImplemented(fmt.Sprintf("templates nested more than %d deep", maxNesting))
 	}
 	if env.shared.opens++; env.shared.opens > maxOpens {
-		return nil, nil, notImplemented(fmt.Sprintf("more than %d templates", maxOpens))
+		return nil, nil, nil, notImplemented(fmt.Sprintf("more than %d templates", maxOpens))
 	}
 	if env.walk != nil {
 		env.shared.opened = append(env.shared.opened, env.walk.turns)
@@ -174,10 +197,10 @@ func (env *Env) openTemplate(item *yaml.Node, keys ...string) (*Env, map[string]
 	p, root, err := env.load(file)
 	if err != nil {
 		env.shared.errors++
-		return nil, nil, err
+		return nil, nil, nil, err
 	}
 
-	t := &Env{
+	t = &Env{
 		File:         p,
 		System:       env.System,
 		WarnTask:     env.WarnTask,
@@ -193,17 +216,9 @@ func (env *Env) openTemplate(item *yaml.Node, keys ...string) (*Env, map[string]
 	if errs := before.checkTemplate(root, keys); len(errs) > 0 {
 		env.shared.errors++
 		slices.SortStableFunc(errs, comparePlaces)
-		return nil, nil, errs.limited().err()
+		return nil, nil, nil, errs.limited().err()
 	}
-	sections := map[string]*yaml.Node{}
-	for i := 0; i+1 < len(root.Content); i += 2 {
-		sections[root.Content[i].Value] = root.Content[i+1]
-	}
-	if err := t.templateParameters(sections["parameters"], passed, env); err != nil {
-		env.shared.errors++
-		return nil, nil, err
-	}
-	return t, sections, nil
+	return t, root, passed, nil
 }
 
 // checkTemplate checks a template file before anything in it is evaluated: its
@@ -234,6 +249,17 @@ func (env *Env) checkTemplate(root *yaml.Node, keys []string) errList {
 			}
 		case key.Value == "phases": // the old name of jobs
 			errs.add(notImplemented("phases"))
+		case key.Value == "resources":
+			errs.add(notImplemented("resources"))
+		case key.Value == "trigger":
+			_, found := env.readLiteral(value, env.readTrigger)
+			errs = append(errs, found...)
+		case key.Value == "extends":
+			_, found := env.readSection(value, func(n *yaml.Node) (*yaml.Node, error) {
+				_, _, err := env.readTemplateRef(n)
+				return nil, err
+			})
+			errs = append(errs, found...)
 		case key.Value == "variables":
 			var found errList
 			found.add(env.checkVariablesForm(value))

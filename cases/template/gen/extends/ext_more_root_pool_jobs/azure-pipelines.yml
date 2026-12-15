@@ -1,0 +1,3 @@
+pool: x
+extends:
+  template: e.yml

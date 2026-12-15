@@ -1,0 +1,3 @@
+resources: {}
+steps:
+  - script: a

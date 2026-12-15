@@ -1,0 +1,6 @@
+steps:
+  - script: a
+jobs:
+  - job: a
+    steps:
+      - script: a

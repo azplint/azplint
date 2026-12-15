@@ -1,0 +1,3 @@
+container: ubuntu
+steps:
+  - script: a

@@ -1,0 +1,5 @@
+parameters:
+  - name: p
+    type: boolean
+steps:
+  - script: ${{ parameters.p }}

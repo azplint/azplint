@@ -1,0 +1,5 @@
+variables:
+  a: 1
+name: n
+extends:
+  template: e.yml

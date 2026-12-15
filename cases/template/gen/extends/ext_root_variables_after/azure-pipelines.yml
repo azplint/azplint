@@ -1,0 +1,6 @@
+trigger: none
+pr: none
+extends:
+  template: e.yml
+variables:
+  a: 1
