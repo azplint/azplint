@@ -186,7 +186,8 @@ func valueNode(s string, at *yaml.Node) *yaml.Node {
 	return &yaml.Node{Kind: yaml.ScalarNode, Tag: evaluatedTag, Value: s, Line: at.Line, Column: at.Column}
 }
 
-// toNode converts a value to YAML, all of it at the place of at.
+// toNode converts a value to YAML, all of it at the place of at, which it is
+// made from (Alias).
 func toNode(v expr.Value, at *yaml.Node) *yaml.Node {
 	var out *yaml.Node
 	switch v.Kind() {
@@ -202,9 +203,9 @@ func toNode(v expr.Value, at *yaml.Node) *yaml.Node {
 		}
 	default:
 		s, _ := v.AsString()
-		return valueNode(s, at)
+		out = valueNode(s, at)
 	}
-	out.Line, out.Column = at.Line, at.Column
+	out.Line, out.Column, out.Alias = at.Line, at.Column, at
 	return out
 }
 

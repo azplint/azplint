@@ -25,6 +25,9 @@ var answers = map[string]string{
 	"/org/my project/_apis/distributedtask/queues":         `{"value": [{"name": "Default"}, {"name": "Azure Pipelines"}]}`,
 	"/org/my project/_apis/distributedtask/environments":   `{"value": [{"id": 7, "name": "prod"}]}`,
 	"/org/my project/_apis/distributedtask/environments/7": `{"id": 7, "name": "prod", "resources": [{"name": "vm1"}]}`,
+	"/org/my project/_apis/distributedtask/variablegroups": `{"value": [{"name": "g", "variables": {"a": {"value": "1"}, "s": {"value": null, "isSecret": true}}}]}`,
+	"/org/my project/_apis/build/definitions":              `{"value": [{"id": 3, "name": "ci", "path": "\\", "revision": 2, "process": {"yamlFilename": "/ci.yml"}}]}`,
+	"/org/my project/_apis/build/definitions?2":            `{"value": [{"id": 4, "name": "cd", "path": "\\a", "revision": 1, "process": {"yamlFilename": "cd.yml"}}]}`,
 }
 
 func server(t *testing.T) *httptest.Server {
@@ -37,9 +40,12 @@ func server(t *testing.T) *httptest.Server {
 			t.Errorf("%s: no api-version", r.URL)
 		}
 		key := r.URL.Path
+		if strings.HasSuffix(key, "/definitions") && r.URL.Query().Get("repositoryId") != "r-1" {
+			t.Errorf("%s: not of the repository", r.URL)
+		}
 		if r.URL.Query().Get("continuationToken") == "two" {
 			key += "?2"
-		} else if r.URL.Path == "/org/_apis/git/repositories" {
+		} else if r.URL.Path == "/org/_apis/git/repositories" || strings.HasSuffix(r.URL.Path, "/definitions") {
 			w.Header().Set("x-ms-continuationtoken", "two")
 		}
 		answer, ok := answers[key]
@@ -50,6 +56,23 @@ func server(t *testing.T) *httptest.Server {
 		}
 		fmt.Fprint(w, answer)
 	}))
+}
+
+func TestDefinitions(t *testing.T) {
+	s := server(t)
+	defer s.Close()
+	c, err := New(s.URL+"/org", "my project", "secret")
+	if err != nil {
+		t.Fatal(err)
+	}
+	got, err := c.Definitions("r-1")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(got) != 2 || got[0].ID != 3 || got[0].Name != "ci" || got[0].Path != `\` || got[0].Revision != 2 ||
+		got[0].Process.YamlFilename != "/ci.yml" || got[1].Path != `\a` {
+		t.Errorf("got %+v", got)
+	}
 }
 
 func TestOrganization(t *testing.T) {
@@ -71,6 +94,7 @@ func TestOrganization(t *testing.T) {
 		GitHubConnections:  []string{"gh"},
 		Pools:              []string{"Default", "Azure Pipelines"},
 		Environments:       map[string][]string{"prod": {"vm1"}},
+		VariableGroups:     map[string]template.VariableGroup{"g": {Variables: map[string]string{"a": "1"}, Secrets: []string{"s"}}},
 	}
 	if !reflect.DeepEqual(got, want) {
 		t.Errorf("got  %+v\nwant %+v", got, want)

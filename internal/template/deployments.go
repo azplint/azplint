@@ -255,19 +255,31 @@ var macroRE = regexp.MustCompile(`\$\(([^()\s]+)\)`)
 // variables of the server and those of the root of the pipeline, not of a stage
 // or a job; names in any case; a macro of no variable stays as it is. The
 // macros in each value are replaced once, from the values as written, before
-// those of the name are; a value that is a whole $[ ] is evaluated. With
-// groups of variables, a macro left may be one of theirs, which azplint
-// doesn't know.
+// those of the name are; a value that is a whole $[ ] is evaluated. The
+// variables of a group count where it is, a secret one as "", but in a $[ ],
+// where what the server makes of it isn't known. With a group the
+// organization isn't known to have, a macro left may be one of its.
 func (env *Env) environmentMacros(variables *yaml.Node) func(string) (string, error) {
 	written := map[string]string{} // by folded name
 	for name, value := range env.System {
 		written[expr.FoldKey(name)] = value
 	}
-	var order []string // the names of the pipeline's variables
-	groups := false
+	var order []string   // the names of the pipeline's variables
+	unknown := false     // a value azplint doesn't know: of a group, or a $[ ] beside a secret
+	var secrets []string // the secret variables of the groups
 	for _, item := range items(variables) {
 		name, value := child(item, "name"), child(item, "value")
-		groups = groups || child(item, "group") != nil
+		if group := child(item, "group"); group != nil {
+			known, ok := env.Organization.variableGroup(group.Value)
+			unknown = unknown || !ok
+			for name, value := range known.Variables {
+				written[expr.FoldKey(name)] = value
+			}
+			for _, name := range known.Secrets {
+				written[expr.FoldKey(name)] = ""
+				secrets = append(secrets, name)
+			}
+		}
 		if name != nil && value != nil {
 			written[expr.FoldKey(name.Value)] = value.Value
 			order = append(order, name.Value)
@@ -277,10 +289,18 @@ func (env *Env) environmentMacros(variables *yaml.Node) func(string) (string, er
 	for name, value := range written {
 		values[name] = replaceMacros(value, written)
 	}
+	// What a $[ ] makes of a secret isn't known: its macro stays.
+	for _, name := range order {
+		value := strings.ToLower(values[expr.FoldKey(name)])
+		if isRuntime(value) && slices.ContainsFunc(secrets, func(secret string) bool { return strings.Contains(value, strings.ToLower(secret)) }) {
+			delete(values, expr.FoldKey(name))
+			unknown = true
+		}
+	}
 	env.evaluateRuntimeValues(values, order)
 	return func(s string) (string, error) {
 		s = replaceMacros(s, values)
-		if groups && macroRE.MatchString(s) {
+		if unknown && macroRE.MatchString(s) {
 			return s, notImplemented("a macro in the name of an environment that a group of variables may give")
 		}
 		return s, nil
@@ -304,11 +324,8 @@ func replaceMacros(s string, values map[string]string) string {
 // whole $[ ], with the values of the others.
 func (env *Env) evaluateRuntimeValues(values map[string]string, names []string) {
 	vars := expr.NewVariables()
-	for name, value := range env.System {
+	for name, value := range values { // the server's, the groups' and the pipeline's
 		vars.Set(name, expr.Str(value))
-	}
-	for _, name := range names {
-		vars.Set(name, expr.Str(values[expr.FoldKey(name)]))
 	}
 	for _, name := range names {
 		value := values[expr.FoldKey(name)]

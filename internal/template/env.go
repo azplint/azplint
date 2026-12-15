@@ -118,6 +118,7 @@ func (env *Env) start() {
 	if env.shared == nil {
 		env.shared = &fileState{
 			read: map[string]bool{env.File: true}, data: map[string][]byte{}, fileOf: map[*yaml.Node]string{},
+			depthOf:      map[*yaml.Node]int{},
 			repositories: map[string]*yaml.Node{}, opened: map[string]*Repository{},
 			root: env.File,
 		}

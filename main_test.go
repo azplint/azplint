@@ -2,6 +2,7 @@ package main
 
 import (
 	"fmt"
+	"maps"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
@@ -106,13 +107,14 @@ var organization = map[string]string{
 		{"id": "b", "name": "FromExtension", "version": {"major": 1}, "runsOn": ["Agent"], "contributionIdentifier": "x.y"},
 		{"id": "c", "name": "Shared", "version": {"major": 1}, "runsOn": ["Agent"], "contributionIdentifier": "x.y"},
 		{"id": "d", "name": "Shared", "version": {"major": 1}, "runsOn": ["Agent"], "contributionIdentifier": "x.z"}]}`,
-	"/org/_apis/connectionData":                   `{"instanceId": "c-1"}`,
-	"/org/_apis/projects/web":                     `{"id": "id-1", "name": "Web"}`,
-	"/org/_apis/git/repositories":                 `{"value": [{"name": "web", "project": {"name": "Web"}}]}`,
-	"/org/web/_apis/pipelines":                    `{"value": []}`,
-	"/org/web/_apis/serviceendpoint/endpoints":    `{"value": []}`,
-	"/org/web/_apis/distributedtask/queues":       `{"value": [{"name": "Default"}]}`,
-	"/org/web/_apis/distributedtask/environments": `{"value": []}`,
+	"/org/_apis/connectionData":                     `{"instanceId": "c-1"}`,
+	"/org/_apis/projects/web":                       `{"id": "id-1", "name": "Web"}`,
+	"/org/_apis/git/repositories":                   `{"value": [{"name": "web", "project": {"name": "Web"}}]}`,
+	"/org/web/_apis/pipelines":                      `{"value": []}`,
+	"/org/web/_apis/serviceendpoint/endpoints":      `{"value": []}`,
+	"/org/web/_apis/distributedtask/queues":         `{"value": [{"name": "Default"}]}`,
+	"/org/web/_apis/distributedtask/environments":   `{"value": []}`,
+	"/org/web/_apis/distributedtask/variablegroups": `{"value": [{"name": "g", "variables": {"e": {"value": "Prod"}}}]}`,
 }
 
 func TestOrganization(t *testing.T) {
@@ -149,6 +151,8 @@ func TestOrganization(t *testing.T) {
 	write("shared/t.yml", "steps: [{script: given}]\n")
 	collection := write("collection.yml", "steps:\n  - script: ${{ variables['System.CollectionId'] }}\n")
 	collectionURI := write("collectionuri.yml", "steps:\n  - script: ${{ variables['System.CollectionUri'] }}\n")
+	group := write("group.yml", "variables:\n- group: G\njobs:\n- deployment: d\n  environment: $(e)\n  strategy: {runOnce: {deploy: {steps: [{script: a}]}}}\n")
+	noGroup := write("nogroup.yml", "variables:\n- group: other\nsteps:\n  - script: a\n")
 	pool := write("pool.yml", "jobs:\n- job: a\n  uses: {pools: [Other]}\n  steps: [{script: echo}]\n")
 	org := s.URL + "/org"
 
@@ -168,6 +172,8 @@ func TestOrganization(t *testing.T) {
 		{"repository given", []string{"expand", "--org", org, "--project", "web", "--repo", "s=" + sharedDir, other}, exitOK, "script: given", ""},
 		{"collection", []string{"expand", "--org", org, "--project", "web", collection}, exitOK, "script: c-1", ""},
 		{"collection URI on another host", []string{"expand", "--org", org, "--project", "web", collectionURI}, exitUnsupported, "", "System.CollectionUri"},
+		{"group", []string{"expand", "--org", org, "--project", "web", group}, exitInvalid, "", "Environment Prod could not be found"},
+		{"unknown group", []string{"expand", "--org", org, "--project", "web", noGroup}, exitInvalid, "", "Variable group  was not found"},
 		{"unknown pool", []string{"expand", "--org", org, "--project", "web", pool}, exitInvalid, "", "the pool 'Other'"},
 		{"no project", []string{"expand", "--org", org, project}, exitFailed, "", "go together"},
 		{"unknown project", []string{"expand", "--org", org, "--project", "none", project}, exitFailed, "", "azplint:"},
@@ -181,6 +187,64 @@ func TestOrganization(t *testing.T) {
 			}
 			checkOutput(t, "stdout", stdout.String(), tt.stdout)
 			checkOutput(t, "stderr", stderr.String(), tt.stderr)
+		})
+	}
+}
+
+// TestDefinition expands a pipeline of a clone of the project's repository,
+// whose remote is the organization.
+func TestDefinition(t *testing.T) {
+	if _, err := exec.LookPath("git"); err != nil {
+		t.Skip("no git")
+	}
+	answers := maps.Clone(organization)
+	answers["/org/web/_apis/git/repositories/web"] = `{"id": "r-1", "name": "web", "webUrl": "https://x/web"}`
+	answers["/org/web/_apis/build/definitions"] = `{"value": [
+		{"id": 7, "name": "ci", "path": "\\", "revision": 4, "process": {"yamlFilename": "/ci.yml"}},
+		{"id": 8, "name": "two", "path": "\\", "revision": 1, "process": {"yamlFilename": "two.yml"}},
+		{"id": 9, "name": "too", "path": "\\", "revision": 1, "process": {"yamlFilename": "two.yml"}},
+		{"id": 10, "name": "deep", "path": "\\a", "revision": 1, "process": {"yamlFilename": "deep.yml"}}]}`
+	s := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		answer, ok := answers[r.URL.Path]
+		if !ok {
+			w.WriteHeader(http.StatusNotFound)
+			return
+		}
+		fmt.Fprint(w, answer)
+	}))
+	defer s.Close()
+	t.Setenv("AZURE_DEVOPS_TOKEN", "secret")
+
+	dir := t.TempDir()
+	for _, args := range [][]string{{"init", "-q"}, {"remote", "add", "origin", s.URL + "/org/web/_git/web"}} {
+		if out, err := exec.Command("git", append([]string{"-C", dir}, args...)...).CombinedOutput(); err != nil {
+			t.Fatalf("git %v: %v: %s", args, err, out)
+		}
+	}
+	show := "steps:\n  - script: ${{ variables['System.DefinitionId'] }} ${{ variables['Build.DefinitionName'] }} ${{ variables['Build.DefinitionVersion'] }} ${{ variables['Build.DefinitionFolderPath'] }}\n"
+	folder := "steps:\n  - script: ${{ variables['Build.DefinitionFolderPath'] }}\n"
+	for name, text := range map[string]string{"ci.yml": show, "two.yml": show, "none.yml": show, "deep.yml": folder} {
+		if err := os.WriteFile(filepath.Join(dir, name), []byte(text), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	for _, tt := range []struct {
+		file   string
+		code   int
+		stdout string
+	}{
+		{"ci.yml", exitOK, `script: 7 ci 4 \`},
+		{"two.yml", exitUnsupported, ""}, // two pipelines have it
+		{"none.yml", exitUnsupported, ""},
+		{"deep.yml", exitUnsupported, ""},
+	} {
+		t.Run(tt.file, func(t *testing.T) {
+			var stdout, stderr strings.Builder
+			args := []string{"expand", "--org", s.URL + "/org", "--project", "web", filepath.Join(dir, tt.file)}
+			if code := run(args, &stdout, &stderr); code != tt.code {
+				t.Errorf("exit code %d, want %d: %s", code, tt.code, stderr.String())
+			}
+			checkOutput(t, "stdout", stdout.String(), tt.stdout)
 		})
 	}
 }

@@ -30,6 +30,8 @@ type Organization struct {
 	// Environments are the environments of the project, by name, each with
 	// the names of its resources.
 	Environments map[string][]string
+	// VariableGroups are the variable groups of the project, by name.
+	VariableGroups map[string]VariableGroup
 	// GitHubRepo, if set, says whether the service connection endpoint can
 	// read the GitHub repository name: "" if it can, else what GitHub
 	// answered ("Not Found", "Bad credentials").
@@ -312,6 +314,44 @@ const msgNoRepository = "The repository %s in project %s could not be retrieved.
 
 // repositoryTypes are the types a repository can have, in lower case.
 var repositoryTypes = []string{"git", "github", "githubenterprise", "bitbucket"}
+
+const msgNoVariableGroup = "Variable group  was not found or is not authorized for use. For authorization details, refer to https://aka.ms/yamlauthz."
+
+// VariableGroup is a variable group: the values of its variables, but of the
+// secret ones, which are named only.
+type VariableGroup struct {
+	Variables map[string]string
+	Secrets   []string
+}
+
+// variableGroup returns the group name, in any case, if the organization has
+// it.
+func (org *Organization) variableGroup(name string) (VariableGroup, bool) {
+	if org != nil {
+		for known, group := range org.VariableGroups {
+			if strings.EqualFold(known, name) {
+				return group, true
+			}
+		}
+	}
+	return VariableGroup{}, false
+}
+
+// checkVariableGroups checks the groups of the pipeline's variables, those at
+// the root only. The server's error has no name in it.
+func (env *Env) checkVariableGroups(variables *yaml.Node) error {
+	if env.Organization == nil || env.Organization.VariableGroups == nil {
+		return nil
+	}
+	for _, item := range items(variables) {
+		if group := child(item, "group"); group != nil {
+			if _, ok := env.Organization.variableGroup(group.Value); !ok {
+				return serverErrorf(msgLoading + msgNoVariableGroup)
+			}
+		}
+	}
+	return nil
+}
 
 // containsFold reports whether list has s, ignoring case.
 func containsFold(list []string, s string) bool {

@@ -62,7 +62,7 @@ func TestOracleTemplates(t *testing.T) {
 
 // caseOrganization is the organization the cases were taken from, its names
 // masked as in the cases: one project with three repositories, two pipelines,
-// five service connections and one environment.
+// five service connections, one environment and two variable groups.
 var caseOrganization = &Organization{
 	Project:            "project",
 	ProjectID:          "11111111-1111-1111-1111-111111111111",
@@ -72,6 +72,10 @@ var caseOrganization = &Organization{
 	ServiceConnections: []string{"conn1", "jenkins1", "github-badtoken", "npm1", "github"},
 	GitHubConnections:  []string{"github-badtoken", "github"},
 	Environments:       map[string][]string{"env1": {"azp-vm1", "azp-vm2", "default"}},
+	VariableGroups: map[string]VariableGroup{
+		"group1": {Variables: map[string]string{"g1": "one", "G2": "two"}, Secrets: []string{"secret1"}},
+		"group2": {Variables: map[string]string{"gv": "groupval"}, Secrets: []string{"secret2"}},
+	},
 	GitHubRepo: func(name, endpoint string) (string, error) {
 		switch {
 		case strings.EqualFold(endpoint, "github-badtoken"):
@@ -187,6 +191,10 @@ func expandFile(path, name string) (*yaml.Node, error) {
 		"Build.Repository.Id":                "44444444-4444-4444-4444-444444444444",
 		"Build.Repository.Name":              "pipelines",
 		"Build.Repository.Uri":               caseRepository,
+		"System.DefinitionId":                "2",
+		"Build.DefinitionName":               "pipelines-ci",
+		"Build.DefinitionVersion":            "3",
+		"Build.DefinitionFolderPath":         `\`,
 	})
 	return Expand(data, &Env{
 		File:       "/azure-pipelines.yml",
@@ -215,9 +223,6 @@ func checkCase(t *testing.T, dir string, got *yaml.Node, gotErr error) {
 	if err == nil {
 		_, want, _ := strings.Cut(strings.TrimRight(string(data), "\n"), "\n")
 		want = taskVersionRE.ReplaceAllString(want, "$1")
-		if strings.Contains(want, "Variable group ") {
-			t.Skip("azplint doesn't know the variable groups of the organization")
-		}
 		_, isSyntax := errors.AsType[*YAMLError](gotErr)
 		if gotErr != nil {
 			gotErr = errors.New(newIDRE.ReplaceAllString(gotErr.Error(), "${1}<id>"))

@@ -1,0 +1,9 @@
+trigger: none
+pr: none
+variables:
+  - {name: g1, value: mine}
+  - group: group1
+jobs:
+  - deployment: d
+    environment: $(g1)
+    strategy: {runOnce: {deploy: {steps: [{script: a}]}}}

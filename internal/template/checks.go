@@ -254,6 +254,9 @@ func (env *Env) checkPipeline(p pipeline) error {
 	if len(errs) > 0 {
 		return errs.limited().err()
 	}
+	if err := env.checkVariableGroups(p.variables); err != nil {
+		return err
+	}
 	if err := checkRuntimeVariables(p.variables); err != nil {
 		return err
 	}

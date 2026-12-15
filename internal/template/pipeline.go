@@ -47,8 +47,7 @@ func markPlain(n *yaml.Node) {
 func (env *Env) expandPipeline(root *yaml.Node, secondDocument bool) (*yaml.Node, error) {
 	env.shared = nil // a new pipeline: start makes what its files share
 	env.start()
-	env.shared.recordDepths(root, 0)
-	if nesting(root)+depthMargin > maxDepth {
+	if env.shared.recordDepths(root, 0)+depthMargin > maxDepth {
 		return nil, notImplemented("a file nested close to the server's limit of object depth")
 	}
 	// withSecond adds the error of a second document, which the server lists

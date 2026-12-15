@@ -87,7 +87,7 @@ func (c *Client) Organization() (*template.Organization, error) {
 	repos, err := getAll[struct {
 		Name    string
 		Project struct{ Name string }
-	}](c, "/_apis/git/repositories")
+	}](c, "/_apis/git/repositories", "")
 	if err != nil {
 		return nil, err
 	}
@@ -95,7 +95,7 @@ func (c *Client) Organization() (*template.Organization, error) {
 		org.Repositories[r.Project.Name] = append(org.Repositories[r.Project.Name], r.Name)
 	}
 
-	pipelines, err := getAll[struct{ Name, Folder string }](c, project+"/_apis/pipelines")
+	pipelines, err := getAll[struct{ Name, Folder string }](c, project+"/_apis/pipelines", "")
 	if err != nil {
 		return nil, err
 	}
@@ -107,7 +107,7 @@ func (c *Client) Organization() (*template.Organization, error) {
 		org.Pipelines = append(org.Pipelines, p.Name)
 	}
 
-	connections, err := getAll[struct{ Name, Type string }](c, project+"/_apis/serviceendpoint/endpoints")
+	connections, err := getAll[struct{ Name, Type string }](c, project+"/_apis/serviceendpoint/endpoints", "")
 	if err != nil {
 		return nil, err
 	}
@@ -118,7 +118,7 @@ func (c *Client) Organization() (*template.Organization, error) {
 		}
 	}
 
-	queues, err := getAll[struct{ Name string }](c, project+"/_apis/distributedtask/queues")
+	queues, err := getAll[struct{ Name string }](c, project+"/_apis/distributedtask/queues", "")
 	if err != nil {
 		return nil, err
 	}
@@ -129,7 +129,7 @@ func (c *Client) Organization() (*template.Organization, error) {
 	environments, err := getAll[struct {
 		ID   int
 		Name string
-	}](c, project+"/_apis/distributedtask/environments")
+	}](c, project+"/_apis/distributedtask/environments", "")
 	if err != nil {
 		return nil, err
 	}
@@ -144,6 +144,29 @@ func (c *Client) Organization() (*template.Organization, error) {
 			names = append(names, r.Name)
 		}
 		org.Environments[e.Name] = names
+	}
+
+	groups, err := getAll[struct {
+		Name      string
+		Variables map[string]struct {
+			Value    string
+			IsSecret bool
+		}
+	}](c, project+"/_apis/distributedtask/variablegroups", "")
+	if err != nil {
+		return nil, err
+	}
+	org.VariableGroups = map[string]template.VariableGroup{}
+	for _, g := range groups {
+		group := template.VariableGroup{Variables: map[string]string{}}
+		for name, v := range g.Variables {
+			if v.IsSecret {
+				group.Secrets = append(group.Secrets, name)
+			} else {
+				group.Variables[name] = v.Value
+			}
+		}
+		org.VariableGroups[g.Name] = group
 	}
 	return org, nil
 }
@@ -166,18 +189,38 @@ func (c *Client) Repository(name string) (GitRepository, error) {
 	return r, err
 }
 
+// Definition is a pipeline of the project, with what the variables of its runs
+// give.
+type Definition struct {
+	ID       int
+	Name     string
+	Path     string // its folder, \ at the top
+	Revision int    // how many times it was saved
+	Process  struct{ YamlFilename string }
+}
+
+// Definitions returns the pipelines of the project whose files are in the
+// project's repository with id.
+func (c *Client) Definitions(repositoryID string) ([]Definition, error) {
+	return getAll[Definition](c, "/"+url.PathEscape(c.project)+"/_apis/build/definitions",
+		"repositoryId="+url.QueryEscape(repositoryID)+"&repositoryType=TfsGit&includeAllProperties=true")
+}
+
 // getAll gets the items of a list the server may give in parts, each with a
 // token for the next. It is a function, not a method: a method can't have a
 // type parameter.
-func getAll[T any](c *Client, path string) ([]T, error) {
+func getAll[T any](c *Client, path, query string) ([]T, error) {
 	var all []T
 	next := ""
 	for {
-		query := ""
+		q := query
 		if next != "" {
-			query = "continuationToken=" + url.QueryEscape(next)
+			if q != "" {
+				q += "&"
+			}
+			q += "continuationToken=" + url.QueryEscape(next)
 		}
-		body, header, err := c.request(path, query)
+		body, header, err := c.request(path, q)
 		if err != nil {
 			return nil, err
 		}

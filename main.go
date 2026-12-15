@@ -11,6 +11,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"strconv"
 	"strings"
 
 	"github.com/azplint/azplint/internal/azdo"
@@ -228,6 +229,14 @@ func fromOrganization(env *template.Env, org, project, root string) (*repos.Fetc
 			known["Build.Repository.Id"] = r.ID
 			known["Build.Repository.Name"] = r.Name
 			known["Build.Repository.Uri"] = r.WebURL
+			if d, ok := definition(client, r.ID, env.File); ok {
+				known["System.DefinitionId"] = strconv.Itoa(d.ID)
+				known["Build.DefinitionName"] = d.Name
+				known["Build.DefinitionVersion"] = strconv.Itoa(d.Revision)
+				if d.Path == `\` { // the value in a folder wasn't seen
+					known["Build.DefinitionFolderPath"] = d.Path
+				}
+			}
 		}
 	}
 	for name, value := range known {
@@ -244,6 +253,26 @@ func fromOrganization(env *template.Env, org, project, root string) (*repos.Fetc
 	}
 	env.Organization.GitHubRepo = fetcher.GitHubRepo
 	return fetcher, nil
+}
+
+// definition returns the pipeline of the project whose file is file, such as
+// /azure-pipelines.yml, in the repository with id, if there is one only.
+func definition(client *azdo.Client, id, file string) (azdo.Definition, bool) {
+	all, err := client.Definitions(id)
+	if err != nil {
+		return azdo.Definition{}, false
+	}
+	var found azdo.Definition
+	count := 0
+	for _, d := range all {
+		// The server writes the file with a slash before it or without; the
+		// path given may differ in case, on Windows.
+		if strings.EqualFold(strings.TrimPrefix(d.Process.YamlFilename, "/"), strings.TrimPrefix(file, "/")) {
+			found = d
+			count++
+		}
+	}
+	return found, count == 1
 }
 
 // repositoryName returns the name of the repository at root if git's remote

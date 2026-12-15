@@ -20,7 +20,6 @@ func SystemVariables(branch, commit string) map[string]string {
 		"system.pullRequest.isFork":                "False",
 		"system.jobParallelismTag":                 "Private",
 		"system.enableAccessToken":                 "SecretVariable",
-		"build.definitionFolderPath":               `\`,
 		"build.sourceVersion":                      commit,
 		"build.sourceBranch":                       branch,
 		"build.sourceBranchName":                   path.Base(branch),
@@ -35,7 +34,7 @@ func SystemVariables(branch, commit string) map[string]string {
 var otherSystemVariables = []string{
 	"system.collectionId", "system.collectionUri", "system.teamFoundationCollectionUri", "system.taskDefinitionsUri",
 	"system.teamProject", "system.teamProjectId", "system.definitionId", "system.pipelineStartTime",
-	"build.definitionName", "build.definitionVersion",
+	"build.definitionName", "build.definitionVersion", "build.definitionFolderPath",
 	"build.repository.id", "build.repository.name", "build.repository.uri",
 	"build.queuedBy", "build.queuedById", "build.requestedFor", "build.requestedForId", "build.requestedForEmail",
 }

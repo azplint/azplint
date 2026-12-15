@@ -98,38 +98,21 @@ func (s *fileState) depthAt(n *yaml.Node) int {
 	return depthMargin
 }
 
-// recordDepths records depthAt of the nodes under n, which d are open around.
-func (s *fileState) recordDepths(n *yaml.Node, d int) {
-	if s.depthOf == nil {
-		s.depthOf = map[*yaml.Node]int{}
-	}
+// recordDepths records depthAt of the nodes under n, which d are open around,
+// and returns how many are open inside the deepest of them.
+func (s *fileState) recordDepths(n *yaml.Node, d int) int {
 	s.depthOf[n] = d
 	inside := d
 	if n.Kind == yaml.MappingNode || n.Kind == yaml.SequenceNode {
 		inside++
 	}
+	deepest := inside
 	for i, c := range n.Content {
+		at := inside
 		if n.Kind == yaml.MappingNode && i%2 == 1 && keyDirective(n.Content[i-1]) != nil {
-			s.recordDepths(c, inside+1) // the directive's state
-		} else {
-			s.recordDepths(c, inside)
+			at++ // the directive's state
 		}
-	}
-}
-
-// nesting returns how deep the mappings, sequences and directives of n go,
-// n included.
-func nesting(n *yaml.Node) int {
-	deepest := 0
-	for i, c := range n.Content {
-		d := nesting(c)
-		if n.Kind == yaml.MappingNode && i%2 == 1 && keyDirective(n.Content[i-1]) != nil {
-			d++
-		}
-		deepest = max(deepest, d)
-	}
-	if n.Kind == yaml.MappingNode || n.Kind == yaml.SequenceNode {
-		deepest++
+		deepest = max(deepest, s.recordDepths(c, at))
 	}
 	return deepest
 }
@@ -319,10 +302,9 @@ func (env *Env) openFile(item *yaml.Node, keys []string) (t *Env, root, passed *
 	if !slices.Equal(keys, extendsKeys) {
 		cost++
 	}
-	if env.depth+cost+nesting(root)+depthMargin > maxDepth {
+	if env.depth+cost+env.shared.recordDepths(root, 0)+depthMargin > maxDepth {
 		return nil, nil, nil, notImplemented("templates nested close to the server's limit of object depth")
 	}
-	env.shared.recordDepths(root, 0)
 
 	t = &Env{
 		File:           p,

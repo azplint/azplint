@@ -323,7 +323,7 @@ func copiedAll(n *yaml.Node) *yaml.Node {
 	if n.Kind == yaml.ScalarNode {
 		return copied(n)
 	}
-	out := &yaml.Node{Kind: n.Kind, Tag: n.Tag}
+	out := &yaml.Node{Kind: n.Kind, Tag: n.Tag, Alias: n}
 	for _, c := range n.Content {
 		out.Content = append(out.Content, copiedAll(c))
 	}
