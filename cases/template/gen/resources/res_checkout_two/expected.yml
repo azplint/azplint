@@ -1,0 +1,21 @@
+trigger:
+  enabled: false
+pr:
+  enabled: false
+resources:
+  repositories:
+  - repository: r
+    type: git
+    name: pipelines
+stages:
+- stage: __default
+  jobs:
+  - job: Job
+    steps:
+    - task: 6d15af64-176c-496d-b583-fd2ae21d4df4@1
+      inputs:
+        repository: self
+    - task: 6d15af64-176c-496d-b583-fd2ae21d4df4@1
+      inputs:
+        repository: r
+        path: s/r

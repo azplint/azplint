@@ -1,0 +1,21 @@
+trigger:
+  enabled: false
+pr:
+  enabled: false
+resources:
+  containers:
+  - container: c
+    type: AzureContainerRepository
+    image: i
+    azureSubscription: x
+    resourceGroup: y
+    registry: z
+    repository: r
+stages:
+- stage: __default
+  jobs:
+  - job: Job
+    steps:
+    - task: CmdLine@2
+      inputs:
+        script: a

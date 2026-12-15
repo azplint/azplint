@@ -1,0 +1,2 @@
+PipelineValidationException
+/azure-pipelines.yml (Line: 11, Col: 10): Unexpected parameter 'q'

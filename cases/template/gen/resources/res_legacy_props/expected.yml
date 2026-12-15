@@ -1,0 +1,18 @@
+trigger:
+  enabled: false
+pr:
+  enabled: false
+resources:
+  repositories:
+  - repository: self
+    clean: true
+    fetchDepth: 1
+    lfs: true
+stages:
+- stage: __default
+  jobs:
+  - job: Job
+    steps:
+    - task: CmdLine@2
+      inputs:
+        script: a

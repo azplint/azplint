@@ -1,0 +1,6 @@
+pr: none
+resources:
+  repositories:
+    - {repository: self, trigger: [main]}
+steps:
+  - script: a

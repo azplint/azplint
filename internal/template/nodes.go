@@ -42,6 +42,9 @@ func (env *Env) expectMapping(n *yaml.Node) error {
 	case yaml.SequenceNode:
 		return env.errorf(n, msgSequenceNotExpected)
 	}
+	if err := env.notLiteral(n); err != nil {
+		return err
+	}
 	return env.errorf(n, msgUnexpectedValue, n.Value)
 }
 
@@ -55,6 +58,9 @@ func (env *Env) expectSequence(n *yaml.Node) error {
 		return nil
 	case yaml.MappingNode:
 		return env.errorf(n, msgMappingNotExpected)
+	}
+	if err := env.notLiteral(n); err != nil {
+		return err
 	}
 	return env.errorf(n, msgUnexpectedValue, n.Value)
 }
@@ -109,6 +115,10 @@ func (env *Env) readMapping(n *yaml.Node, read func(key, value *yaml.Node) (*yam
 		if env.stands(key, true) {
 			continue
 		}
+		if err := env.notLiteral(key); err != nil {
+			errs.add(err)
+			continue
+		}
 		if !seen.add(key.Value) {
 			errs.add(env.errorf(key, msgAlreadyDefined, key.Value))
 			continue
@@ -132,6 +142,14 @@ func child(m *yaml.Node, key string) *yaml.Node {
 		}
 	}
 	return nil
+}
+
+// items returns the items of the sequence n, none if n is nil.
+func items(n *yaml.Node) []*yaml.Node {
+	if n == nil {
+		return nil
+	}
+	return n.Content
 }
 
 // keys returns the keys of the mapping m.

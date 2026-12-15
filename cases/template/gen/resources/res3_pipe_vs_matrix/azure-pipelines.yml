@@ -1,0 +1,9 @@
+trigger: none
+pr: none
+resources:
+  pipelines:
+    - {pipeline: p, source: nope}
+jobs:
+  - job: j
+    strategy: {matrix: x}
+    steps: [{script: a}]

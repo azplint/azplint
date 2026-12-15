@@ -1,0 +1,2 @@
+PipelineValidationException
+/azure-pipelines.yml: Could not get the latest source version for repository owner/templates hosted on https://github.com/ using ref refs/heads/nope2. GitHub reported the error, "No commit found for SHA: refs/heads/nope2"

@@ -1,0 +1,18 @@
+trigger:
+  enabled: false
+pr:
+  enabled: false
+resources:
+  pipelines:
+  - pipeline: p
+    source: pipelines-ci
+stages:
+- stage: __default
+  jobs:
+  - job: Job
+    steps:
+    - task: 30f35852-3f7e-4c0c-9a88-e127b4f97211@1
+      inputs:
+        alias: p
+        artifact: a
+        patterns: '**'

@@ -1,0 +1,9 @@
+trigger: none
+pr: none
+resources:
+  repositories:
+    - {repository: m, type: git, name: templates}
+    - {repository: f, type: git, name: templates, ref: refs/heads/feature}
+steps:
+  - template: steps.yml@m
+  - template: steps.yml@f

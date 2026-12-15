@@ -1,0 +1,7 @@
+trigger: none
+pr: none
+resources:
+  repositories:
+    - {repository: o, type: github, name: owner/templates, endpoint: github}
+extends:
+  template: extends.yml@o

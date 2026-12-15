@@ -1,0 +1,2 @@
+PipelineValidationException
+Repository o specifies endpoint github which is of type github but an endpoint of type GitHubEnterprise is required

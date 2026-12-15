@@ -1,0 +1,2 @@
+PipelineValidationException
+/azure-pipelines.yml: Could not get the latest source version for repository templates hosted on Azure Repos using ref refs/heads/nope2.

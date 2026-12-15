@@ -1,0 +1,510 @@
+trigger:
+  enabled: false
+pr:
+  enabled: false
+stages:
+- stage: __default
+  jobs:
+  - job: Job
+    steps:
+    - task: CmdLine@2
+      inputs:
+        script: system=build
+    - task: CmdLine@2
+      inputs:
+        script: system.hosttype=build
+    - task: CmdLine@2
+      inputs:
+        script: system.servertype=Hosted
+    - task: CmdLine@2
+      inputs:
+        script: system.culture=en-US
+    - task: CmdLine@2
+      inputs:
+        script: system.collectionId=d8ddbb4f-4b04-43b4-9fb5-5323624f02c8
+    - task: CmdLine@2
+      inputs:
+        script: system.collectionUri=https://dev.azure.com/project/
+    - task: CmdLine@2
+      inputs:
+        script: system.teamFoundationCollectionUri=https://dev.azure.com/project/
+    - task: CmdLine@2
+      inputs:
+        script: system.taskDefinitionsUri=https://dev.azure.com/project/
+    - task: CmdLine@2
+      inputs:
+        script: system.teamProject=pipelines
+    - task: CmdLine@2
+      inputs:
+        script: system.teamProjectId=11111111-1111-1111-1111-111111111111
+    - task: CmdLine@2
+      inputs:
+        script: system.definitionId=2
+    - task: CmdLine@2
+      inputs:
+        script: build.definitionName=pipelines-ci
+    - task: CmdLine@2
+      inputs:
+        script: build.repository.id=1ee61b40-1b00-4605-92fe-a3ef7099587b
+    - task: CmdLine@2
+      inputs:
+        script: build.repository.name=pipelines
+    - task: CmdLine@2
+      inputs:
+        script: build.repository.uri=https://dev.azure.com/org/project/_git/pipelines
+    - task: CmdLine@2
+      inputs:
+        script: build.definitionVersion=3
+    - task: CmdLine@2
+      inputs:
+        script: USE_MSDEPLOY_TOKEN_AUTH=true
+    - task: CmdLine@2
+      inputs:
+        script: DistributedTask.Agent.AddForceCredentialsToGitCheckoutEnhanced=True
+    - task: CmdLine@2
+      inputs:
+        script: DistributedTask.Agent.AgentCDNConnectivityFailWarning=False
+    - task: CmdLine@2
+      inputs:
+        script: DistributedTask.Agent.AgentEnablePipelineArtifactLargeChunkSize=True
+    - task: CmdLine@2
+      inputs:
+        script: DistributedTask.Agent.CaseInsensitiveArtifactMatchingFixEnabled=True
+    - task: CmdLine@2
+      inputs:
+        script: DistributedTask.Agent.CheckIfTaskNodeRunnerIsDeprecated246=True
+    - task: CmdLine@2
+      inputs:
+        script: DistributedTask.Agent.ContinueAfterCancelProcessTreeKillAttempt=True
+    - task: CmdLine@2
+      inputs:
+        script: DistributedTask.Agent.DockerActionRetries=True
+    - task: CmdLine@2
+      inputs:
+        script: DistributedTask.Agent.EnableDockerExecDiagnostics=True
+    - task: CmdLine@2
+      inputs:
+        script: DistributedTask.Agent.EnableEnhancedContainerDiagnostics=True
+    - task: CmdLine@2
+      inputs:
+        script: DistributedTask.Agent.EnableIssueSourceValidation=True
+    - task: CmdLine@2
+      inputs:
+        script: DistributedTask.Agent.EnablePluginExternalOutputFiltering=True
+    - task: CmdLine@2
+      inputs:
+        script: DistributedTask.Agent.EnableResourceMonitorDebugOutput=True
+    - task: CmdLine@2
+      inputs:
+        script: DistributedTask.Agent.EnableResourceUtilizationWarnings=True
+    - task: CmdLine@2
+      inputs:
+        script: DistributedTask.Agent.EnableTimeoutLogFlushing=True
+    - task: CmdLine@2
+      inputs:
+        script: DistributedTask.Agent.EnhancedWorkerCrashHandling=True
+    - task: CmdLine@2
+      inputs:
+        script: DistributedTask.Agent.FailDeprecatedBuildTask=True
+    - task: CmdLine@2
+      inputs:
+        script: DistributedTask.Agent.FailDeprecatedTask=True
+    - task: CmdLine@2
+      inputs:
+        script: DistributedTask.Agent.FailJobWhenAgentDies=True
+    - task: CmdLine@2
+      inputs:
+        script: DistributedTask.Agent.FixPossibleGitOutOfMemoryProblem=False
+    - task: CmdLine@2
+      inputs:
+        script: DistributedTask.Agent.ForceUpdateToLatest2Version=False
+    - task: CmdLine@2
+      inputs:
+        script: DistributedTask.Agent.IgnoreVSTSTaskLib=True
+    - task: CmdLine@2
+      inputs:
+        script: DistributedTask.Agent.LogTaskNameInUserAgent=True
+    - task: CmdLine@2
+      inputs:
+        script: DistributedTask.Agent.LogToBlobstorageService=True
+    - task: CmdLine@2
+      inputs:
+        script: DistributedTask.Agent.MountWorkspace=True
+    - task: CmdLine@2
+      inputs:
+        script: DistributedTask.Agent.ReadOnlyVariables=True
+    - task: CmdLine@2
+      inputs:
+        script: DistributedTask.Agent.RestrictEolNodeVersionsAllowed=True
+    - task: CmdLine@2
+      inputs:
+        script: DistributedTask.Agent.Rosetta2Warning=True
+    - task: CmdLine@2
+      inputs:
+        script: DistributedTask.Agent.UseDockerComposeV2CompatibleMode=False
+    - task: CmdLine@2
+      inputs:
+        script: DistributedTask.Agent.UseEnhancedLogging=True
+    - task: CmdLine@2
+      inputs:
+        script: DistributedTask.Agent.UseEnhancedNodeSelection=True
+    - task: CmdLine@2
+      inputs:
+        script: DistributedTask.Agent.UseFetchFilterInCheckoutTask=True
+    - task: CmdLine@2
+      inputs:
+        script: DistributedTask.Agent.UseFetchFilterInGitSubmoduleUpdate=True
+    - task: CmdLine@2
+      inputs:
+        script: DistributedTask.Agent.UseGitLongPaths=True
+    - task: CmdLine@2
+      inputs:
+        script: DistributedTask.Agent.UseLatestGitVersion=True
+    - task: CmdLine@2
+      inputs:
+        script: DistributedTask.Agent.UseLatestTfExe=True
+    - task: CmdLine@2
+      inputs:
+        script: DistributedTask.Agent.UseMsalLibrary=True
+    - task: CmdLine@2
+      inputs:
+        script: DistributedTask.Agent.UseNode20ToStartContainer=True
+    - task: CmdLine@2
+      inputs:
+        script: DistributedTask.Agent.UseNode24ToStartContainer=True
+    - task: CmdLine@2
+      inputs:
+        script: DistributedTask.Agent.UseNode24withHandlerData=True
+    - task: CmdLine@2
+      inputs:
+        script: DistributedTask.Agent.UseSparseCheckoutInCheckoutTask=True
+    - task: CmdLine@2
+      inputs:
+        script: DistributedTask.Agent.UseWorkspaceId=True
+    - task: CmdLine@2
+      inputs:
+        script: DistributedTask.Tasks.AcrRegistryHostValidation=True
+    - task: CmdLine@2
+      inputs:
+        script: DistributedTask.Tasks.AllowScopeLevelToken=True
+    - task: CmdLine@2
+      inputs:
+        script: DistributedTask.Tasks.AzureCLICredentialFileIsolationEnabled=True
+    - task: CmdLine@2
+      inputs:
+        script: DistributedTask.Tasks.AzureCliV3EnableWhlFallback=True
+    - task: CmdLine@2
+      inputs:
+        script: DistributedTask.Tasks.AzureContainerAppsEnableVsoCommandBlocking=True
+    - task: CmdLine@2
+      inputs:
+        script: DistributedTask.Tasks.AzureFileCopy.AzCopySpnDirectAuthFixEnabled=True
+    - task: CmdLine@2
+      inputs:
+        script: DistributedTask.Tasks.AzureFileCopy.ConsoleOutputSanitizationFixEnabled=True
+    - task: CmdLine@2
+      inputs:
+        script: DistributedTask.Tasks.AzureFileCopy.EnableSourcePathHardening=True
+    - task: CmdLine@2
+      inputs:
+        script: DistributedTask.Tasks.CaseInsensitiveArtifactMatchingFixEnabled=True
+    - task: CmdLine@2
+      inputs:
+        script: DistributedTask.Tasks.CleanupAzurePowerShellTempScript=True
+    - task: CmdLine@2
+      inputs:
+        script: DistributedTask.Tasks.CommaSeperatedConnectionString=True
+    - task: CmdLine@2
+      inputs:
+        script: DistributedTask.Tasks.CopyFilesOverSSHV0UseQueue=True
+    - task: CmdLine@2
+      inputs:
+        script: DistributedTask.Tasks.EnableArtifactEngineExternalOutput=True
+    - task: CmdLine@2
+      inputs:
+        script: DistributedTask.Tasks.EnableArtifactEnginePathValidation=True
+    - task: CmdLine@2
+      inputs:
+        script: DistributedTask.Tasks.EnableAzureCliArgsValidation=True
+    - task: CmdLine@2
+      inputs:
+        script: DistributedTask.Tasks.EnableAzureCloudPowerShellArgumentsSanitization=True
+    - task: CmdLine@2
+      inputs:
+        script: DistributedTask.Tasks.EnableAzureMysqlDeploymentDatabaseNameValidation=True
+    - task: CmdLine@2
+      inputs:
+        script: DistributedTask.Tasks.EnableAzurePowerShellArgumentsSanitization=True
+    - task: CmdLine@2
+      inputs:
+        script: DistributedTask.Tasks.EnableDockerReservedNameCheck=True
+    - task: CmdLine@2
+      inputs:
+        script: DistributedTask.Tasks.EnableExtensionVersionSupport=True
+    - task: CmdLine@2
+      inputs:
+        script: DistributedTask.Tasks.EnableJenkinsArtifactPathAudit=True
+    - task: CmdLine@2
+      inputs:
+        script: DistributedTask.Tasks.EnableJenkinsArtifactPathEncoding=True
+    - task: CmdLine@2
+      inputs:
+        script: DistributedTask.Tasks.EnableKuduLogVsoCommandSanitization=True
+    - task: CmdLine@2
+      inputs:
+        script: DistributedTask.Tasks.EnableMsalV3=True
+    - task: CmdLine@2
+      inputs:
+        script: DistributedTask.Tasks.EnableMysqlDeploymentDatabaseNameValidation=True
+    - task: CmdLine@2
+      inputs:
+        script: DistributedTask.Tasks.EnablePowerShellArgQuoting=True
+    - task: CmdLine@2
+      inputs:
+        script: DistributedTask.Tasks.EnablePowerShellOnTargetMachinesArgumentsSanitization=True
+    - task: CmdLine@2
+      inputs:
+        script: DistributedTask.Tasks.EnablePublishCodeCoverageResultsV2SourcePathContainment=True
+    - task: CmdLine@2
+      inputs:
+        script: DistributedTask.Tasks.EnablePublishProfileLogRedaction=True
+    - task: CmdLine@2
+      inputs:
+        script: DistributedTask.Tasks.EnablePublishProfileValidation=True
+    - task: CmdLine@2
+      inputs:
+        script: DistributedTask.Tasks.EnableRmRFCommandPathQuoting=True
+    - task: CmdLine@2
+      inputs:
+        script: DistributedTask.Tasks.EnableSafeArmDeploymentOutputVariables=True
+    - task: CmdLine@2
+      inputs:
+        script: DistributedTask.Tasks.EnableScriptArgumentsExpressionValidation=True
+    - task: CmdLine@2
+      inputs:
+        script: DistributedTask.Tasks.EnableScriptArgumentsNewlineValidation=True
+    - task: CmdLine@2
+      inputs:
+        script: DistributedTask.Tasks.EnableScriptArgumentsPercentExpansionValidation=True
+    - task: CmdLine@2
+      inputs:
+        script: DistributedTask.Tasks.EnableServiceFabricPowerShellArgumentsSanitization=True
+    - task: CmdLine@2
+      inputs:
+        script: DistributedTask.Tasks.EnableSqlAdditionalArgumentsSanitization=True
+    - task: CmdLine@2
+      inputs:
+        script: DistributedTask.Tasks.EnableTarSymlinkValidation=True
+    - task: CmdLine@2
+      inputs:
+        script: DistributedTask.Tasks.EnableVmssCustomScriptArgsValidation=True
+    - task: CmdLine@2
+      inputs:
+        script: DistributedTask.Tasks.EnableVsoCommandBlockingRMTasks=True
+    - task: CmdLine@2
+      inputs:
+        script: DistributedTask.Tasks.EnableWindowsMachineFileCopyArgumentsHardening=True
+    - task: CmdLine@2
+      inputs:
+        script: DistributedTask.Tasks.GitHubReleaseEnableVsoCommandBlocking=True
+    - task: CmdLine@2
+      inputs:
+        script: DistributedTask.Tasks.hideDockerExecTaskLogIssueErrorOutput=True
+    - task: CmdLine@2
+      inputs:
+        script: DistributedTask.Tasks.JenkinsDownloadArtifactsVsoCommandBlockingFixEnabled=True
+    - task: CmdLine@2
+      inputs:
+        script: DistributedTask.Tasks.ModifyNumberOfRetriesInRobocopy=True
+    - task: CmdLine@2
+      inputs:
+        script: DistributedTask.Tasks.PublishCodeCoverageResultsV2LoggingCommandInjectionFixEnabled=True
+    - task: CmdLine@2
+      inputs:
+        script: DistributedTask.Tasks.SecureMSDeployCommandExecution=True
+    - task: CmdLine@2
+      inputs:
+        script: DistributedTask.Tasks.SfSafeParser=True
+    - task: CmdLine@2
+      inputs:
+        script: DistributedTask.Tasks.ShowWarningOnOlderAzureModules=False
+    - task: CmdLine@2
+      inputs:
+        script: DistributedTask.Tasks.SkipHelmManifestNullParts=True
+    - task: CmdLine@2
+      inputs:
+        script: DistributedTask.Tasks.SqlAzureDacpac.EnableUserOutputPath=True
+    - task: CmdLine@2
+      inputs:
+        script: DistributedTask.Tasks.Use7zV2409InUtilityCommonPackage=True
+    - task: CmdLine@2
+      inputs:
+        script: DistributedTask.Tasks.Use7zV2409InWebDeploymentCommonPackage=True
+    - task: CmdLine@2
+      inputs:
+        script: DistributedTask.Tasks.UseArgArrayForFilePath=True
+    - task: CmdLine@2
+      inputs:
+        script: DistributedTask.Tasks.UseAzVersion=True
+    - task: CmdLine@2
+      inputs:
+        script: DistributedTask.Tasks.UseDigestImageFromFile=True
+    - task: CmdLine@2
+      inputs:
+        script: DistributedTask.Tasks.UseDockerSkipRedundantTag=True
+    - task: CmdLine@2
+      inputs:
+        script: DistributedTask.Tasks.UseHelmVersionV3orHigher=True
+    - task: CmdLine@2
+      inputs:
+        script: DistributedTask.Tasks.UseLatestAzCopyAsDefault=True
+    - task: CmdLine@2
+      inputs:
+        script: DistributedTask.Tasks.UseLatestOpenSSLInAzureArmRest=True
+    - task: CmdLine@2
+      inputs:
+        script: DistributedTask.Tasks.UseLatestOpensslVersion=True
+    - task: CmdLine@2
+      inputs:
+        script: DistributedTask.Tasks.UseLatestOpensslVstsAzureHelpers=True
+    - task: CmdLine@2
+      inputs:
+        script: DistributedTask.Tasks.UseLatestOpensslVstsAzureRestHelpers=True
+    - task: CmdLine@2
+      inputs:
+        script: DistributedTask.Tasks.UseOIDCToken2InAzureArmRest=True
+    - task: CmdLine@2
+      inputs:
+        script: DistributedTask.Tasks.UseOpensslv3.4.2=True
+    - task: CmdLine@2
+      inputs:
+        script: DistributedTask.Tasks.UseOpenSSLv3.4.2InAzureArmRest=True
+    - task: CmdLine@2
+      inputs:
+        script: DistributedTask.Tasks.UseOpensslv3.4.2VstsAzureRestHelpers=True
+    - task: CmdLine@2
+      inputs:
+        script: DistributedTask.Tasks.UseResolvedAzureCliPathForArmTemplateDeployment=True
+    - task: CmdLine@2
+      inputs:
+        script: DistributedTask.Tasks.WebDeploymentCompatibilityFixEnabled=True
+    - task: CmdLine@2
+      inputs:
+        script: build.definitionFolderPath=\
+    - task: CmdLine@2
+      inputs:
+        script: VSTSAGENT_CONTINUE_AFTER_CANCEL_PROCESSTREEKILL_ATTEMPT=true
+    - task: CmdLine@2
+      inputs:
+        script: VSTSAGENT_DOCKER_ACTION_RETRIES=true
+    - task: CmdLine@2
+      inputs:
+        script: USE_MSAL=true
+    - task: CmdLine@2
+      inputs:
+        script: AZP_ENHANCED_WORKER_CRASH_HANDLING=true
+    - task: CmdLine@2
+      inputs:
+        script: AZP_75787_ENABLE_COLLECT=true
+    - task: CmdLine@2
+      inputs:
+        script: AZP_75787_ENABLE_NEW_PH_LOGIC=true
+    - task: CmdLine@2
+      inputs:
+        script: AZP_AGENT_CHECK_FOR_TASK_DEPRECATION=true
+    - task: CmdLine@2
+      inputs:
+        script: AZP_AGENT_MOUNT_WORKSPACE=true
+    - task: CmdLine@2
+      inputs:
+        script: AZP_AGENT_IGNORE_VSTSTASKLIB=true
+    - task: CmdLine@2
+      inputs:
+        script: AZP_PS_ENABLE_INVOKE_PROCESS=true
+    - task: CmdLine@2
+      inputs:
+        script: FAIL_DEPRECATED_TASK=true
+    - task: CmdLine@2
+      inputs:
+        script: AZP_AGENT_LOG_TASKNAME_IN_USERAGENT=true
+    - task: CmdLine@2
+      inputs:
+        script: AGENT_USE_FETCH_FILTER_IN_CHECKOUT_TASK=true
+    - task: CmdLine@2
+      inputs:
+        script: AGENT_USE_SPARSE_CHECKOUT_IN_CHECKOUT_TASK=true
+    - task: CmdLine@2
+      inputs:
+        script: USE_OPENSSL_LATEST_VERSION=true
+    - task: CmdLine@2
+      inputs:
+        script: MODIFY_NUMBER_OF_RETRIES_IN_ROBOCOPY=true
+    - task: CmdLine@2
+      inputs:
+        script: AZP_75787_ENABLE_NEW_LOGIC=true
+    - task: CmdLine@2
+      inputs:
+        script: AZP_75787_ENABLE_NEW_LOGIC_LOG=false
+    - task: CmdLine@2
+      inputs:
+        script: AGENT_ENABLE_PIPELINEARTIFACT_LARGE_CHUNK_SIZE=true
+    - task: CmdLine@2
+      inputs:
+        script: FAIL_JOB_WHEN_AGENT_DIES=true
+    - task: CmdLine@2
+      inputs:
+        script: USE_LATEST_GIT_VERSION=true
+    - task: CmdLine@2
+      inputs:
+        script: USE_GIT_LONG_PATHS=true
+    - task: CmdLine@2
+      inputs:
+        script: ENABLE_ISSUE_SOURCE_VALIDATION=true
+    - task: CmdLine@2
+      inputs:
+        script: RETIRE_AZURERM_POWERSHELL_MODULE=true
+    - task: CmdLine@2
+      inputs:
+        script: AZP_ENABLE_RESOURCE_MONITOR_DEBUG_OUTPUT=true
+    - task: CmdLine@2
+      inputs:
+        script: AZP_ENABLE_RESOURCE_UTILIZATION_WARNINGS=true
+    - task: CmdLine@2
+      inputs:
+        script: FAIL_DEPRECATED_BUILD_TASK=true
+    - task: CmdLine@2
+      inputs:
+        script: ROSETTA2_WARNING=true
+    - task: CmdLine@2
+      inputs:
+        script: COPYFILESOVERSSHV0_USE_QUEUE=true
+    - task: CmdLine@2
+      inputs:
+        script: USE_AKS_CREDENTIAL_API=true
+    - task: CmdLine@2
+      inputs:
+        script: build.dependencyScanningInjectionEnabled=false
+    - task: CmdLine@2
+      inputs:
+        script: build.advancedSecurityEnabled=false
+    - task: CmdLine@2
+      inputs:
+        script: build.sourceVersion=<commit>
+    - task: CmdLine@2
+      inputs:
+        script: build.sourceBranch=refs/heads/main
+    - task: CmdLine@2
+      inputs:
+        script: build.sourceBranchName=main
+    - task: CmdLine@2
+      inputs:
+        script: build.reason=Manual
+    - task: CmdLine@2
+      inputs:
+        script: system.pullRequest.isFork=False
+    - task: CmdLine@2
+      inputs:
+        script: system.jobParallelismTag=Private
+    - task: CmdLine@2
+      inputs:
+        script: system.enableAccessToken=SecretVariable

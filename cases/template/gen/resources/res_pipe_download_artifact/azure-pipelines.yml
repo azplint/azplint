@@ -1,0 +1,9 @@
+trigger: none
+pr: none
+resources:
+  pipelines:
+    - {pipeline: p, source: pipelines-ci}
+steps:
+  - download: p
+    artifact: a
+    patterns: '**'

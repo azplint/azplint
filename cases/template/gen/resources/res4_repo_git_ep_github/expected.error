@@ -1,0 +1,2 @@
+PipelineValidationException
+Endpoint github-badtoken is missing Url or Personal Access Token.

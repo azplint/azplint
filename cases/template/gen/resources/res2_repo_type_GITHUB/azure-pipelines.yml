@@ -1,0 +1,7 @@
+trigger: none
+pr: none
+resources:
+  repositories:
+    - {repository: r, type: GITHUB, name: o/r}
+steps:
+  - script: a

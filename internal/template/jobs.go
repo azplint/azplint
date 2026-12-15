@@ -117,10 +117,12 @@ func (env *Env) readFirstKey(n *yaml.Node, kinds map[string]readPair) (*yaml.Nod
 		return nil, env.errorf(n, msgExpectedPair)
 	}
 	first := n.Content[0]
+	if err := env.notLiteral(first); err != nil {
+		return nil, err
+	}
 	switch {
 	case first.Value == "template" && env.before:
-		_, _, err := env.readTemplateRef(n)
-		return nil, err
+		return env.checkTemplateRef(n)
 	case first.Value == "template":
 		return nil, notImplemented("a template here") // expand puts what it gives in its place
 	case kinds[first.Value] == nil:
@@ -227,6 +229,9 @@ func (env *Env) readEnum(n *yaml.Node, values ...string) (*yaml.Node, error) {
 	if env.stands(n, false) {
 		return nil, errStands
 	}
+	if err := env.notLiteral(n); err != nil {
+		return nil, err
+	}
 	if !slices.Contains(values, n.Value) {
 		return nil, env.errorf(n, msgUnexpectedValue, n.Value)
 	}
@@ -330,13 +335,18 @@ func (env *Env) readContainer(n *yaml.Node) (*yaml.Node, error) {
 		case "mapDockerSocket":
 			return env.readBoolean(value)
 		case "mountReadOnly":
-			return env.readMapping(value, func(key, value *yaml.Node) (*yaml.Node, error) {
-				switch key.Value {
-				case "work", "externals", "tools", "tasks":
-					return env.readBoolean(value)
-				}
-				return nil, env.errorf(key, msgUnexpectedValue, key.Value)
-			})
+			return env.readMountReadOnly(value)
+		}
+		return nil, env.errorf(key, msgUnexpectedValue, key.Value)
+	})
+}
+
+// readMountReadOnly reads which folders a container mounts read-only.
+func (env *Env) readMountReadOnly(n *yaml.Node) (*yaml.Node, error) {
+	return env.readMapping(n, func(key, value *yaml.Node) (*yaml.Node, error) {
+		switch key.Value {
+		case "work", "externals", "tools", "tasks":
+			return env.readBoolean(value)
 		}
 		return nil, env.errorf(key, msgUnexpectedValue, key.Value)
 	})

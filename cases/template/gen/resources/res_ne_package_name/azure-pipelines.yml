@@ -1,0 +1,10 @@
+trigger: none
+pr: none
+resources:
+  packages:
+    - package: p
+      type: npm
+      connection: c
+      name: ''
+steps:
+  - script: a

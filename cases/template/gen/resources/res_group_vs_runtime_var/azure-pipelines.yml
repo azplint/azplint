@@ -1,0 +1,7 @@
+trigger: none
+pr: none
+variables:
+  - {group: g}
+  - {name: a, value: '$[ eq(1 ]'}
+steps:
+  - script: a

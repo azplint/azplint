@@ -1,0 +1,7 @@
+trigger: none
+pr: none
+resources:
+  builds:
+    - {build: b}
+steps:
+  - script: a

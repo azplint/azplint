@@ -1,0 +1,11 @@
+trigger: none
+pr: none
+resources:
+  packages:
+    - package: p
+      type: npm
+      connection: nope
+      name: n
+      tag: t
+steps:
+  - script: a

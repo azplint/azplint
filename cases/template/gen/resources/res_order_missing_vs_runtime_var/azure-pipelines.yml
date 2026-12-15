@@ -1,0 +1,9 @@
+trigger: none
+pr: none
+variables:
+  a: $[ eq(1 ]
+resources:
+  repositories:
+    - {repository: r, type: git, name: nope}
+steps:
+  - script: a

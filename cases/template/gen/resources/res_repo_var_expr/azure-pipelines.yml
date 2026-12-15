@@ -1,0 +1,9 @@
+trigger: none
+pr: none
+variables:
+  n: pipelines
+resources:
+  repositories:
+    - {repository: r, type: git, name: "${{ variables.n }}"}
+steps:
+  - script: a

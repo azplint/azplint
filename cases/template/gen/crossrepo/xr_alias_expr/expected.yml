@@ -1,0 +1,20 @@
+trigger:
+  enabled: false
+pr:
+  enabled: false
+resources:
+  repositories:
+  - repository: o
+    type: git
+    name: templates
+parameters:
+- name: r
+  default: o
+stages:
+- stage: __default
+  jobs:
+  - job: Job
+    steps:
+    - task: CmdLine@2
+      inputs:
+        script: other-main x

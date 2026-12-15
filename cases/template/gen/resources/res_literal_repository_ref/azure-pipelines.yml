@@ -1,0 +1,10 @@
+resources:
+  repositories:
+    - repository: r
+      type: git
+      name: pipelines
+      ref: ${{ '${{ ''a'' }}' }}
+trigger: none
+pr: none
+steps:
+  - script: a

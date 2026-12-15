@@ -1,0 +1,7 @@
+trigger: none
+pr: none
+resources:
+  repositories:
+    - {repository: r, type: github, name: o/r, endpoint: conn1}
+steps:
+  - script: a

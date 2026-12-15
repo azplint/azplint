@@ -1,0 +1,8 @@
+trigger: none
+pr: none
+resources:
+  repositories:
+    - {repository: o, type: github, name: owner/nope, endpoint: github, ref: refs/heads/nope}
+    - {repository: p, type: git, name: nope}
+steps:
+  - template: steps.yml@o

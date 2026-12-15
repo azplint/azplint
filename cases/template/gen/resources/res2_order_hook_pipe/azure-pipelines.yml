@@ -1,0 +1,9 @@
+trigger: none
+pr: none
+resources:
+  webhooks:
+    - {webhook: w, connection: cw}
+  pipelines:
+    - {pipeline: p, source: nope}
+steps:
+  - script: a

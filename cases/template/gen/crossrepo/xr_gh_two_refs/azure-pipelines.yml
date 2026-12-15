@@ -1,0 +1,9 @@
+trigger: none
+pr: none
+resources:
+  repositories:
+    - {repository: m, type: github, name: owner/templates, endpoint: github}
+    - {repository: f, type: github, name: owner/templates, endpoint: github, ref: feature}
+steps:
+  - template: steps.yml@m
+  - template: steps.yml@f

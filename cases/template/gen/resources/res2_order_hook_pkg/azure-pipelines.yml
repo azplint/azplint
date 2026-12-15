@@ -1,0 +1,9 @@
+trigger: none
+pr: none
+resources:
+  webhooks:
+    - {webhook: w, connection: cw}
+  packages:
+    - {package: k, type: npm, connection: ck, name: n}
+steps:
+  - script: a

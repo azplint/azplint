@@ -1,0 +1,7 @@
+trigger: none
+pr: none
+resources:
+  packages:
+    - {package: p, type: npm, connection: npm1}
+steps:
+  - script: a

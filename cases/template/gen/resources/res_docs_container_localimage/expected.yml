@@ -1,0 +1,19 @@
+trigger:
+  enabled: false
+pr:
+  enabled: false
+resources:
+  containers:
+  - container: c
+    image: x
+    localImage: true
+stages:
+- stage: __default
+  jobs:
+  - job: j
+    container:
+      alias: c
+    steps:
+    - task: CmdLine@2
+      inputs:
+        script: a

@@ -1,0 +1,11 @@
+trigger: none
+pr: none
+resources:
+  pipelines:
+    - pipeline: p
+      source: nope
+  containers:
+    - container: c
+      endpoint: e
+steps:
+  - script: a

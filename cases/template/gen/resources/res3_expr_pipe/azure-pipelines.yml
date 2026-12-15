@@ -1,0 +1,11 @@
+trigger: none
+pr: none
+parameters:
+  - name: s
+    default: pipelines-ci
+resources:
+  pipelines:
+    - pipeline: p
+      source: ${{ parameters.s }}
+steps:
+  - script: a

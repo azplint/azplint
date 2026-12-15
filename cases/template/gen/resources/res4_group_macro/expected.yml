@@ -1,0 +1,16 @@
+trigger:
+  enabled: false
+pr:
+  enabled: false
+variables:
+- group: group1
+- name: a
+  value: $(g1)
+stages:
+- stage: __default
+  jobs:
+  - job: Job
+    steps:
+    - task: CmdLine@2
+      inputs:
+        script: $(g1) $(a)

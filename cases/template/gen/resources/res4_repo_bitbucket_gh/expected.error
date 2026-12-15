@@ -1,0 +1,2 @@
+PipelineValidationException
+Could not determine the authorization scheme for the Bitbucket service connection github-badtoken.

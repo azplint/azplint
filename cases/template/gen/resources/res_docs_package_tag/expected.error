@@ -1,0 +1,2 @@
+PipelineValidationException
+/azure-pipelines.yml (Line: 5, Col: 16): Cannot find a valid service connection for nope. Either the service conneciton don't exist or its not authorized.

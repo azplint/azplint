@@ -1,0 +1,20 @@
+trigger:
+  enabled: false
+pr:
+  enabled: false
+resources:
+  repositories:
+  - repository: r
+    type: git
+    name: pipelines
+  - repository: r
+    type: git
+    name: pipelines
+stages:
+- stage: __default
+  jobs:
+  - job: Job
+    steps:
+    - task: CmdLine@2
+      inputs:
+        script: echo

@@ -1,0 +1,6 @@
+trigger: none
+pr: none
+jobs:
+  - job: j
+    variables: [{group: group1}]
+    steps: [{script: "${{ coalesce(variables.g1, 'NULL') }}"}]

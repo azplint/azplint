@@ -151,14 +151,14 @@ func (env *Env) checkEnvironment(job string, e *yaml.Node) error {
 		// The server replaces the macros with the values of variables first.
 		return notImplemented("a macro in the name of an environment")
 	}
-	if env.Environments == nil {
+	if env.Organization == nil || env.Organization.Environments == nil {
 		return nil
 	}
 	name, resource := splitEnvironment(written)
 	if r := child(e, "resourceName"); r != nil {
 		resource = r.Value
 	}
-	for known, resources := range env.Environments {
+	for known, resources := range env.Organization.Environments {
 		if !strings.EqualFold(known, name) {
 			continue
 		}

@@ -1,0 +1,9 @@
+trigger: none
+pr: none
+resources:
+  repositories:
+    - {repository: o, type: github, name: owner/templates, endpoint: github}
+steps:
+  - script: a
+    bogus: 1
+  - template: nope.yml@o

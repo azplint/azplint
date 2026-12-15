@@ -1,0 +1,4 @@
+trigger: none
+pr: none
+steps:
+  - checkout: https://dev.azure.com/org/project/_git/templates

@@ -1,0 +1,9 @@
+trigger: none
+pr: none
+resources:
+  containers:
+    - {container: c, image: u, endpoint: ce}
+  builds:
+    - {build: b, type: Jenkins, connection: cb, source: s}
+steps:
+  - script: a

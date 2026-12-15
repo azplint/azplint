@@ -2,13 +2,11 @@
 package template
 
 import (
-	"bytes"
 	"errors"
 	"io"
 	"maps"
 	"slices"
 	"strings"
-	"unicode/utf8"
 
 	"go.yaml.in/yaml/v3"
 
@@ -19,25 +17,11 @@ import (
 // ReadPipeline reads the YAML of a pipeline file and returns its root node. A
 // syntax error is a *YAMLError.
 func ReadPipeline(data []byte) (*yaml.Node, error) {
-	if !utf8.Valid(data) {
-		return nil, notImplemented("a file that isn't UTF-8")
-	}
-	dec := yaml.NewDecoder(bytes.NewReader(data))
-	var doc, second yaml.Node
-	if err := dec.Decode(&doc); err == io.EOF {
+	root, err := decodeFile(data)
+	if err == io.EOF {
 		return nil, notImplemented("a file without a document")
-	} else if err != nil {
-		return nil, &YAMLError{Err: err}
 	}
-	if err := dec.Decode(&second); err == nil {
-		return nil, notImplemented("a file with more than one document")
-	} else if err != io.EOF {
-		return nil, &YAMLError{Err: err}
-	}
-	root := doc.Content[0]
-	markPlain(root)
-	replaceLiterals(root)
-	return root, nil
+	return root, err
 }
 
 // markPlain marks the plain scalars that span lines, which yaml.v3 doesn't
@@ -74,6 +58,16 @@ func ExpandPipeline(root *yaml.Node, env *Env) (*yaml.Node, error) {
 	}
 	if err := env.setParameters(child(root, "parameters")); err != nil {
 		return nil, env.earlierErrors(root, err)
+	}
+	if err := env.webhookParameters(root); err != nil {
+		return nil, err
+	}
+	// Repositories without expressions are checked before anything is
+	// evaluated.
+	if res := child(root, "resources"); res != nil && !hasExpressionIn(res) {
+		if err := env.checkRepositories(res); err != nil {
+			return nil, err
+		}
 	}
 	p, errs := env.readRoot(root)
 	if len(errs) > 0 {
@@ -118,6 +112,7 @@ type pipeline struct {
 	stages    *yaml.Node // the stages that root jobs or stages give
 	variables *yaml.Node // nil if none
 	extends   *yaml.Node // the value of extends, nil if none
+	schedules *yaml.Node // nil if none
 }
 
 // bodyKeys are the root keys that say what a pipeline runs. A file has one.
@@ -157,10 +152,19 @@ func (env *Env) readRoot(root *yaml.Node) (pipeline, errList) {
 			p.body = "steps"
 		}
 		switch key.Value {
-		case "trigger", "pr":
-			trigger, found := env.readSection(value, env.readTrigger)
+		case "trigger":
+			trigger, found := env.readLiteral(value, (*Env).readTrigger)
 			errs.add(found.err())
 			add(p.out, copied(key), trigger)
+		case "pr":
+			pr, found := env.readLiteral(value, (*Env).readPR)
+			errs.add(found.err())
+			add(p.out, copied(key), pr)
+		case "schedules":
+			schedules, found := env.readLiteral(value, (*Env).readSchedules)
+			errs.add(found.err())
+			p.schedules = schedules
+			add(p.out, copied(key), schedules)
 		case "parameters":
 			errs = append(errs, env.checkParameters(value)...)
 			add(p.out, copied(key), value) // as they are written
@@ -198,14 +202,23 @@ func (env *Env) readRoot(root *yaml.Node) (pipeline, errList) {
 			// Evaluated once the other keys are read (Env.extend).
 			p.extends = value
 			if env.before {
-				_, found := env.readSection(value, func(n *yaml.Node) (*yaml.Node, error) {
-					_, _, err := env.readTemplateRef(n)
-					return nil, err
-				})
+				_, found := env.readSection(value, env.checkTemplateRef)
 				errs.add(found.err())
 			}
+		case "resources":
+			if env.before {
+				if err := env.checkResourceExpressions(value); err != nil {
+					errs.add(err)
+					continue
+				}
+			}
+			res, found := env.readSection(value, env.readResources)
+			errs.add(found.err())
+			if p.extends == nil { // after extends, read but not used
+				add(p.out, copied(key), res)
+			}
 		case "pool":
-			pool, found := env.readLiteral(value, env.readPool)
+			pool, found := env.readLiteral(value, (*Env).readPool)
 			errs.add(found.err())
 			if runsSteps(root) { // the root job's
 				add(p.job, copied(key), pool)
@@ -213,13 +226,13 @@ func (env *Env) readRoot(root *yaml.Node) (pipeline, errList) {
 				add(p.out, copied(key), pool)
 			}
 		case "lockBehavior":
-			v, found := env.readLiteral(value, func(n *yaml.Node) (*yaml.Node, error) {
+			v, found := env.readLiteral(value, func(env *Env, n *yaml.Node) (*yaml.Node, error) {
 				return env.readEnum(n, "sequential", "runLatest")
 			})
 			errs.add(found.err())
 			add(p.out, copied(key), v)
 		case "appendCommitMessageToRunName":
-			v, found := env.readLiteral(value, env.readBoolean)
+			v, found := env.readLiteral(value, (*Env).readBoolean)
 			errs.add(found.err())
 			add(p.out, copied(key), v)
 		case "container", "continueOnError", "services", "strategy", "workspace":
@@ -228,7 +241,7 @@ func (env *Env) readRoot(root *yaml.Node) (pipeline, errList) {
 				errs.add(notImplemented("an expression in the " + key.Value + " of the root"))
 				continue
 			}
-			v, found := env.readLiteral(value, func(n *yaml.Node) (*yaml.Node, error) {
+			v, found := env.readLiteral(value, func(env *Env, n *yaml.Node) (*yaml.Node, error) {
 				return env.rootJobProperty(key, n)
 			})
 			errs.add(found.err())
@@ -265,15 +278,30 @@ func (env *Env) rootJobProperty(key, value *yaml.Node) (*yaml.Node, error) {
 
 // readLiteral reads a root value where no expression is allowed, but for one
 // that is a string literal.
-func (env *Env) readLiteral(value *yaml.Node, read func(n *yaml.Node) (*yaml.Node, error)) (*yaml.Node, errList) {
+func (env *Env) readLiteral(value *yaml.Node, read func(env *Env, n *yaml.Node) (*yaml.Node, error)) (*yaml.Node, errList) {
 	var errs errList
-	if hasExpressionIn(value) {
-		errs.add(env.checkNoExpressions(value))
-		return nil, errs
+	if !hasExpressionIn(value) {
+		v, err := read(env, value)
+		errs.add(err)
+		return v, errs
 	}
-	v, err := read(value)
-	errs.add(err)
-	return v, errs
+	// The server reads it as it is, and finds an expression where it meets
+	// one (pipe_trigger_list_if).
+	literal := *env
+	literal.before, literal.literal = false, true
+	_, err := read(&literal, value)
+	if errs.add(err); len(errs) == 0 {
+		errs.add(env.checkNoExpressions(value)) // one the readers didn't meet
+	}
+	return nil, errs
+}
+
+// notLiteral returns an error if n has an expression where none can be.
+func (env *Env) notLiteral(n *yaml.Node) error {
+	if env.literal && hasExpression(n) {
+		return env.notAllowed(n)
+	}
+	return nil
 }
 
 // hasExpressionIn reports whether n or anything under it has ${{ }}.
@@ -298,8 +326,8 @@ func (env *Env) readSectionWith(value *yaml.Node, expand func(env *Env, n *yaml.
 	// The server reads as it evaluates, and opens no template after an error,
 	// also one of reading. If one comes before a template that was opened,
 	// the section is expanded again without the templates after it.
-	errorsBefore, readBefore := env.shared.errors, maps.Clone(env.shared.read)
-	env.shared.opened = nil
+	failedBefore, readBefore := env.shared.failed, maps.Clone(env.shared.read)
+	env.shared.lastOpened = 0
 	out, evaluating, reading, w := env.expandAndRead(value, expand, read)
 	first := -1 // the turn of the first error of reading
 	for _, err := range reading {
@@ -307,8 +335,8 @@ func (env *Env) readSectionWith(value *yaml.Node, expand func(env *Env, n *yaml.
 			first = turn
 		}
 	}
-	if first >= 0 && slices.ContainsFunc(env.shared.opened, func(turn int) bool { return turn > first }) {
-		env.shared.errors, env.shared.read = errorsBefore, readBefore
+	if first >= 0 && env.shared.lastOpened > first {
+		env.shared.failed, env.shared.read = failedBefore, readBefore
 		env.shared.closedAfter = max(first, 1)
 		out, evaluating, reading, w = env.expandAndRead(value, expand, read)
 		env.shared.closedAfter = 0
@@ -397,21 +425,4 @@ func defaultStage(jobs *yaml.Node) *yaml.Node {
 	add(stage, plain("stage"), plain("__default"))
 	add(stage, plain("jobs"), jobs)
 	return stage
-}
-
-// readTrigger reads the none of a trigger or pr, which becomes
-// "enabled: false".
-func (env *Env) readTrigger(n *yaml.Node) (*yaml.Node, error) {
-	if hasExpression(n) {
-		return nil, env.notAllowed(n)
-	}
-	if n.Kind != yaml.ScalarNode {
-		return nil, notImplemented("a trigger or pr other than none")
-	}
-	if n.Value != "none" {
-		return nil, env.errorf(n, msgUnexpectedValue, n.Value)
-	}
-	out := mappingNode()
-	add(out, plain("enabled"), plain("false"))
-	return out, nil
 }

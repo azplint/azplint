@@ -1,0 +1,3 @@
+PipelineValidationException
+/azure-pipelines.yml (Line: 5, Col: 18): Pipeline Resource p Input Must be Valid.
+Error while reading 'pipeline resource name'. Unexpected value ''

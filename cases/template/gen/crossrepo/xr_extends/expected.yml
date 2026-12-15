@@ -1,0 +1,17 @@
+resources:
+  repositories:
+  - repository: o
+    type: git
+    name: templates
+trigger:
+  enabled: false
+pr:
+  enabled: false
+stages:
+- stage: __default
+  jobs:
+  - job: Job
+    steps:
+    - task: CmdLine@2
+      inputs:
+        script: other-extends

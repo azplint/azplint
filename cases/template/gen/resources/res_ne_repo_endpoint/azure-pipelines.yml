@@ -1,0 +1,10 @@
+trigger: none
+pr: none
+resources:
+  repositories:
+    - repository: r
+      type: github
+      name: a/b
+      endpoint: ''
+steps:
+  - script: a

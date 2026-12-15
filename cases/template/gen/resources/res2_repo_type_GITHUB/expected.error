@@ -1,0 +1,3 @@
+PipelineValidationException
+Repository r requires an endpoint
+Parameter name: endpoint

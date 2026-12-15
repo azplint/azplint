@@ -1,0 +1,9 @@
+trigger: none
+pr: none
+resources:
+  repositories:
+    - repository: r
+      type: tfsgit
+      name: x
+steps:
+  - template: nope.yml

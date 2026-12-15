@@ -1,0 +1,10 @@
+trigger: none
+pr: none
+resources:
+  repositories:
+    - repository: t
+      type: git
+      name: a/b
+      endpoint: nope
+steps:
+  - script: a

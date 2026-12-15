@@ -1,0 +1,12 @@
+trigger: none
+pr: none
+resources:
+  containers:
+    - container: c
+      endpoint: e
+jobs:
+  - job: j
+    container:
+      options: o
+    steps:
+      - script: a

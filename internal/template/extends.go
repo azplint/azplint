@@ -36,6 +36,14 @@ func (env *Env) extend(p *pipeline) error {
 	if p.variables != nil {
 		ext.levels++
 	}
+	// The pipeline's own resources go first.
+	for i := 0; i+1 < len(p.out.Content); i += 2 {
+		if p.out.Content[i].Value == "resources" {
+			pair := []*yaml.Node{p.out.Content[i], p.out.Content[i+1]}
+			p.out.Content = append(pair, slices.Delete(p.out.Content, i, i+2)...)
+			break
+		}
+	}
 	if ext.levels > 1 {
 		return errVariablesTwice
 	}
@@ -70,7 +78,10 @@ func (env *Env) extendsTemplate(value *yaml.Node, out *extended) error {
 	for i := 0; i+1 < len(root.Content); i += 2 {
 		key := root.Content[i]
 		isBody := slices.Contains(bodyKeys, key.Value)
-		if isBody && body != "" || key.Value == "extends" && variables || key.Value == "variables" && body == "extends" {
+		switch {
+		case isBody && body != "",
+			key.Value == "extends" && variables,
+			key.Value == "variables" && body == "extends":
 			return t.errorf(key, msgUnexpectedValue, key.Value)
 		}
 		if isBody {
@@ -87,7 +98,7 @@ func (env *Env) extendsTemplate(value *yaml.Node, out *extended) error {
 		return t.errorf(parameters, msgMappingNotExpected)
 	}
 	if err := t.templateParameters(parameters, passed, env); err != nil {
-		env.shared.errors++
+		env.shared.failed = true
 		return err
 	}
 
@@ -96,7 +107,7 @@ func (env *Env) extendsTemplate(value *yaml.Node, out *extended) error {
 		var errs errList
 		switch key {
 		case "trigger":
-			_, errs = t.readLiteral(value, t.readTrigger)
+			_, errs = t.readLiteral(value, (*Env).readTrigger)
 		case "resources":
 			return notImplemented("resources")
 		case "variables":
@@ -108,19 +119,8 @@ func (env *Env) extendsTemplate(value *yaml.Node, out *extended) error {
 			out.variables = variables
 			out.levels++
 		case "steps", "jobs", "stages":
-			expand := func(env *Env, n *yaml.Node) (*yaml.Node, error) {
-				var expanded *yaml.Node
-				var err error
-				if key == "steps" {
-					expanded, err = env.inList("steps").expand(n)
-				} else {
-					expanded, err = env.expandJobs(n, key == "stages")
-				}
-				env.record(expanded)
-				return expanded, err
-			}
-			read := map[string]func(*yaml.Node) (*yaml.Node, error){"steps": t.readSteps, "jobs": t.readJobs, "stages": t.readStages}[key]
-			out.items, errs = t.readSectionWith(value, expand, read)
+			expand := func(env *Env, n *yaml.Node) (*yaml.Node, error) { return env.expandSection(n, key) }
+			out.items, errs = t.readSectionWith(value, expand, t.sectionReader(key))
 			out.section = key
 		case "extends":
 			if err := t.extendsTemplate(value, out); err != nil {

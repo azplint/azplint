@@ -1,0 +1,26 @@
+trigger:
+  enabled: false
+pr:
+  enabled: false
+resources:
+  repositories:
+  - repository: m
+    type: github
+    name: owner/templates
+    endpoint: github
+  - repository: f
+    type: github
+    name: owner/templates
+    endpoint: github
+    ref: feature
+stages:
+- stage: __default
+  jobs:
+  - job: Job
+    steps:
+    - task: CmdLine@2
+      inputs:
+        script: other-main x
+    - task: CmdLine@2
+      inputs:
+        script: other-feature x

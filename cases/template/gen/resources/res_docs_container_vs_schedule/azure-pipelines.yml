@@ -1,0 +1,11 @@
+trigger: none
+pr: none
+schedules:
+  - cron: 'x'
+    branches: {include: [main]}
+resources:
+  containers:
+    - container: c
+      endpoint: e
+steps:
+  - script: a

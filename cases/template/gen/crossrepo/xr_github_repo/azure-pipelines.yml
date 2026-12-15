@@ -1,0 +1,7 @@
+trigger: none
+pr: none
+resources:
+  repositories:
+    - {repository: g, type: github, name: o/r, endpoint: github-badtoken}
+steps:
+  - template: steps.yml@g

@@ -1,0 +1,5 @@
+resources:
+  pipelines:
+    - {pipeline: up, source: pipelines-ci}
+steps:
+  - script: a

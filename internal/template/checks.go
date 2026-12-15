@@ -104,7 +104,7 @@ func (env *Env) checkSteps(job string, steps []*yaml.Node, c stepChecks) error {
 			errs.add(serverErrorf("Job %s: The step name %s appears more than once. Step names must be unique within a job.", job, name))
 		}
 		if task.ID == tasks.CheckoutID {
-			repositoryErrs.add(checkRepository(child(step, "inputs")))
+			repositoryErrs.add(env.checkRepository(child(step, "inputs")))
 		}
 	}
 	errs.add(repositoryErrs.err())
@@ -137,9 +137,9 @@ func checkCondition(condition string) error {
 	return checkExpression(condition)
 }
 
-// checkRepository checks the repository of a checkout: self, none, or one
-// given in place, such as git://project/repository.
-func checkRepository(inputs *yaml.Node) error {
+// checkRepository checks the repository of a checkout: self, none, one of
+// resources, or one given in place, such as git://project/repository.
+func (env *Env) checkRepository(inputs *yaml.Node) error {
 	if inputs == nil {
 		return nil
 	}
@@ -148,7 +148,7 @@ func checkRepository(inputs *yaml.Node) error {
 			continue
 		}
 		name := inputs.Content[i+1].Value
-		if !strings.EqualFold(name, "self") && !strings.EqualFold(name, "none") && !strings.Contains(name, "://") {
+		if !strings.EqualFold(name, "self") && !strings.EqualFold(name, "none") && !strings.Contains(name, "://") && !containsFold(env.aliases, name) {
 			return serverErrorf("Checkout of repository '%s' is not supported. Only 'self', 'none', or a repository alias are supported.", name)
 		}
 	}
@@ -160,16 +160,36 @@ func checkRepository(inputs *yaml.Node) error {
 // places; the $[ ] in variables; the conditions of stages and jobs; last the
 // names of stages, jobs and steps, and what depends on what.
 func (env *Env) checkPipeline(p pipeline) error {
+	// Resources first: some errors are the only ones, then others are listed.
+	res := child(p.out, "resources")
+	env.aliases = repositoryAliases(res)
+	if err := env.checkRepositories(res); err != nil {
+		return err
+	}
+	if err := checkContainerResources(res); err != nil {
+		return err
+	}
+	if err := checkPackageResources(res); err != nil {
+		return err
+	}
 	stages := p.stages.Content
+	var errs errList
+	if p.schedules != nil {
+		errs = env.checkSchedules(p.schedules)
+	}
+	errs = append(errs, env.checkOtherResources(res, p.out)...)
+	if len(errs) > 0 && ends(errs[len(errs)-1]) {
+		return errs.err()
+	}
 	for _, stage := range stages {
 		for _, job := range jobsOf(stage) {
 			// A matrix that isn't a mapping must be a $[ ] expression.
 			if m := child(child(job, "strategy"), "matrix"); m != nil && m.Kind == yaml.ScalarNode && !isRuntime(m.Value) {
-				return serverErrorf("Unexpected type 'LiteralToken' encountered while reading 'matrix'. The type 'MappingToken' was expected.")
+				errs.add(serverErrorf("Unexpected type 'LiteralToken' encountered while reading 'matrix'. The type 'MappingToken' was expected."))
+				return errs.err()
 			}
 		}
 	}
-	var errs errList
 	for _, stage := range stages {
 		if text(stage, "trigger") == "manual" {
 			if d := child(stage, "dependsOn"); d != nil && len(d.Content) > 0 {
@@ -266,7 +286,7 @@ func (env *Env) checkNames(stages []*yaml.Node) error {
 				unnamed++
 				name = fmt.Sprintf("Job%d", unnamed)
 			}
-			errs.add(checkUses(name, child(job, "uses")))
+			errs.add(env.checkUses(name, child(job, "uses")))
 			if isDeployment(job) {
 				errs.add(env.checkEnvironment(name, child(job, "environment")))
 				errs.add(checkStrategy(child(job, "strategy")))
@@ -369,13 +389,13 @@ func isServerJob(job *yaml.Node) bool {
 	return pool != nil && pool.Kind == yaml.ScalarNode && strings.EqualFold(pool.Value, "server")
 }
 
-// checkUses checks the repositories a job says it uses. azplint doesn't read
-// resources yet, so the only one there is is self.
-func checkUses(job string, uses *yaml.Node) error {
+// checkUses checks the repositories a job says it uses: self, or one of
+// resources.
+func (env *Env) checkUses(job string, uses *yaml.Node) error {
 	var errs errList
 	if repositories := child(uses, "repositories"); repositories != nil {
 		for _, r := range repositories.Content {
-			if r.Value != "self" {
+			if r.Value != "self" && !containsFold(env.aliases, r.Value) {
 				errs.add(serverErrorf("Job '%s' references the repository '%s' which is not defined by the pipeline", job, r.Value))
 			}
 		}

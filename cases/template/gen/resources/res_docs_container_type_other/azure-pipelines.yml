@@ -1,0 +1,12 @@
+trigger: none
+pr: none
+resources:
+  containers:
+    - container: c
+      type: foo
+      azureSubscription: x
+      resourceGroup: y
+      registry: z
+      repository: r
+steps:
+  - script: a

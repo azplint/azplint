@@ -1,0 +1,7 @@
+trigger: none
+pr: none
+resources:
+  builds:
+    - {build: b, type: CircleCI, connection: jenkins1, source: s}
+steps:
+  - script: a

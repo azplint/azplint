@@ -1,0 +1,21 @@
+trigger:
+  enabled: false
+pr:
+  enabled: false
+resources:
+  pipelines:
+  - pipeline: p
+    source: pipelines-ci
+    trigger:
+      enabled: false
+      branches:
+        include:
+        - main
+stages:
+- stage: __default
+  jobs:
+  - job: Job
+    steps:
+    - task: CmdLine@2
+      inputs:
+        script: a

@@ -1,0 +1,16 @@
+resources:
+  repositories:
+  - repository: o
+    type: git
+    name: templates
+  - repository: r
+    type: git
+    name: templates
+stages:
+- stage: __default
+  jobs:
+  - job: Job
+    steps:
+    - task: CmdLine@2
+      inputs:
+        script: a

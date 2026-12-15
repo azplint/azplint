@@ -98,8 +98,7 @@ func (env *Env) readStep(n *yaml.Node) (*yaml.Node, error) {
 		return nil, errStands
 	}
 	if first.Value == "template" && env.before {
-		_, _, err := env.readTemplateRef(n)
-		return nil, err
+		return env.checkTemplateRef(n)
 	}
 	if first.Value == "template" {
 		return nil, notImplemented("a template of steps here") // expand puts what it gives in its place

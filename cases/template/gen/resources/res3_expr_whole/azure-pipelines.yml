@@ -1,0 +1,9 @@
+trigger: none
+pr: none
+parameters:
+  - name: r
+    type: object
+    default: {pipelines: []}
+resources: ${{ parameters.r }}
+steps:
+  - script: a

@@ -1,0 +1,6 @@
+trigger: none
+pr: none
+resources:
+  - repo: self
+steps:
+  - script: a

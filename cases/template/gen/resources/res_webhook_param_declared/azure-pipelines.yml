@@ -1,0 +1,11 @@
+trigger: none
+pr: none
+parameters:
+  - name: w
+    default: d
+resources:
+  webhooks:
+    - webhook: w
+      connection: c
+steps:
+  - script: ${{ parameters.w }}

@@ -93,7 +93,7 @@ func (env *Env) errorAt(n *yaml.Node, err error) error {
 			}
 		}
 		if !env.before {
-			env.shared.errors++
+			env.shared.failed = true
 		}
 	}
 	e := &Error{File: file, Line: n.Line, Col: n.Column, Err: err, node: n}

@@ -1,0 +1,14 @@
+resources:
+  repositories:
+  - repository: o
+    type: git
+    name: templates
+name: n
+stages:
+- stage: __default
+  jobs:
+  - job: Job
+    steps:
+    - task: CmdLine@2
+      inputs:
+        script: other-extends

@@ -1,0 +1,7 @@
+trigger: none
+pr: none
+resources:
+  packages:
+    - {package: p}
+steps:
+  - script: a

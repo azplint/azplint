@@ -369,3 +369,25 @@ func untyped(n *yaml.Node) expr.Value {
 	}
 	return expr.Str(n.Value)
 }
+
+// webhookParameters adds a parameter for each webhook resource, named by its
+// alias: the payload of the event that runs the pipeline, empty here. A
+// declared parameter of that name is an error.
+func (env *Env) webhookParameters(root *yaml.Node) error {
+	webhooks := child(child(root, "resources"), "webhooks")
+	if webhooks == nil || webhooks.Kind != yaml.SequenceNode {
+		return nil
+	}
+	values := env.values["parameters"].Object()
+	for _, item := range webhooks.Content {
+		alias := child(item, "webhook")
+		if alias == nil || alias.Kind != yaml.ScalarNode || alias.Value == "" || hasExpression(alias) {
+			continue
+		}
+		if _, ok := values.Get(alias.Value); ok {
+			return env.errorf(webhooks, "Failed to add a parameter named %s for the declared webhook resource %s", alias.Value, alias.Value)
+		}
+		values.Set(alias.Value, expr.ObjectOf(expr.NewObject()))
+	}
+	return nil
+}

@@ -1,0 +1,9 @@
+trigger: none
+pr: none
+resources:
+  repositories:
+    - {repository: r, type: git, name: pipelines, trigger: [main]}
+  pipelines:
+    - {pipeline: p, source: nope}
+steps:
+  - script: a

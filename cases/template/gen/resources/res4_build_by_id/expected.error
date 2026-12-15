@@ -1,0 +1,2 @@
+PipelineValidationException
+/azure-pipelines.yml (Line: 5, Col: 15): Cannot find a valid service connection for 22222222-2222-2222-2222-222222222222. Either the service conneciton don't exist or its not authorized.

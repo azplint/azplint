@@ -1,0 +1,12 @@
+trigger: none
+pr: none
+resources:
+  pipelines:
+    - pipeline: p
+      source: pipelines-ci
+      trigger:
+        branches:
+          - main
+          - rel/*
+steps:
+  - script: a

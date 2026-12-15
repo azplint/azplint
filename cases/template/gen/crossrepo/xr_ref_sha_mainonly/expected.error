@@ -1,0 +1,2 @@
+PipelineValidationException
+/azure-pipelines.yml: File /mainonly.yml not found in repository https://dev.azure.com/org/project/_git/templates branch 2222222222222222222222222222222222222222 version 2222222222222222222222222222222222222222.

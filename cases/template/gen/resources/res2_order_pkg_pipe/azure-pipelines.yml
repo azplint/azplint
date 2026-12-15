@@ -1,0 +1,9 @@
+trigger: none
+pr: none
+resources:
+  packages:
+    - {package: k, type: npm, connection: ck, name: n}
+  pipelines:
+    - {pipeline: p, source: nope}
+steps:
+  - script: a

@@ -1,0 +1,9 @@
+resources:
+  repositories:
+    - repository: r
+      type: git
+      name: ${{ '${{ ''a'' }}' }}
+trigger: none
+pr: none
+steps:
+  - script: a

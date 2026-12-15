@@ -1,0 +1,13 @@
+trigger: none
+pr: none
+parameters:
+  - name: p
+    type: number
+    default: x
+resources:
+  repositories:
+    - repository: r
+      type: tfsgit
+      name: x
+steps:
+  - script: a

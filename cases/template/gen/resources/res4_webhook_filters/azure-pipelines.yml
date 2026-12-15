@@ -1,0 +1,7 @@
+trigger: none
+pr: none
+resources:
+  webhooks:
+    - {webhook: w, connection: conn1, filters: [{path: a, value: b}]}
+steps:
+  - script: a

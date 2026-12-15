@@ -1,0 +1,9 @@
+trigger: none
+pr: none
+resources:
+  containers:
+    - container: c
+      image: x
+      trigger: [a]
+steps:
+  - script: a

@@ -1,0 +1,10 @@
+trigger: none
+pr: none
+resources:
+  containers:
+    - container: c
+      endpoint: e
+jobs:
+  - job: j
+    steps:
+      - task: NoSuch@1

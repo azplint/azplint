@@ -1,0 +1,13 @@
+trigger: none
+pr: none
+resources:
+  repositories:
+    - repository: r
+      type: tfsgit
+      name: x
+stages:
+  - stage: ${{ foo }}
+    jobs:
+      - job: j
+        steps:
+          - script: a

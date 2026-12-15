@@ -1,0 +1,6 @@
+pr: none
+resources:
+  repositories:
+    - {repository: o, type: git, name: templates}
+extends:
+  template: extends.yml@o

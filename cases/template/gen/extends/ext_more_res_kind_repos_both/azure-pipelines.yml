@@ -1,0 +1,5 @@
+resources:
+  repositories:
+    - {repository: r, type: git, name: templates}
+extends:
+  template: e.yml

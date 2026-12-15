@@ -1,0 +1,7 @@
+trigger: none
+pr: none
+resources:
+  pipelines:
+    - {pipeline: o, source: pipelines-ci}
+steps:
+  - template: steps.yml@o

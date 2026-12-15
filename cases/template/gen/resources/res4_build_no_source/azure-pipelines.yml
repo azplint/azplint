@@ -1,0 +1,7 @@
+trigger: none
+pr: none
+resources:
+  builds:
+    - {build: b, type: Jenkins, connection: jenkins1}
+steps:
+  - script: a

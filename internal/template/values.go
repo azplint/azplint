@@ -14,6 +14,9 @@ func (env *Env) readText(n *yaml.Node, nonEmpty bool) (*yaml.Node, error) {
 	if err := env.expectScalar(n); err != nil {
 		return nil, err
 	}
+	if err := env.notLiteral(n); err != nil {
+		return nil, err
+	}
 	if nonEmpty && n.Value == "" {
 		return nil, env.errorf(n, msgUnexpectedValue, "")
 	}
@@ -28,6 +31,9 @@ func (env *Env) readBoolean(n *yaml.Node) (*yaml.Node, error) {
 	}
 	if env.stands(n, false) {
 		return nil, errStands
+	}
+	if err := env.notLiteral(n); err != nil {
+		return nil, err
 	}
 	switch strings.ToLower(n.Value) {
 	case "true", "false":

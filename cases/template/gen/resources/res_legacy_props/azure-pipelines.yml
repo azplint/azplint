@@ -1,0 +1,9 @@
+trigger: none
+pr: none
+resources:
+  - repo: self
+    clean: true
+    fetchDepth: 1
+    lfs: true
+steps:
+  - script: a

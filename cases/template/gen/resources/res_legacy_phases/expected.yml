@@ -1,0 +1,16 @@
+trigger:
+  enabled: false
+pr:
+  enabled: false
+resources:
+  repositories:
+  - repository: self
+    clean: true
+stages:
+- stage: __default
+  jobs:
+  - job: p
+    steps:
+    - task: CmdLine@2
+      inputs:
+        script: a

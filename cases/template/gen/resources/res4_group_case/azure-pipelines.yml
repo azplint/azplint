@@ -1,0 +1,6 @@
+trigger: none
+pr: none
+variables:
+  - group: GROUP1
+steps:
+  - script: ${{ coalesce(variables.g1, 'NULL') }} ${{ coalesce(variables['G2'], 'NULL') }} ${{ coalesce(variables.secret1, 'NULL') }}

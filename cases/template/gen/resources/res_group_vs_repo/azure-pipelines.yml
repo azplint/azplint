@@ -1,0 +1,9 @@
+trigger: none
+pr: none
+variables:
+  - {group: g}
+resources:
+  repositories:
+    - {repository: r, type: git, name: nope}
+steps:
+  - script: a

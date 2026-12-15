@@ -1,0 +1,11 @@
+trigger: none
+pr: none
+parameters:
+  - name: i
+    default: u
+resources:
+  containers:
+    - container: c
+      image: ${{ parameters.i }}
+steps:
+  - script: a

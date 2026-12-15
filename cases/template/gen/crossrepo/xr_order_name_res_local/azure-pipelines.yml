@@ -1,0 +1,6 @@
+name: n
+resources:
+  containers:
+    - {container: c, image: u}
+extends:
+  template: e.yml

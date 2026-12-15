@@ -1,0 +1,8 @@
+trigger: none
+pr: none
+variables:
+  - {group: g}
+jobs:
+  - deployment: d
+    environment: nope
+    strategy: {runOnce: {deploy: {steps: [{script: a}]}}}

@@ -1,0 +1,2 @@
+PipelineValidationException
+Repository o references endpoint nope which does not exist or is not authorized for use

@@ -1,0 +1,9 @@
+trigger: none
+pr: none
+resources:
+  pipelines:
+    - pipeline: p
+      source: s
+      project: ''
+steps:
+  - script: a

@@ -1,0 +1,7 @@
+trigger: none
+pr: none
+resources:
+  repositories:
+    - {repository: me, type: git, name: pipelines}
+steps:
+  - template: local.yml@me

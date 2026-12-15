@@ -1,0 +1,6 @@
+trigger: none
+pr: none
+steps:
+  - ${{ each v in variables }}:
+    - ${{ if not(or(contains(v.key, 'requestedFor'), contains(v.key, 'queuedBy'), contains(v.key, 'StartTime'))) }}:
+      - script: ${{ v.key }}=${{ v.value }}

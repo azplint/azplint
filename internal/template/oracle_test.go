@@ -57,6 +57,28 @@ func TestOracleTemplates(t *testing.T) {
 	t.Logf("%d cases passed, %d skipped", passed, skipped)
 }
 
+// caseOrganization is the organization the cases were taken from, its names
+// masked as in the cases: one project with three repositories, two pipelines,
+// five service connections and one environment.
+var caseOrganization = &Organization{
+	Project:            "project",
+	ProjectID:          "11111111-1111-1111-1111-111111111111",
+	Repositories:       map[string][]string{"project": {"pipelines", "templates", "devdefault"}},
+	Pipelines:          []string{"pipelines-ci", "owner.pipelines"},
+	ServiceConnections: []string{"conn1", "jenkins1", "github-badtoken", "npm1", "github"},
+	GitHubConnections:  []string{"github-badtoken", "github"},
+	Environments:       map[string][]string{"env1": {"azp-vm1", "azp-vm2", "default"}},
+	GitHubRepo: func(name, endpoint string) (string, error) {
+		switch {
+		case strings.EqualFold(endpoint, "github-badtoken"):
+			return "Bad credentials", nil
+		case strings.EqualFold(name, "owner/templates"):
+			return "", nil
+		}
+		return "Not Found", nil
+	},
+}
+
 // isTemplateFile reports whether a file of a case is one the pipeline reads.
 func isTemplateFile(e fs.DirEntry) bool {
 	switch e.Name() {
@@ -97,7 +119,7 @@ func expandFile(path, name string) (*yaml.Node, error) {
 		System:     SystemVariables(branch, "<commit>"),
 		Parameters: run.TemplateParameters,
 		// The environment of the organization the cases were taken from.
-		Environments: map[string][]string{"env1": {"azp-vm1", "azp-vm2", "default"}},
+		Organization: caseOrganization,
 		Repository: &Repository{
 			Files:   os.DirFS(filepath.Dir(path)),
 			URL:     caseRepository,

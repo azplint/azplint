@@ -1,0 +1,2 @@
+PipelineValidationException
+Unable to resolve IP address for URL 'https://jenkins.example.com/job/s/api/json?tree=lastSuccessfulBuild[id,displayName]'.

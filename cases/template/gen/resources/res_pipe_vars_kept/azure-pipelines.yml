@@ -1,0 +1,7 @@
+trigger: none
+pr: none
+resources:
+  pipelines:
+    - {pipeline: p, source: pipelines-ci}
+steps:
+  - script: $(resources.pipeline.p.runID) $[ resources.pipeline.p.runID ]

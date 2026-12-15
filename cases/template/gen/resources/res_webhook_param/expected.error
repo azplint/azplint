@@ -1,0 +1,2 @@
+PipelineValidationException
+/azure-pipelines.yml (Line: 5, Col: 16): Cannot find a valid service connection for c. Either the service conneciton don&apos;t exist or its not authorized.

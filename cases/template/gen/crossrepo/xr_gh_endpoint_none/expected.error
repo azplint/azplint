@@ -1,0 +1,3 @@
+PipelineValidationException
+Repository o requires an endpoint
+Parameter name: endpoint

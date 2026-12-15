@@ -1,0 +1,10 @@
+trigger: none
+pr: none
+resources:
+  containers:
+    - container: c
+      type: acr
+    - container: d
+      endpoint: e
+steps:
+  - script: a

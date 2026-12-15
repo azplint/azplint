@@ -1,0 +1,10 @@
+trigger: none
+pr: none
+schedules:
+  - cron: x
+    branches: {include: [main]}
+resources:
+  pipelines:
+    - {pipeline: '', source: pipelines-ci}
+steps:
+  - script: a

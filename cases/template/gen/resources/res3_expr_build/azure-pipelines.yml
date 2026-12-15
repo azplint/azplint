@@ -1,0 +1,10 @@
+trigger: none
+pr: none
+parameters:
+  - name: c
+    default: x
+resources:
+  builds:
+    - {build: b, type: Jenkins, connection: "${{ parameters.c }}"}
+steps:
+  - script: a

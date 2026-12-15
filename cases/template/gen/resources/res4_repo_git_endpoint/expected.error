@@ -1,0 +1,2 @@
+PipelineValidationException
+Endpoint conn1 is missing Url or Personal Access Token.

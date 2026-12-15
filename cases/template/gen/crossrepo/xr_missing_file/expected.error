@@ -1,0 +1,2 @@
+PipelineValidationException
+/azure-pipelines.yml: File /nope.yml not found in repository https://dev.azure.com/org/project/_git/templates branch refs/heads/main version 1111111111111111111111111111111111111111.

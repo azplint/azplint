@@ -1,0 +1,2 @@
+PipelineValidationException
+CI triggers for 'self' repository can be defined either at the root level or in the resources section of the YAML file, but not both.

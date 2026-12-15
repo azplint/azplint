@@ -1,0 +1,22 @@
+trigger:
+  enabled: false
+pr:
+  enabled: false
+resources:
+  containers:
+  - container: c
+    image: x
+    trigger:
+      tags:
+        include:
+        - a
+        exclude:
+        - b
+stages:
+- stage: __default
+  jobs:
+  - job: Job
+    steps:
+    - task: CmdLine@2
+      inputs:
+        script: a

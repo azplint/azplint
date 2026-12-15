@@ -1,0 +1,7 @@
+trigger: none
+pr: none
+variables:
+  - ${{ if eq(variables['Build.SourceBranchName'], 'main') }}:
+    - group: group1
+steps:
+  - script: ${{ coalesce(variables.g1, 'NULL') }} ${{ coalesce(variables['G2'], 'NULL') }} ${{ coalesce(variables.secret1, 'NULL') }}

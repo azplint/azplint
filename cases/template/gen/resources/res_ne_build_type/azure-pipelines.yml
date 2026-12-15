@@ -1,0 +1,10 @@
+trigger: none
+pr: none
+resources:
+  builds:
+    - build: b
+      type: ''
+      connection: c
+      source: s
+steps:
+  - script: a

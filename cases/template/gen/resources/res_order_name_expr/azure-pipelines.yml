@@ -1,0 +1,10 @@
+trigger: none
+pr: none
+name: ${{ foo }}
+resources:
+  repositories:
+    - repository: r
+      type: tfsgit
+      name: x
+steps:
+  - script: a

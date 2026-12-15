@@ -1,0 +1,3 @@
+PipelineValidationException
+/azure-pipelines.yml (Line: 5, Col: 15): Cannot find a valid service connection for cb. Either the service conneciton don't exist or its not authorized.
+/azure-pipelines.yml (Line: 7, Col: 18): Pipeline Resource p Input Must be Valid.

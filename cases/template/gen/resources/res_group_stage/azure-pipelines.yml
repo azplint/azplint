@@ -1,0 +1,8 @@
+trigger: none
+pr: none
+stages:
+  - stage: s
+    variables: [{group: g}]
+    jobs:
+      - job: j
+        steps: [{script: a}]

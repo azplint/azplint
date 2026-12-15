@@ -1,0 +1,28 @@
+trigger: none
+pr: none
+steps:
+  - script: system=${{ coalesce(variables['system'], 'NULL') }}
+  - script: system.hosttype=${{ coalesce(variables['system.hosttype'], 'NULL') }}
+  - script: system.servertype=${{ coalesce(variables['system.servertype'], 'NULL') }}
+  - script: system.culture=${{ coalesce(variables['system.culture'], 'NULL') }}
+  - script: system.collectionId=${{ coalesce(variables['system.collectionId'], 'NULL') }}
+  - script: system.collectionUri=${{ coalesce(variables['system.collectionUri'], 'NULL') }}
+  - script: system.teamFoundationCollectionUri=${{ coalesce(variables['system.teamFoundationCollectionUri'], 'NULL') }}
+  - script: system.taskDefinitionsUri=${{ coalesce(variables['system.taskDefinitionsUri'], 'NULL') }}
+  - script: system.teamProject=${{ coalesce(variables['system.teamProject'], 'NULL') }}
+  - script: system.teamProjectId=${{ coalesce(variables['system.teamProjectId'], 'NULL') }}
+  - script: system.definitionId=${{ coalesce(variables['system.definitionId'], 'NULL') }}
+  - script: build.definitionName=${{ coalesce(variables['build.definitionName'], 'NULL') }}
+  - script: build.definitionFolderPath=${{ coalesce(variables['build.definitionFolderPath'], 'NULL') }}
+  - script: build.repository.id=${{ coalesce(variables['build.repository.id'], 'NULL') }}
+  - script: build.repository.name=${{ coalesce(variables['build.repository.name'], 'NULL') }}
+  - script: build.repository.uri=${{ coalesce(variables['build.repository.uri'], 'NULL') }}
+  - script: build.sourceVersion=${{ coalesce(variables['build.sourceVersion'], 'NULL') }}
+  - script: build.sourceBranch=${{ coalesce(variables['build.sourceBranch'], 'NULL') }}
+  - script: build.sourceBranchName=${{ coalesce(variables['build.sourceBranchName'], 'NULL') }}
+  - script: build.reason=${{ coalesce(variables['build.reason'], 'NULL') }}
+  - script: system.pullRequest.isFork=${{ coalesce(variables['system.pullRequest.isFork'], 'NULL') }}
+  - script: system.jobParallelismTag=${{ coalesce(variables['system.jobParallelismTag'], 'NULL') }}
+  - script: system.enableAccessToken=${{ coalesce(variables['system.enableAccessToken'], 'NULL') }}
+  - script: build.dependencyScanningInjectionEnabled=${{ coalesce(variables['build.dependencyScanningInjectionEnabled'], 'NULL') }}
+  - script: build.advancedSecurityEnabled=${{ coalesce(variables['build.advancedSecurityEnabled'], 'NULL') }}

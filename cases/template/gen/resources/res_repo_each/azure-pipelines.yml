@@ -1,0 +1,14 @@
+trigger: none
+pr: none
+parameters:
+  - name: names
+    type: object
+    default: [a, b]
+resources:
+  repositories:
+    - ${{ each n in parameters.names }}:
+      - repository: ${{ n }}
+        type: git
+        name: pipelines
+steps:
+  - script: a

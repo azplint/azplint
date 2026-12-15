@@ -20,10 +20,9 @@ type Env struct {
 	// know, and the pipeline expands all the same: the task may come from an
 	// extension.
 	WarnTask func(error)
-	// Environments are the environments of the project, by name, each with
-	// the names of its resources. If nil, they aren't known, and the
-	// environment of a deployment isn't looked up.
-	Environments map[string][]string
+	// Organization is what is known of the organization and the project. If
+	// nil, nothing is, and what it would check isn't checked.
+	Organization *Organization
 	// Repository has the files that templates are read from. If nil, a
 	// template is a NotImplementedError.
 	Repository *Repository
@@ -37,10 +36,13 @@ type Env struct {
 	// before: the file is checked before anything in it is evaluated, and an
 	// expression stands for any value.
 	before bool
+	// literal: what is read can hold no expression but a string literal.
+	literal bool
 	// walk, while expressions are evaluated, is the order of what is met.
 	walk *walk
 
 	shared  *fileState // what all the files of the pipeline share
+	aliases []string   // the aliases of the repositories of resources
 	nesting int        // how many templates deep the file is
 	// list is the section whose list expand is at: steps, jobs or stages.
 	// An item of it can refer to a template of that section.
@@ -93,7 +95,7 @@ type loopVar struct {
 // start sets what the expressions of a file can use.
 func (env *Env) start() {
 	if env.shared == nil {
-		env.shared = &fileState{read: map[string]bool{env.File: true}, fileOf: map[*yaml.Node]string{}}
+		env.shared = &fileState{read: map[string]bool{env.File: true}, data: map[string][]byte{}, fileOf: map[*yaml.Node]string{}}
 	}
 	env.vars = newVariables(env.System)
 	env.values = map[string]expr.Value{

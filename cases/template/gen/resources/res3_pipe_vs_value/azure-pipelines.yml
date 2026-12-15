@@ -1,0 +1,8 @@
+trigger: none
+pr: none
+resources:
+  pipelines:
+    - {pipeline: p, source: nope}
+steps:
+  - script: a
+    timeoutInMinutes: x

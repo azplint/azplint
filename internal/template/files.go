@@ -42,12 +42,13 @@ const (
 // fileState is what all the files of one pipeline share.
 type fileState struct {
 	read   map[string]bool       // the files read, by path
+	data   map[string][]byte     // their contents, read once
 	fileOf map[*yaml.Node]string // the file of the nodes that templates gave
-	// errors counts the errors found while expanding: after one, the
-	// server opens no more templates.
-	errors int
-	opens  int   // the templates opened
-	opened []int // the turns of the walk in which templates were opened
+	// failed: an error was found while expanding, after which the server
+	// opens no more templates.
+	failed     bool
+	opens      int // the templates opened
+	lastOpened int // the turn of the walk in which the last one was opened
 	// closedAfter, if not 0, is a turn of the walk after which no template
 	// opens: there is an error of reading at it (Env.readSectionWith).
 	closedAfter int
@@ -95,6 +96,13 @@ func (env *Env) readTemplateRef(n *yaml.Node) (file string, parameters *yaml.Nod
 	return file, parameters, err
 }
 
+// checkTemplateRef checks a reference to a template before anything is
+// evaluated.
+func (env *Env) checkTemplateRef(n *yaml.Node) (*yaml.Node, error) {
+	_, _, err := env.readTemplateRef(n)
+	return nil, err
+}
+
 // listTemplate expands the template that an item of a list of the given
 // section refers to, and returns its items, expanded and not read yet.
 func (env *Env) listTemplate(item *yaml.Node, section string) (*yaml.Node, error) {
@@ -102,35 +110,53 @@ func (env *Env) listTemplate(item *yaml.Node, section string) (*yaml.Node, error
 	if section == "jobs" {
 		keys = append(keys, "phases") // the old name of jobs
 	}
-	t, sections, err := env.openTemplate(item, keys...)
+	t, root, err := env.openTemplate(item, keys...)
 	if t == nil || err != nil {
 		return sequenceNode(), err
 	}
-	if sections["phases"] != nil {
+	if child(root, "phases") != nil {
 		return sequenceNode(), notImplemented("phases")
 	}
-	n := sections[section]
+	n := child(root, section)
 	if n == nil {
 		return sequenceNode(), nil
 	}
+	return t.expandSection(n, section)
+}
+
+// expandSection expands steps, jobs or stages of a template, and notes that
+// what it gives comes from the template's file.
+func (env *Env) expandSection(n *yaml.Node, section string) (*yaml.Node, error) {
 	var expanded *yaml.Node
+	var err error
 	if section == "steps" {
-		expanded, err = t.inList("steps").expand(n)
+		expanded, err = env.inList("steps").expand(n)
 	} else {
-		expanded, err = t.expandJobs(n, section == "stages")
+		expanded, err = env.expandJobs(n, section == "stages")
 	}
-	t.record(expanded)
+	env.record(expanded)
 	return expanded, err
+}
+
+// sectionReader returns the reader of steps, jobs or stages.
+func (env *Env) sectionReader(section string) func(n *yaml.Node) (*yaml.Node, error) {
+	switch section {
+	case "jobs":
+		return env.readJobs
+	case "stages":
+		return env.readStages
+	}
+	return env.readSteps
 }
 
 // variableTemplate expands a template of variables. Its variables are defined
 // where it is referred to.
 func (env *Env) variableTemplate(item *yaml.Node) ([]*yaml.Node, error) {
-	t, sections, err := env.openTemplate(item, "parameters", "variables")
-	if t == nil || err != nil || sections["variables"] == nil {
+	t, root, err := env.openTemplate(item, "parameters", "variables")
+	if t == nil || err != nil || child(root, "variables") == nil {
 		return nil, err
 	}
-	out, err := t.variables(sections["variables"])
+	out, err := t.variables(child(root, "variables"))
 	if out == nil {
 		return nil, err
 	}
@@ -144,23 +170,19 @@ func (env *Env) variableTemplate(item *yaml.Node) ([]*yaml.Node, error) {
 }
 
 // openTemplate opens the template that item refers to, checks it, and sets its
-// parameters. It returns the template's Env and its sections, which can only
+// parameters. It returns the template's Env and its root, whose keys can only
 // be those named. A nil Env and no error: the server opens no template after
 // an error, and the item gives nothing.
-func (env *Env) openTemplate(item *yaml.Node, keys ...string) (*Env, map[string]*yaml.Node, error) {
+func (env *Env) openTemplate(item *yaml.Node, keys ...string) (*Env, *yaml.Node, error) {
 	t, root, passed, err := env.openFile(item, keys)
 	if t == nil || err != nil {
 		return nil, nil, err
 	}
-	sections := map[string]*yaml.Node{}
-	for i := 0; i+1 < len(root.Content); i += 2 {
-		sections[root.Content[i].Value] = root.Content[i+1]
-	}
-	if err := t.templateParameters(sections["parameters"], passed, env); err != nil {
-		env.shared.errors++
+	if err := t.templateParameters(child(root, "parameters"), passed, env); err != nil {
+		env.shared.failed = true
 		return nil, nil, err
 	}
-	return t, sections, nil
+	return t, root, nil
 }
 
 // openFile opens the template that item refers to and checks it. It returns
@@ -179,11 +201,11 @@ func (env *Env) openFile(item *yaml.Node, keys []string) (t *Env, root, passed *
 	switch {
 	case err != nil:
 		return nil, nil, nil, err
-	case child(expanded, "template") == nil: // extends without a template
+	case file == "": // extends without a template
 		return nil, nil, nil, env.fileError(env.File, errObjectReference)
 	case env.Repository == nil:
 		return nil, nil, nil, notImplemented("templates without the files of the repository")
-	case env.shared.errors > 0 || env.walk != nil && env.shared.closedAfter > 0 && env.walk.turns > env.shared.closedAfter:
+	case env.shared.failed || env.walk != nil && env.shared.closedAfter > 0 && env.walk.turns > env.shared.closedAfter:
 		return nil, nil, nil, nil
 	case env.nesting >= maxNesting:
 		return nil, nil, nil, notImplemented(fmt.Sprintf("templates nested more than %d deep", maxNesting))
@@ -192,11 +214,11 @@ func (env *Env) openFile(item *yaml.Node, keys []string) (t *Env, root, passed *
 		return nil, nil, nil, notImplemented(fmt.Sprintf("more than %d templates", maxOpens))
 	}
 	if env.walk != nil {
-		env.shared.opened = append(env.shared.opened, env.walk.turns)
+		env.shared.lastOpened = env.walk.turns
 	}
 	p, root, err := env.load(file)
 	if err != nil {
-		env.shared.errors++
+		env.shared.failed = true
 		return nil, nil, nil, err
 	}
 
@@ -204,7 +226,7 @@ func (env *Env) openFile(item *yaml.Node, keys []string) (t *Env, root, passed *
 		File:         p,
 		System:       env.System,
 		WarnTask:     env.WarnTask,
-		Environments: env.Environments,
+		Organization: env.Organization,
 		Repository:   env.Repository,
 		shared:       env.shared,
 		walk:         env.walk,
@@ -214,7 +236,7 @@ func (env *Env) openFile(item *yaml.Node, keys []string) (t *Env, root, passed *
 	before := *t
 	before.before = true
 	if errs := before.checkTemplate(root, keys); len(errs) > 0 {
-		env.shared.errors++
+		env.shared.failed = true
 		slices.SortStableFunc(errs, comparePlaces)
 		return nil, nil, nil, errs.limited().err()
 	}
@@ -252,23 +274,17 @@ func (env *Env) checkTemplate(root *yaml.Node, keys []string) errList {
 		case key.Value == "resources":
 			errs.add(notImplemented("resources"))
 		case key.Value == "trigger":
-			_, found := env.readLiteral(value, env.readTrigger)
+			_, found := env.readLiteral(value, (*Env).readTrigger)
 			errs = append(errs, found...)
 		case key.Value == "extends":
-			_, found := env.readSection(value, func(n *yaml.Node) (*yaml.Node, error) {
-				_, _, err := env.readTemplateRef(n)
-				return nil, err
-			})
+			_, found := env.readSection(value, env.checkTemplateRef)
 			errs = append(errs, found...)
 		case key.Value == "variables":
 			var found errList
 			found.add(env.checkVariablesForm(value))
 			errs = append(errs, env.withSyntax(value, found)...)
 		default:
-			read := map[string]func(*yaml.Node) (*yaml.Node, error){
-				"steps": env.readSteps, "jobs": env.readJobs, "stages": env.readStages,
-			}[key.Value]
-			_, found := env.readSection(value, read)
+			_, found := env.readSection(value, env.sectionReader(key.Value))
 			errs.add(found.err())
 		}
 	}
@@ -335,9 +351,10 @@ func (env *Env) record(n *yaml.Node) {
 	if n == nil {
 		return
 	}
-	if _, ok := env.shared.fileOf[n]; !ok {
-		env.shared.fileOf[n] = env.File
+	if _, ok := env.shared.fileOf[n]; ok {
+		return // a template inside noted it, and all under it
 	}
+	env.shared.fileOf[n] = env.File
 	for _, c := range n.Content {
 		env.record(c)
 	}
@@ -357,7 +374,13 @@ func (env *Env) load(ref string) (string, *yaml.Node, error) {
 	if !env.shared.read[p] && len(env.shared.read) >= maxFiles {
 		return "", nil, env.fileError(env.File, &endError{fmt.Sprintf("The maximum file count of %d has been exceeded. Reduce the number of files included by your YAML pipeline.", maxFiles)})
 	}
-	data, err := readExact(env.Repository.Files, strings.TrimPrefix(p, "/"))
+	data, ok := env.shared.data[p] // read once
+	if !ok {
+		data, err = readExact(env.Repository.Files, strings.TrimPrefix(p, "/"))
+		if err == nil {
+			env.shared.data[p] = data
+		}
+	}
 	if err != nil {
 		r := env.Repository
 		msg := fmt.Sprintf("File %s not found in repository %s branch %s version %s.", p, r.URL, r.Branch, r.Version)
@@ -367,30 +390,49 @@ func (env *Env) load(ref string) (string, *yaml.Node, error) {
 		return "", nil, env.fileError(env.File, &endError{msg})
 	}
 	env.shared.read[p] = true
-	if !utf8.Valid(data) {
-		return "", nil, notImplemented("a file that isn't UTF-8")
-	}
-	dec := yaml.NewDecoder(bytes.NewReader(data))
-	var doc, second yaml.Node
-	if err := dec.Decode(&doc); err == io.EOF {
+	root, err := decodeFile(data)
+	if err == io.EOF {
 		// The server is left with nothing, and fails in the file that refers
 		// to it.
 		return "", nil, errors.Join(
 			env.fileError(p, serverErrorf("Expected document start parse event")),
 			env.fileError(env.File, errObjectReference))
-	} else if err != nil {
-		return "", nil, &YAMLError{File: p, Err: err}
 	}
-	if err := dec.Decode(&second); err != io.EOF {
-		return "", nil, notImplemented("a file with more than one document")
+	if e, ok := errors.AsType[*YAMLError](err); ok {
+		e.File = p
 	}
-	root := doc.Content[0]
+	if err != nil {
+		return "", nil, err
+	}
 	if what := missingYAML(root); what != "" {
 		return "", nil, notImplemented(what)
 	}
+	return p, root, nil
+}
+
+// decodeFile reads the one document of a file and returns its root, with the
+// plain scalars that span lines marked and ${{ 'text' }} replaced. A file
+// without a document is io.EOF; a syntax error a *YAMLError.
+func decodeFile(data []byte) (*yaml.Node, error) {
+	if !utf8.Valid(data) {
+		return nil, notImplemented("a file that isn't UTF-8")
+	}
+	dec := yaml.NewDecoder(bytes.NewReader(data))
+	var doc, second yaml.Node
+	if err := dec.Decode(&doc); err == io.EOF {
+		return nil, err
+	} else if err != nil {
+		return nil, &YAMLError{Err: err}
+	}
+	if err := dec.Decode(&second); err == nil {
+		return nil, notImplemented("a file with more than one document")
+	} else if err != io.EOF {
+		return nil, &YAMLError{Err: err}
+	}
+	root := doc.Content[0]
 	markPlain(root)
 	replaceLiterals(root)
-	return p, root, nil
+	return root, nil
 }
 
 // fileError is an error of a whole file, in the walk as errorAt makes errors.
@@ -447,17 +489,19 @@ func readExact(files fs.FS, p string) ([]byte, error) {
 		}
 		dir = path.Join(dir, name)
 		mode := entries[at].Type()
-		switch {
-		case i < len(names)-1 && mode.IsDir():
+		if i < len(names)-1 { // a directory on the way
+			if !mode.IsDir() {
+				return nil, fs.ErrNotExist
+			}
 			continue
-		case i < len(names)-1:
+		}
+		switch {
 		case mode.IsRegular():
 			return fs.ReadFile(files, dir)
 		case mode&fs.ModeSymlink != 0:
 			target, err := fs.ReadLink(files, dir)
 			return []byte(strings.ReplaceAll(target, `\`, "/")), err
 		}
-		return nil, fs.ErrNotExist
 	}
-	return nil, fs.ErrNotExist
+	return nil, fs.ErrNotExist // a directory, or something else
 }

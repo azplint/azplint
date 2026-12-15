@@ -1,0 +1,9 @@
+trigger: none
+pr: none
+schedules:
+  - cron: x
+    branches: {include: [main]}
+variables:
+  - {group: g}
+steps:
+  - script: a

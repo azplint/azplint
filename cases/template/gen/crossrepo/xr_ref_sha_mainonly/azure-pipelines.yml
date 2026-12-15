@@ -1,0 +1,7 @@
+trigger: none
+pr: none
+resources:
+  repositories:
+    - {repository: o, type: git, name: templates, ref: 2222222222222222222222222222222222222222}
+steps:
+  - template: mainonly.yml@o

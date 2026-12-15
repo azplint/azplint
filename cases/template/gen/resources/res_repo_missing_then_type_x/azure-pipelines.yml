@@ -1,0 +1,8 @@
+trigger: none
+pr: none
+resources:
+  repositories:
+    - {repository: s, type: git, name: nope}
+    - {repository: r, type: x, name: n}
+steps:
+  - script: a

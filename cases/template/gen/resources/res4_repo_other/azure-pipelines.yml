@@ -1,0 +1,7 @@
+trigger: none
+pr: none
+resources:
+  repositories:
+    - {repository: o, type: git, name: templates}
+steps:
+  - script: a

@@ -1,0 +1,10 @@
+trigger: none
+pr: none
+schedules:
+  - cron: x
+    branches: {include: [main]}
+resources:
+  repositories:
+    - {repository: r, type: git, name: pipelines, trigger: [main]}
+steps:
+  - script: a

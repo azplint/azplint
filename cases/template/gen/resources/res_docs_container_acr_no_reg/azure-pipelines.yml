@@ -1,0 +1,11 @@
+trigger: none
+pr: none
+resources:
+  containers:
+    - container: c
+      type: acr
+      azureSubscription: x
+      resourceGroup: y
+      repository: r
+steps:
+  - script: a

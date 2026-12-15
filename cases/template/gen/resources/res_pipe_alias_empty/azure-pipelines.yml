@@ -1,0 +1,7 @@
+trigger: none
+pr: none
+resources:
+  pipelines:
+    - {pipeline: '', source: pipelines-ci}
+steps:
+  - script: a

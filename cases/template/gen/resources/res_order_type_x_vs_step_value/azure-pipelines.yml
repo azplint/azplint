@@ -1,0 +1,8 @@
+trigger: none
+pr: none
+resources:
+  repositories:
+    - {repository: r, type: x, name: n}
+steps:
+  - script: a
+    timeoutInMinutes: x

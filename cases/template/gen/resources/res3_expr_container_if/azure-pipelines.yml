@@ -1,0 +1,8 @@
+trigger: none
+pr: none
+resources:
+  containers:
+    - ${{ if true }}:
+      - {container: c, image: u}
+steps:
+  - script: a

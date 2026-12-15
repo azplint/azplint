@@ -1,0 +1,10 @@
+trigger: none
+pr: none
+resources:
+  repositories:
+    - repository: r
+      type: git
+      name: pipelines
+      ref: ${{ variables['Build.SourceBranch'] }}
+steps:
+  - script: a

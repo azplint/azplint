@@ -1,0 +1,9 @@
+trigger: none
+pr: none
+variables:
+  a: $[ eq(1 ]
+resources:
+  pipelines:
+    - {pipeline: p, source: nope}
+steps:
+  - script: a

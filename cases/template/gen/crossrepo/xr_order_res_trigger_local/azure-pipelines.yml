@@ -1,0 +1,6 @@
+resources:
+  containers:
+    - {container: c, image: u}
+trigger: none
+extends:
+  template: e.yml

@@ -1,0 +1,10 @@
+trigger: none
+pr: none
+resources:
+  containers:
+    - container: c
+      endpoint: e
+    - container: d
+      options: o
+steps:
+  - script: a

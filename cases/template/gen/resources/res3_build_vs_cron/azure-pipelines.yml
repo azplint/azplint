@@ -1,0 +1,10 @@
+trigger: none
+pr: none
+schedules:
+  - cron: x
+    branches: {include: [main]}
+resources:
+  builds:
+    - {build: b, type: Jenkins, connection: cb, source: s}
+steps:
+  - script: a

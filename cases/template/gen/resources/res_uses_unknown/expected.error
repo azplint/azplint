@@ -1,0 +1,2 @@
+PipelineValidationException
+Job 'j' references the repository 'x' which is not defined by the pipeline

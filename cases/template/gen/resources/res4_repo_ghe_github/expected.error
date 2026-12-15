@@ -1,0 +1,2 @@
+PipelineValidationException
+Repository r specifies endpoint github-badtoken which is of type github but an endpoint of type GitHubEnterprise is required

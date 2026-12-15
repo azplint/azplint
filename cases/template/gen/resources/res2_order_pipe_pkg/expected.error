@@ -1,0 +1,3 @@
+PipelineValidationException
+/azure-pipelines.yml (Line: 5, Col: 18): Pipeline Resource p Input Must be Valid.
+/azure-pipelines.yml (Line: 7, Col: 17): Cannot find a valid service connection for ck. Either the service conneciton don't exist or its not authorized.

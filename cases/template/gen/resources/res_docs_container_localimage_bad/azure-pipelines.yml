@@ -1,0 +1,12 @@
+trigger: none
+pr: none
+resources:
+  containers:
+    - container: c
+      image: x
+      localImage: x
+jobs:
+  - job: j
+    container: c
+    steps:
+      - script: a

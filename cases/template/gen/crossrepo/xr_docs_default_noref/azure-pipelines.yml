@@ -1,0 +1,9 @@
+trigger: none
+pr: none
+resources:
+  repositories:
+    - repository: d
+      type: git
+      name: devdefault
+steps:
+  - template: t.yml@d

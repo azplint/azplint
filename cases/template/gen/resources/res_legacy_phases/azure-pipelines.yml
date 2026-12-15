@@ -1,0 +1,9 @@
+trigger: none
+pr: none
+resources:
+  - repo: self
+    clean: true
+phases:
+  - phase: p
+    steps:
+      - script: a

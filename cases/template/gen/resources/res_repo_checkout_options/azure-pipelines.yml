@@ -1,0 +1,12 @@
+trigger: none
+pr: none
+resources:
+  repositories:
+    - repository: r
+      type: git
+      name: pipelines
+      checkoutOptions:
+        clean: true
+        fetchDepth: 1
+steps:
+  - script: a
