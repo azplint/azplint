@@ -4,7 +4,6 @@ import (
 	"cmp"
 	"encoding/json"
 	"errors"
-	"fmt"
 	"io/fs"
 	"os"
 	"path/filepath"
@@ -111,7 +110,7 @@ func openCaseRepository(r RepositoryResource) (*Repository, error) {
 		}
 		text, ok := files[ref]
 		if !ok {
-			return nil, fmt.Errorf("Could not get the latest source version for repository %s hosted on Azure Repos using ref %s.", name, ref)
+			return nil, serverErrorf("Could not get the latest source version for repository %s hosted on Azure Repos using ref %s.", name, ref)
 		}
 		repoFiles := fstest.MapFS{"t.yml": {Data: []byte("steps:\n  - script: " + text + "\n")}}
 		return &Repository{Files: repoFiles, URL: "https://dev.azure.com/org/project/_git/devdefault", Branch: ref, Version: "<commit>"}, nil
@@ -127,10 +126,12 @@ func openCaseRepository(r RepositoryResource) (*Repository, error) {
 	}
 	at, ok := templatesRefs[ref]
 	switch {
+	case !ok && !github && len(ref) == 40:
+		return nil, serverErrorf("TF401035: The object '%s' does not exist.", ref)
 	case !ok && github:
-		return nil, fmt.Errorf(`Could not get the latest source version for repository %s hosted on https://github.com/ using ref %s. GitHub reported the error, "No commit found for SHA: %s"`, name, ref, ref)
+		return nil, serverErrorf(`Could not get the latest source version for repository %s hosted on https://github.com/ using ref %s. GitHub reported the error, "No commit found for SHA: %s"`, name, ref, ref)
 	case !ok:
-		return nil, fmt.Errorf("Could not get the latest source version for repository %s hosted on Azure Repos using ref %s.", name, ref)
+		return nil, serverErrorf("Could not get the latest source version for repository %s hosted on Azure Repos using ref %s.", name, ref)
 	}
 	return &Repository{
 		Files:   os.DirFS(filepath.Join("..", "..", "cases", "repos", "templates", at.dir)),

@@ -106,6 +106,10 @@ func (env *Env) errorAt(n *yaml.Node, err error) error {
 	return e
 }
 
+// ServerError is an error in the server's words, such as one that
+// Env.OpenRepository returns.
+type ServerError = expr.ServerError
+
 // NotImplementedError is the error for a part of a pipeline azplint can't
 // expand yet. It is the one expr has for expressions.
 type NotImplementedError = expr.NotImplementedError

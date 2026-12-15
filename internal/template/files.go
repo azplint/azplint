@@ -684,11 +684,11 @@ func (env *Env) repository(alias string) (*Repository, error) {
 		Alias: alias, Type: text(item, "type"), Name: text(item, "name"),
 		Ref: text(item, "ref"), Endpoint: text(item, "endpoint"),
 	})
-	if isNotImplemented(err) {
-		return nil, err
-	}
-	if err != nil { // such as a ref that isn't there: it ends the list
+	if _, ok := errors.AsType[ServerError](err); ok { // such as a ref that isn't there: it ends the list
 		return nil, env.fileError(env.File, &endError{err.Error()})
+	}
+	if err != nil { // not the server's: the files couldn't be had
+		return nil, err
 	}
 	env.shared.opened[key] = r
 	return r, nil

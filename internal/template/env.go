@@ -31,7 +31,8 @@ type Env struct {
 	// template is a NotImplementedError.
 	Repository *Repository
 	// OpenRepository, if set, gives the files of a repository of resources,
-	// for templates read from it (file@alias). Its error is the server's.
+	// for templates read from it (file@alias). The server's errors are a
+	// ServerError; any other error ends the expansion as it is.
 	OpenRepository func(r RepositoryResource) (*Repository, error)
 
 	// values are the names an expression can use: parameters, variables, and

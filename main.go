@@ -7,11 +7,14 @@ import (
 	"fmt"
 	"io"
 	"maps"
+	"net/url"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"strings"
 
 	"github.com/azplint/azplint/internal/azdo"
+	"github.com/azplint/azplint/internal/repos"
 	"github.com/azplint/azplint/internal/tasks"
 	"github.com/azplint/azplint/internal/template"
 	"github.com/azplint/azplint/internal/yamlout"
@@ -27,7 +30,8 @@ file defaults to azure-pipelines.yml.
   --var    a variable of the server, such as Build.Reason=PullRequest;
            the others are those of a run started by hand on the branch main
   --repo   where a repository of resources is, for templates read from it
-           (file@alias): the folder of its clone, at the ref the pipeline names
+           (file@alias): the folder of its clone, at the ref the pipeline names;
+           with --org, a repository not given is fetched with git
   --org    the organization, such as https://dev.azure.com/name, to check
            against its tasks and what its project has; the token is
            AZURE_DEVOPS_TOKEN
@@ -150,15 +154,20 @@ func expand(o options, stdout, stderr io.Writer) int {
 		Parameters: o.params,
 		WarnTask:   func(err error) { fmt.Fprintln(stderr, "warning:", err) },
 		Repository: &template.Repository{Files: os.DirFS(repoRoot)},
-		OpenRepository: func(r template.RepositoryResource) (*template.Repository, error) {
-			if dir, ok := lookup(o.repos, r.Alias); ok {
-				return &template.Repository{Files: os.DirFS(dir)}, nil
-			}
-			return nil, &template.NotImplementedError{What: "the files of repository " + r.Alias + ": give them with --repo " + r.Alias + "=dir"}
-		},
+	}
+	var fetcher *repos.Fetcher // with --org
+	env.OpenRepository = func(r template.RepositoryResource) (*template.Repository, error) {
+		if dir, ok := lookup(o.repos, r.Alias); ok {
+			return &template.Repository{Files: os.DirFS(dir)}, nil
+		}
+		if fetcher == nil {
+			return nil, &template.NotImplementedError{What: "the files of repository " + r.Alias + ": give them with --repo " + r.Alias + "=dir, or the organization with --org"}
+		}
+		return fetcher.Open(r)
 	}
 	if o.org != "" {
-		if err := fromOrganization(env, o.org, o.project); err != nil {
+		var err error
+		if fetcher, err = fromOrganization(env, o.org, o.project, repoRoot); err != nil {
 			fmt.Fprintln(stderr, "azplint:", err)
 			return exitFailed
 		}
@@ -175,30 +184,95 @@ func expand(o options, stdout, stderr io.Writer) int {
 }
 
 // fromOrganization sets what env knows of the organization: its tasks, with
-// those of its extensions, and what its project has.
-func fromOrganization(env *template.Env, org, project string) error {
-	client, err := azdo.New(org, project, os.Getenv("AZURE_DEVOPS_TOKEN"))
+// those of its extensions, what its project has, and the variables that
+// depend on it, also of the repository at root if it is the organization's.
+// It returns what fetches the repositories of the organization and GitHub.
+func fromOrganization(env *template.Env, org, project, root string) (*repos.Fetcher, error) {
+	org = strings.TrimSuffix(org, "/")
+	token := os.Getenv("AZURE_DEVOPS_TOKEN")
+	client, err := azdo.New(org, project, token)
 	if err != nil {
-		return err
+		return nil, err
 	}
 	versions, err := client.Tasks(true)
 	if err != nil {
-		return err
+		return nil, err
 	}
 	env.Organization, err = client.Organization()
 	if err != nil {
-		return err
+		return nil, err
 	}
-	for name, value := range map[string]string{
+	cache, err := os.UserCacheDir()
+	if err != nil {
+		cache = os.TempDir()
+	}
+	collection, err := client.CollectionID()
+	if err != nil {
+		return nil, err
+	}
+	known := map[string]string{
 		"System.TeamProject":   env.Organization.Project,
 		"System.TeamProjectId": env.Organization.ProjectID,
-	} {
-		if _, ok := lookup(env.System, name); !ok {
+		"System.CollectionId":  collection,
+	}
+	orgURL, _ := url.Parse(org) // azdo.New has checked it
+	if strings.EqualFold(orgURL.Host, "dev.azure.com") {
+		// As the server has them for such an address; other ones weren't seen.
+		for _, name := range []string{"System.CollectionUri", "System.TeamFoundationCollectionUri", "System.TaskDefinitionsUri"} {
+			known[name] = org + "/"
+		}
+	}
+	if name, ok := repositoryName(root, orgURL, env.Organization.Project); ok {
+		// If it can't be had, its variables stay unknown.
+		if r, err := client.Repository(name); err == nil {
+			known["Build.Repository.Id"] = r.ID
+			known["Build.Repository.Name"] = r.Name
+			known["Build.Repository.Uri"] = r.WebURL
+		}
+	}
+	for name, value := range known {
+		if _, ok := lookup(env.System, name); !ok { // --var wins
 			env.System[name] = value
 		}
 	}
 	env.Tasks = tasks.NewList(versions)
-	return nil
+	fetcher := &repos.Fetcher{
+		Org:     org,
+		Project: env.Organization.Project,
+		Token:   token,
+		Cache:   filepath.Join(cache, "azplint"),
+	}
+	env.Organization.GitHubRepo = fetcher.GitHubRepo
+	return fetcher, nil
+}
+
+// repositoryName returns the name of the repository at root if git's remote
+// origin is a repository of the project in the organization at orgURL: by
+// https, such as https://dev.azure.com/org/project/_git/name, or by ssh, such
+// as git@ssh.dev.azure.com:v3/org/project/name.
+func repositoryName(root string, orgURL *url.URL, project string) (string, bool) {
+	out, err := exec.Command("git", "-C", root, "remote", "get-url", "origin").Output()
+	if err != nil {
+		return "", false
+	}
+	remote := strings.TrimSpace(string(out))
+	if after, ok := strings.CutPrefix(remote, "git@ssh.dev.azure.com:v3/"); ok {
+		// The same by https.
+		org, path, _ := strings.Cut(after, "/")
+		p, name, _ := strings.Cut(path, "/")
+		remote = "https://dev.azure.com/" + org + "/" + p + "/_git/" + name
+	}
+	u, err := url.Parse(remote)
+	if err != nil || !strings.EqualFold(u.Host, orgURL.Host) || len(u.Path) < len(orgURL.Path) ||
+		!strings.EqualFold(u.Path[:len(orgURL.Path)], orgURL.Path) {
+		return "", false
+	}
+	parts := strings.Split(strings.Trim(u.Path[len(orgURL.Path):], "/"), "/") // project, _git, name
+	if len(parts) != 3 || parts[1] != "_git" || !strings.EqualFold(parts[0], project) || parts[2] == "" {
+		return "", false
+	}
+	name, err := url.PathUnescape(parts[2])
+	return name, err == nil
 }
 
 // repository returns the root of the git repository that file is in, or its
@@ -228,6 +302,10 @@ func repository(file string) (root, name string) {
 
 // report prints why a file can't be expanded and returns the exit code.
 func report(file string, err error, stderr io.Writer) int {
+	if _, ok := errors.AsType[*repos.FetchError](err); ok {
+		fmt.Fprintln(stderr, "azplint:", err)
+		return exitFailed
+	}
 	if _, ok := errors.AsType[*template.NotImplementedError](err); ok {
 		fmt.Fprintln(stderr, err)
 		return exitUnsupported

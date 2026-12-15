@@ -4,7 +4,9 @@ import (
 	"fmt"
 	"net/http"
 	"net/http/httptest"
+	"net/url"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -104,6 +106,7 @@ var organization = map[string]string{
 		{"id": "b", "name": "FromExtension", "version": {"major": 1}, "runsOn": ["Agent"], "contributionIdentifier": "x.y"},
 		{"id": "c", "name": "Shared", "version": {"major": 1}, "runsOn": ["Agent"], "contributionIdentifier": "x.y"},
 		{"id": "d", "name": "Shared", "version": {"major": 1}, "runsOn": ["Agent"], "contributionIdentifier": "x.z"}]}`,
+	"/org/_apis/connectionData":                   `{"instanceId": "c-1"}`,
 	"/org/_apis/projects/web":                     `{"id": "id-1", "name": "Web"}`,
 	"/org/_apis/git/repositories":                 `{"value": [{"name": "web", "project": {"name": "Web"}}]}`,
 	"/org/web/_apis/pipelines":                    `{"value": []}`,
@@ -138,6 +141,14 @@ func TestOrganization(t *testing.T) {
 	checkout := write("checkout.yml", "steps:\n  - checkout: self\n")
 	shared := write("shared.yml", "steps:\n  - task: Shared@1\n")
 	fullName := write("full.yml", "steps:\n  - task: x.y.c.FromExtension@1\n")
+	other := write("other.yml", "resources: {repositories: [{repository: s, type: git, name: web}]}\nsteps: [{template: t.yml@s}]\n")
+	sharedDir := filepath.Join(dir, "shared")
+	if err := os.MkdirAll(sharedDir, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	write("shared/t.yml", "steps: [{script: given}]\n")
+	collection := write("collection.yml", "steps:\n  - script: ${{ variables['System.CollectionId'] }}\n")
+	collectionURI := write("collectionuri.yml", "steps:\n  - script: ${{ variables['System.CollectionUri'] }}\n")
 	pool := write("pool.yml", "jobs:\n- job: a\n  uses: {pools: [Other]}\n  steps: [{script: echo}]\n")
 	org := s.URL + "/org"
 
@@ -154,6 +165,9 @@ func TestOrganization(t *testing.T) {
 		{"checkout", []string{"expand", "--org", org, "--project", "web", checkout}, exitOK, "repository: self", ""},
 		{"shared name", []string{"expand", "--org", org, "--project", "web", shared}, exitUnsupported, "", "more than one task"},
 		{"name with the extension", []string{"expand", "--org", org, "--project", "web", fullName}, exitUnsupported, "", "named with its extension"},
+		{"repository given", []string{"expand", "--org", org, "--project", "web", "--repo", "s=" + sharedDir, other}, exitOK, "script: given", ""},
+		{"collection", []string{"expand", "--org", org, "--project", "web", collection}, exitOK, "script: c-1", ""},
+		{"collection URI on another host", []string{"expand", "--org", org, "--project", "web", collectionURI}, exitUnsupported, "", "System.CollectionUri"},
 		{"unknown pool", []string{"expand", "--org", org, "--project", "web", pool}, exitInvalid, "", "the pool 'Other'"},
 		{"no project", []string{"expand", "--org", org, project}, exitFailed, "", "go together"},
 		{"unknown project", []string{"expand", "--org", org, "--project", "none", project}, exitFailed, "", "azplint:"},
@@ -168,5 +182,32 @@ func TestOrganization(t *testing.T) {
 			checkOutput(t, "stdout", stdout.String(), tt.stdout)
 			checkOutput(t, "stderr", stderr.String(), tt.stderr)
 		})
+	}
+}
+
+func TestRepositoryName(t *testing.T) {
+	if _, err := exec.LookPath("git"); err != nil {
+		t.Skip("no git")
+	}
+	for _, tt := range []struct{ remote, want string }{
+		{"https://dev.azure.com/org/web/_git/app", "app"},
+		{"https://org@dev.azure.com/ORG/Web/_git/app", "app"},
+		{"https://dev.azure.com/org/other/_git/app", ""},
+		{"https://dev.azure.com/org2/web/_git/app", ""},
+		{"https://github.com/org/web", ""},
+		{"git@ssh.dev.azure.com:v3/org/web/app", "app"},
+		{"git@ssh.dev.azure.com:v3/org/other/app", ""},
+		{"https://dev.azure.com/org/web/_git/my%20app", "my app"},
+	} {
+		dir := t.TempDir()
+		for _, args := range [][]string{{"init", "-q"}, {"remote", "add", "origin", tt.remote}} {
+			if out, err := exec.Command("git", append([]string{"-C", dir}, args...)...).CombinedOutput(); err != nil {
+				t.Fatalf("%v: %s", err, out)
+			}
+		}
+		org, _ := url.Parse("https://dev.azure.com/org")
+		if got, _ := repositoryName(dir, org, "web"); got != tt.want {
+			t.Errorf("%s: got %q, want %q", tt.remote, got, tt.want)
+		}
 	}
 }

@@ -148,6 +148,24 @@ func (c *Client) Organization() (*template.Organization, error) {
 	return org, nil
 }
 
+// CollectionID returns the id of the organization, System.CollectionId.
+func (c *Client) CollectionID() (string, error) {
+	var data struct{ InstanceID string }
+	err := c.getJSON("/_apis/connectionData", "api-version=7.1-preview", &data) // only in preview
+	return data.InstanceID, err
+}
+
+// GitRepository is a repository of Azure Repos, as Build.Repository.Id,
+// .Name and .Uri name it.
+type GitRepository struct{ ID, Name, WebURL string }
+
+// Repository returns a repository of the project, by its name in any case.
+func (c *Client) Repository(name string) (GitRepository, error) {
+	var r GitRepository
+	err := c.getJSON("/"+url.PathEscape(c.project)+"/_apis/git/repositories/"+url.PathEscape(name), "", &r)
+	return r, err
+}
+
 // getAll gets the items of a list the server may give in parts, each with a
 // token for the next. It is a function, not a method: a method can't have a
 // type parameter.
@@ -193,7 +211,10 @@ func (c *Client) getJSON(path, query string, v any) error {
 // the API.
 func (c *Client) request(path, query string) (io.ReadCloser, http.Header, error) {
 	address := c.org + path + "?api-version=7.1"
-	if query != "" {
+	switch {
+	case strings.HasPrefix(query, "api-version="): // another version
+		address = c.org + path + "?" + query
+	case query != "":
 		address += "&" + query
 	}
 	req, err := http.NewRequest(http.MethodGet, address, nil)
