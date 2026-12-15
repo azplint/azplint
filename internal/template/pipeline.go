@@ -5,6 +5,7 @@ import (
 	"bytes"
 	"errors"
 	"io"
+	"maps"
 	"slices"
 	"strings"
 	"unicode/utf8"
@@ -63,6 +64,7 @@ func ExpandPipeline(root *yaml.Node, env *Env) (*yaml.Node, error) {
 	if err := env.expectMapping(root); err != nil {
 		return nil, err
 	}
+	env.shared = nil // a new pipeline: start makes what its files share
 	env.start()
 	before := *env
 	before.before = true
@@ -156,42 +158,44 @@ func (env *Env) readRoot(root *yaml.Node) (pipeline, errList) {
 		switch key.Value {
 		case "trigger", "pr":
 			trigger, found := env.readSection(value, env.readTrigger)
-			errs = append(errs, found...)
+			errs.add(found.err())
 			add(p.out, copied(key), trigger)
 		case "parameters":
 			errs = append(errs, env.checkParameters(value)...)
 			add(p.out, copied(key), value) // as they are written
 		case "name":
 			name, found := env.readSection(value, func(n *yaml.Node) (*yaml.Node, error) { return env.readText(n, false) })
-			errs = append(errs, found...)
+			errs.add(found.err())
 			add(p.out, copied(key), name)
 		case "variables":
 			variables, found := env.readVariables(value)
-			errs = append(errs, found...)
+			errs.add(found.err())
 			p.variables = variables
 			add(p.out, copied(key), variables)
 		case "steps":
-			steps, found := env.readSection(value, env.readSteps)
-			errs = append(errs, found...)
+			steps, found := env.readSectionWith(value, func(env *Env, n *yaml.Node) (*yaml.Node, error) {
+				return env.inList("steps").expand(n)
+			}, env.readSteps)
+			errs.add(found.err())
 			add(p.job, copied(key), steps)
 		case "jobs":
 			// Root jobs go into a stage named __default, where the key is.
 			jobs, found := env.readSectionWith(value, func(env *Env, n *yaml.Node) (*yaml.Node, error) {
 				return env.expandJobs(n, false)
 			}, env.readJobs)
-			errs = append(errs, found...)
+			errs.add(found.err())
 			p.stages = sequenceNode(defaultStage(jobs))
 			add(p.out, plain("stages"), p.stages)
 		case "stages":
 			stages, found := env.readSectionWith(value, func(env *Env, n *yaml.Node) (*yaml.Node, error) {
 				return env.expandJobs(n, true)
 			}, env.readStages)
-			errs = append(errs, found...)
+			errs.add(found.err())
 			p.stages = stages
 			add(p.out, copied(key), stages)
 		case "pool":
 			pool, found := env.readLiteral(value, env.readPool)
-			errs = append(errs, found...)
+			errs.add(found.err())
 			if runsSteps(root) { // the root job's
 				add(p.job, copied(key), pool)
 			} else {
@@ -201,11 +205,11 @@ func (env *Env) readRoot(root *yaml.Node) (pipeline, errList) {
 			v, found := env.readLiteral(value, func(n *yaml.Node) (*yaml.Node, error) {
 				return env.readEnum(n, "sequential", "runLatest")
 			})
-			errs = append(errs, found...)
+			errs.add(found.err())
 			add(p.out, copied(key), v)
 		case "appendCommitMessageToRunName":
 			v, found := env.readLiteral(value, env.readBoolean)
-			errs = append(errs, found...)
+			errs.add(found.err())
 			add(p.out, copied(key), v)
 		case "container", "continueOnError", "services", "strategy", "workspace":
 			if (key.Value == "container" || key.Value == "services") && hasExpressionIn(value) {
@@ -216,7 +220,7 @@ func (env *Env) readRoot(root *yaml.Node) (pipeline, errList) {
 			v, found := env.readLiteral(value, func(n *yaml.Node) (*yaml.Node, error) {
 				return env.rootJobProperty(key, n)
 			})
-			errs = append(errs, found...)
+			errs.add(found.err())
 			add(p.job, copied(key), v)
 		default:
 			errs.add(env.errorf(key, msgUnexpectedValue, key.Value))
@@ -280,15 +284,37 @@ func (env *Env) readSectionWith(value *yaml.Node, expand func(env *Env, n *yaml.
 		reading.add(err)
 		return nil, env.withSyntax(value, reading)
 	}
-	var evaluating errList
-	w := &walk{turnOf: map[*yaml.Node]int{}}
+	// The server reads as it evaluates, and opens no template after an error,
+	// also one of reading. If one comes before a template that was opened,
+	// the section is expanded again without the templates after it.
+	errorsBefore, readBefore := env.shared.errors, maps.Clone(env.shared.read)
+	env.shared.opened = nil
+	out, evaluating, reading, w := env.expandAndRead(value, expand, read)
+	first := -1 // the turn of the first error of reading
+	for _, err := range reading {
+		if turn, ok := w.turnOfError(err); ok && (first < 0 || turn < first) {
+			first = turn
+		}
+	}
+	if first >= 0 && slices.ContainsFunc(env.shared.opened, func(turn int) bool { return turn > first }) {
+		env.shared.errors, env.shared.read = errorsBefore, readBefore
+		env.shared.closedAfter = max(first, 1)
+		out, evaluating, reading, w = env.expandAndRead(value, expand, read)
+		env.shared.closedAfter = 0
+	}
+	return out, merge(evaluating, reading, w)
+}
+
+// expandAndRead expands a section and reads the result.
+func (env *Env) expandAndRead(value *yaml.Node, expand func(env *Env, n *yaml.Node) (*yaml.Node, error), read func(n *yaml.Node) (*yaml.Node, error)) (out *yaml.Node, evaluating, reading errList, w *walk) {
+	w = &walk{turnOf: map[*yaml.Node]int{}}
 	env.walk = w
 	expanded, err := expand(env, value)
 	env.walk = nil
 	evaluating.add(err)
-	out, err := read(expanded)
+	out, err = read(expanded)
 	reading.add(err)
-	return out, merge(evaluating, reading, w)
+	return out, evaluating, reading, w
 }
 
 // checkParameters checks the declarations before anything is evaluated. Later

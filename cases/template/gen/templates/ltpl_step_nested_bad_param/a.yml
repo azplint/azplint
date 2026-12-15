@@ -1,0 +1,4 @@
+steps:
+  - template: b.yml
+    parameters:
+      q: 1

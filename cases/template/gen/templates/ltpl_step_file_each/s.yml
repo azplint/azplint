@@ -1,0 +1,3 @@
+steps:
+  - ${{ each x in split('a,b', ',') }}:
+    - script: ${{ x }}

@@ -1,0 +1,5 @@
+trigger: none
+pr: none
+steps:
+  - template: nope1.yml
+  - template: nope2.yml

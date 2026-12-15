@@ -1,0 +1,4 @@
+variables:
+  - template: t4.yml
+  - name: v3
+    value: x

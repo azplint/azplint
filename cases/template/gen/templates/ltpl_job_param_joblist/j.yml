@@ -1,0 +1,9 @@
+parameters:
+  - name: p
+    type: jobList
+    default: []
+jobs:
+  - job: a
+    steps:
+      - script: a
+  - ${{ parameters.p }}

@@ -64,6 +64,11 @@ func (env *Env) variablesMapping(n *yaml.Node) (*yaml.Node, error) {
 func (env *Env) variablesList(n *yaml.Node) (*yaml.Node, error) {
 	out := sequenceNode()
 	err := env.eachItem(n, func(env *Env, item *yaml.Node) error {
+		if isTemplateRef(item) {
+			items, err := env.variableTemplate(item)
+			out.Content = append(out.Content, items...)
+			return err
+		}
 		evaluated, err := env.evaluate(item)
 		if err != nil {
 			return err
@@ -222,7 +227,8 @@ func (env *Env) checkVariableItemForm(item *yaml.Node) error {
 		return nil
 	}
 	if first.Value == "template" {
-		return notImplemented("a template of variables")
+		_, _, err := env.readTemplateRef(item)
+		return err
 	}
 	// Keys that repeat are reported alone.
 	var errs errList

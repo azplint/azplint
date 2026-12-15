@@ -1,0 +1,12 @@
+stages:
+  - stage: a
+    jobs:
+      - job: a
+        steps:
+          - script: a
+  - stage: b
+    dependsOn: a
+    jobs:
+      - job: b
+        steps:
+          - script: b

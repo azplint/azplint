@@ -1,0 +1,4 @@
+variables:
+  - template: t101.yml
+  - name: v100
+    value: x

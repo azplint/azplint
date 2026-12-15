@@ -1,0 +1,9 @@
+parameters:
+  - name: n
+    type: object
+    default: [a, b]
+jobs:
+  - ${{ each x in parameters.n }}:
+    - job: ${{ x }}
+      steps:
+        - script: ${{ x }}

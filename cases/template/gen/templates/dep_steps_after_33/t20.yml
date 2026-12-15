@@ -1,0 +1,3 @@
+steps:
+  - template: t21.yml
+  - script: a

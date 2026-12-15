@@ -1,0 +1,6 @@
+parameters:
+  - name: p
+steps:
+  - template: b.yml
+    parameters:
+      p: ${{ parameters.p }}y

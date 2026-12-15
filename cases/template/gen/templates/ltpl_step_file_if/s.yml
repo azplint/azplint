@@ -1,0 +1,5 @@
+steps:
+  - ${{ if true }}:
+    - script: a
+  - ${{ else }}:
+    - script: b

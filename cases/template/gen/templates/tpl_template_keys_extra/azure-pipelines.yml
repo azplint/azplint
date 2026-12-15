@@ -1,0 +1,7 @@
+trigger: none
+pr: none
+variables:
+  - template: v.yml
+    foo: 1
+steps:
+  - script: echo

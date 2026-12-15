@@ -1,0 +1,6 @@
+trigger: none
+pr: none
+variables:
+  x: 1
+jobs:
+  - template: j.yml

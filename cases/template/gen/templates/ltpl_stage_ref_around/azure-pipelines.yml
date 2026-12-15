@@ -1,0 +1,14 @@
+trigger: none
+pr: none
+stages:
+  - stage: x
+    jobs:
+      - job: x
+        steps:
+          - script: x
+  - template: st.yml
+  - stage: y
+    jobs:
+      - job: y
+        steps:
+          - script: y

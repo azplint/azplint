@@ -1,0 +1,12 @@
+parameters:
+  - name: q
+    type: object
+    default: [1, 2]
+trigger: none
+pr: none
+variables:
+  - template: v.yml
+    parameters:
+      p: ${{ parameters.q }}
+steps:
+  - script: echo

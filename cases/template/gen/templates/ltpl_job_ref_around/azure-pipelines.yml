@@ -1,0 +1,11 @@
+trigger: none
+pr: none
+jobs:
+  - job: x
+    steps:
+      - script: x
+  - template: j.yml
+  - job: y
+    dependsOn: a
+    steps:
+      - script: y

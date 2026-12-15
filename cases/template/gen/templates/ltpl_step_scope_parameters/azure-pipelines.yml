@@ -1,0 +1,7 @@
+parameters:
+  - name: q
+    default: z
+trigger: none
+pr: none
+steps:
+  - template: s.yml

@@ -1,0 +1,4 @@
+variables:
+  - template: t28.yml
+  - name: v27
+    value: x

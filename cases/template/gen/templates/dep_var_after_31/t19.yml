@@ -1,0 +1,4 @@
+variables:
+  - template: t20.yml
+  - name: v
+    value: x

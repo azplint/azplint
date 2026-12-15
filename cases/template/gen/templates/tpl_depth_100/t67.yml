@@ -1,0 +1,4 @@
+variables:
+  - template: t68.yml
+  - name: v67
+    value: x

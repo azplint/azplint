@@ -1,0 +1,9 @@
+parameters:
+  - name: f
+    default: v.yml
+trigger: none
+pr: none
+variables:
+  - template: ${{ parameters.f }}
+steps:
+  - script: echo

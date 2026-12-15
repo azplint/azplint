@@ -1,0 +1,10 @@
+parameters:
+  - name: p
+    type: stepList
+    default:
+      - template: s.yml
+trigger: none
+pr: none
+steps:
+  - ${{ each x in parameters.p }}:
+    - ${{ x }}

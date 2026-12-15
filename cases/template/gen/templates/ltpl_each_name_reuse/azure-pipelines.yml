@@ -1,0 +1,12 @@
+trigger: none
+pr: none
+parameters:
+  - name: ps
+    type: object
+    default: [a, b]
+jobs:
+  - ${{ each p in parameters.ps }}:
+    - template: t.yml
+      parameters:
+        ps:
+          - ${{ p }}

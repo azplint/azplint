@@ -1,0 +1,53 @@
+trigger:
+  enabled: false
+pr:
+  enabled: false
+variables:
+- name: v20
+  value: x
+- name: v19
+  value: x
+- name: v18
+  value: x
+- name: v17
+  value: x
+- name: v16
+  value: x
+- name: v15
+  value: x
+- name: v14
+  value: x
+- name: v13
+  value: x
+- name: v12
+  value: x
+- name: v11
+  value: x
+- name: v10
+  value: x
+- name: v9
+  value: x
+- name: v8
+  value: x
+- name: v7
+  value: x
+- name: v6
+  value: x
+- name: v5
+  value: x
+- name: v4
+  value: x
+- name: v3
+  value: x
+- name: v2
+  value: x
+- name: v1
+  value: x
+stages:
+- stage: __default
+  jobs:
+  - job: Job
+    steps:
+    - task: CmdLine@2
+      inputs:
+        script: echo

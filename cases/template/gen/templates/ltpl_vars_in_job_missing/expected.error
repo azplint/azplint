@@ -1,0 +1,2 @@
+PipelineValidationException
+/azure-pipelines.yml: File /nope.yml not found in repository https://dev.azure.com/org/project/_git/pipelines branch refs/heads/case/template/gen/templates/ltpl_vars_in_job_missing version <commit>.

@@ -1,0 +1,4 @@
+variables:
+  a: 1
+steps:
+  - script: echo

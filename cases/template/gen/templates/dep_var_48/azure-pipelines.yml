@@ -1,0 +1,6 @@
+trigger: none
+pr: none
+variables:
+  - template: t1.yml
+steps:
+  - script: a

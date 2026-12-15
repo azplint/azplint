@@ -1,0 +1,4 @@
+variables:
+  - template: t13.yml
+  - name: v12
+    value: x

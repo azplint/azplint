@@ -1,0 +1,2 @@
+jobs:
+  - template: t37.yml

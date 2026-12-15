@@ -1,0 +1,4 @@
+variables:
+  - template: b.yml
+  - name: a
+    value: 1

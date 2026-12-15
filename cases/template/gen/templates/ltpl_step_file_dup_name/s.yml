@@ -1,0 +1,5 @@
+steps:
+  - script: a
+    name: s
+  - script: b
+    name: S

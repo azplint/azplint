@@ -1,0 +1,4 @@
+PipelineValidationException
+/azure-pipelines.yml (Line: 1, Col: 1): Unexpected value 'trigger'
+/azure-pipelines.yml (Line: 2, Col: 1): Unexpected value 'pr'
+/azure-pipelines.yml (Line: 5, Col: 1): Unexpected value 'steps'

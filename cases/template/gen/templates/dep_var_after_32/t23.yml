@@ -1,0 +1,4 @@
+variables:
+  - template: t24.yml
+  - name: v
+    value: x

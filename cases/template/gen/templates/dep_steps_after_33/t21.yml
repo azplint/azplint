@@ -1,0 +1,3 @@
+steps:
+  - template: t22.yml
+  - script: a

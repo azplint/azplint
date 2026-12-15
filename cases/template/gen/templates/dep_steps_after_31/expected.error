@@ -1,0 +1,11 @@
+PipelineValidationException
+__built-in-schema.yml: Maximum object depth exceeded
+/t30.yml: Maximum object depth exceeded
+/t29.yml: Maximum object depth exceeded
+/t28.yml: Maximum object depth exceeded
+/t27.yml: Maximum object depth exceeded
+/t26.yml: Maximum object depth exceeded
+/t25.yml: Maximum object depth exceeded
+/t24.yml: Maximum object depth exceeded
+/t23.yml: Maximum object depth exceeded
+/t22.yml: Maximum object depth exceeded

@@ -1,0 +1,5 @@
+parameters:
+  q: 1
+variables:
+  a: ${{ parameters.p }}
+  b: ${{ parameters.q }}

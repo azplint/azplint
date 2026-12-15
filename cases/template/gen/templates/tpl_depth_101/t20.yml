@@ -1,0 +1,4 @@
+variables:
+  - template: t21.yml
+  - name: v20
+    value: x

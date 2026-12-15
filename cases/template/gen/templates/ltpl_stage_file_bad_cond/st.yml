@@ -1,0 +1,7 @@
+stages:
+  - stage: a
+    condition: eq(1
+    jobs:
+      - job: a
+        steps:
+          - script: a

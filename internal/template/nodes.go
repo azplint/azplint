@@ -81,6 +81,7 @@ func plain(s string) *yaml.Node {
 func copied(src *yaml.Node) *yaml.Node {
 	n := plain(src.Value)
 	n.Style, n.Line, n.Column = src.Style, src.Line, src.Column
+	n.Alias = src // where it comes from, for the file of an error
 	if src.Tag == evaluatedTag && strings.HasPrefix(src.Value, "0") {
 		n.Style = yaml.SingleQuotedStyle
 	}
@@ -100,7 +101,7 @@ func (env *Env) readMapping(n *yaml.Node, read func(key, value *yaml.Node) (*yam
 		return nil, err
 	}
 	out := mappingNode()
-	out.Line, out.Column = n.Line, n.Column // for errors found later
+	out.Line, out.Column, out.Alias = n.Line, n.Column, n // for errors found later
 	seen := keySet{}
 	var errs errList
 	for i := 0; i+1 < len(n.Content); i += 2 {

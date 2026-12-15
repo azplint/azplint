@@ -1,0 +1,4 @@
+parameters:
+  - name: p
+variables:
+  v: ${{ parameters.p }}

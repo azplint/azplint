@@ -1,0 +1,2 @@
+PipelineValidationException
+/s.yml (Line: 2, Col: 5): Unexpected value 'foo'

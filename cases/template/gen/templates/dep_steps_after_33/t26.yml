@@ -1,0 +1,3 @@
+steps:
+  - template: t27.yml
+  - script: a

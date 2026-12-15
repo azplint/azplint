@@ -1,0 +1,4 @@
+variables:
+  - template: t87.yml
+  - name: v86
+    value: x

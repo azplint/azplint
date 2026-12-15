@@ -1,0 +1,4 @@
+PipelineValidationException
+/azure-pipelines.yml (Line: 7, Col: 13): Unexpected parameter 'bash'
+The 'p' parameter is not a valid Step.
+/azure-pipelines.yml (Line: 6, Col: 9): Unexpected value ''

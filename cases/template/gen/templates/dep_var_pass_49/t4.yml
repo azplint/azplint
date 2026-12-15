@@ -1,0 +1,7 @@
+parameters:
+  - name: a
+    default: 0
+variables:
+  - template: t5.yml
+    parameters:
+      a: 1

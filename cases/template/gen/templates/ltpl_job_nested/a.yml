@@ -1,0 +1,5 @@
+jobs:
+  - template: t/b.yml
+  - job: c
+    steps:
+      - template: t/s.yml

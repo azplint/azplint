@@ -1,0 +1,8 @@
+parameters:
+  - name: ps
+    type: object
+jobs:
+  - ${{ each p in parameters.ps }}:
+    - job: j_${{ p }}
+      steps:
+        - script: ${{ p }}

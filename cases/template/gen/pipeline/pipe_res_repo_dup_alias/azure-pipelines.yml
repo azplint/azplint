@@ -1,8 +1,0 @@
-trigger: none
-pr: none
-resources:
-  repositories:
-    - {repository: o, type: git, name: azp-other}
-    - {repository: O, type: git, name: azp-other}
-steps:
-  - script: a

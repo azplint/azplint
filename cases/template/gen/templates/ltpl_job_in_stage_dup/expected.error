@@ -1,0 +1,2 @@
+PipelineValidationException
+Stage s job a appears more than once. Job names must be unique within a stage.

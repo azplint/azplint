@@ -1,0 +1,3 @@
+PipelineValidationException
+/t48.yml: Maximum object depth exceeded
+/t47.yml: Object reference not set to an instance of an object.

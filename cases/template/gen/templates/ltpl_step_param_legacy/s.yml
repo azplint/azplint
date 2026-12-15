@@ -1,0 +1,4 @@
+parameters:
+  p: d
+steps:
+  - script: ${{ parameters.p }}

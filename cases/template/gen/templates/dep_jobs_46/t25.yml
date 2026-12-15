@@ -1,0 +1,2 @@
+jobs:
+  - template: t26.yml

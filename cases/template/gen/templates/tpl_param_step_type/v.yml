@@ -1,0 +1,6 @@
+parameters:
+  - name: p
+    type: step
+    default: {script: a}
+variables:
+  a: ${{ parameters.p }}

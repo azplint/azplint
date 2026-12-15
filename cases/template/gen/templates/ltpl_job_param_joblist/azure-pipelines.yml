@@ -1,0 +1,9 @@
+trigger: none
+pr: none
+jobs:
+  - template: j.yml
+    parameters:
+      p:
+        - job: x
+          steps:
+            - script: x

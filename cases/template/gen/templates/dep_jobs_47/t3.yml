@@ -1,0 +1,2 @@
+jobs:
+  - template: t4.yml

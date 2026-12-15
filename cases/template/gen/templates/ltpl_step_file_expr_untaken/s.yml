@@ -1,0 +1,4 @@
+steps:
+  - ${{ if false }}:
+    - script: ${{ eq(1 }}
+  - script: a

@@ -1,0 +1,6 @@
+trigger: none
+pr: none
+variables:
+  - template: nope.yml
+steps:
+  - script: echo

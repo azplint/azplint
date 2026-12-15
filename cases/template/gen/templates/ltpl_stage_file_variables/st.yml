@@ -1,0 +1,8 @@
+variables:
+  a: 1
+stages:
+  - stage: a
+    jobs:
+      - job: a
+        steps:
+          - script: a

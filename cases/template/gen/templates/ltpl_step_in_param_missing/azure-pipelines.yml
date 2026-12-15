@@ -1,0 +1,9 @@
+parameters:
+  - name: p
+    type: stepList
+    default:
+      - template: nope.yml
+trigger: none
+pr: none
+steps:
+  - script: a

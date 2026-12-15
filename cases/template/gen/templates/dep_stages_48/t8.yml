@@ -1,0 +1,2 @@
+stages:
+  - template: t9.yml

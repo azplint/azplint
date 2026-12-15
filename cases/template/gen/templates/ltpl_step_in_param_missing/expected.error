@@ -1,0 +1,3 @@
+PipelineValidationException
+The 'p' parameter is not a valid StepList.
+/azure-pipelines.yml: File /nope.yml not found in repository https://dev.azure.com/org/project/_git/pipelines branch refs/heads/case/template/gen/templates/ltpl_step_in_param_missing version <commit>.

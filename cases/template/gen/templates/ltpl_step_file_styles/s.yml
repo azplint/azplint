@@ -1,0 +1,7 @@
+steps:
+  - script: 'a'
+    displayName: "b"
+  - bash: |
+      x
+    env:
+      A: '1'

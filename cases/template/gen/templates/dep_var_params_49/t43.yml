@@ -1,0 +1,5 @@
+parameters:
+  - name: a
+    default: 0
+variables:
+  - template: t44.yml

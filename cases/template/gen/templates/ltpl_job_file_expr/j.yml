@@ -1,0 +1,5 @@
+jobs:
+  - job: ${{ 'a' }}
+    displayName: "${{ 1.50 }}"
+    steps:
+      - script: a

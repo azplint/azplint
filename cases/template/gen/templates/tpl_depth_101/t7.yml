@@ -1,0 +1,4 @@
+variables:
+  - template: t8.yml
+  - name: v7
+    value: x

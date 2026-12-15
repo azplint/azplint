@@ -1,0 +1,17 @@
+trigger:
+  enabled: false
+pr:
+  enabled: false
+variables:
+- name: x
+  value: 0
+- name: a
+  value: ''
+stages:
+- stage: __default
+  jobs:
+  - job: Job
+    steps:
+    - task: CmdLine@2
+      inputs:
+        script: echo

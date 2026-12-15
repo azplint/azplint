@@ -1,0 +1,2 @@
+PipelineValidationException
+/s.yml (Line: 2, Col: 13): Unclosed function: 'eq'. Located at position 1 within expression: 'eq(1'. For more help, refer to https://go.microsoft.com/fwlink/?linkid=842996

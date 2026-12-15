@@ -50,6 +50,9 @@ type Error struct {
 }
 
 func (e *Error) Error() string {
+	if e.Line == 0 { // an error of the whole file
+		return fmt.Sprintf("%s: %s", e.File, e.Err)
+	}
 	if e.File == "" { // in a value the run was started with
 		return fmt.Sprintf("(Line: %d, Col: %d): %s", e.Line, e.Col, e.Err)
 	}
@@ -60,7 +63,10 @@ func (e *Error) Unwrap() error { return e.Err }
 
 // YAMLError is a syntax error in a file, in the words of the YAML library. The
 // server's library has others.
-type YAMLError struct{ Err error }
+type YAMLError struct {
+	File string // a template's, "" for the pipeline's
+	Err  error
+}
 
 func (e *YAMLError) Error() string { return e.Err.Error() }
 func (e *YAMLError) Unwrap() error { return e.Err }
@@ -75,9 +81,22 @@ func (env *Env) errorf(n *yaml.Node, format string, args ...any) error {
 	return env.errorAt(n, serverErrorf(format, args...))
 }
 
-// errorAt gives an error the place of n.
+// errorAt gives an error the place of n, in the file n comes from.
 func (env *Env) errorAt(n *yaml.Node, err error) error {
-	e := &Error{File: env.File, Line: n.Line, Col: n.Column, Err: err, node: n}
+	file := env.File
+	if env.shared != nil {
+		// A node of the result has the node it was made from as its Alias.
+		for from := n; from != nil; from = from.Alias {
+			if f, ok := env.shared.fileOf[from]; ok {
+				file = f
+				break
+			}
+		}
+		if !env.before {
+			env.shared.errors++
+		}
+	}
+	e := &Error{File: file, Line: n.Line, Col: n.Column, Err: err, node: n}
 	if env.walk != nil {
 		e.turn = env.walk.turns
 	}
@@ -98,9 +117,10 @@ type errList []error
 // while the file is checked before anything is evaluated. It is no error.
 var errStands = errors.New("an expression stands for the value")
 
-// add adds err, or the errors of a list. A nil err adds nothing.
+// add adds err, or the errors of a list. A nil err adds nothing, and nothing
+// is added after an error that ends the list.
 func (l *errList) add(err error) {
-	if err == nil || err == errStands {
+	if err == nil || err == errStands || len(*l) > 0 && ends((*l)[len(*l)-1]) {
 		return
 	}
 	if list, ok := err.(interface{ Unwrap() []error }); ok {
@@ -134,6 +154,21 @@ func comparePlaces(a, b error) int {
 	return cmp.Or(cmp.Compare(errA.Line, errB.Line), cmp.Compare(errA.Col, errB.Col))
 }
 
+// turnOfError returns the turn in which the node of an error of reading was
+// made, if it has one: a node of the result, or one made from it.
+func (w *walk) turnOfError(err error) (int, bool) {
+	e, ok := errors.AsType[*Error](err)
+	if !ok {
+		return 0, false
+	}
+	for n := e.node; n != nil; n = n.Alias {
+		if turn, ok := w.turnOf[n]; ok {
+			return turn, true
+		}
+	}
+	return 0, false
+}
+
 // merge puts the errors of evaluating and of reading the result in the order
 // in which the server, which does both at once, meets them: an error of
 // reading a node comes before the errors of evaluating after the node was made.
@@ -145,10 +180,8 @@ func merge(evaluating, reading errList, w *walk) errList {
 		if e, ok := errors.AsType[*Error](evaluating[0]); ok {
 			evaluated = e.turn
 		}
-		if e, ok := errors.AsType[*Error](reading[0]); ok {
-			if turn, ok := w.turnOf[e.node]; ok {
-				read = turn
-			}
+		if turn, ok := w.turnOfError(reading[0]); ok {
+			read = turn
 		}
 		if read < evaluated {
 			out, reading = append(out, reading[0]), reading[1:]

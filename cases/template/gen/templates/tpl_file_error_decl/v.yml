@@ -1,0 +1,5 @@
+parameters:
+  - name: p
+    type: x
+variables:
+  a: 1

@@ -1,0 +1,2 @@
+PipelineValidationException
+/t/a.yml: The file path /t/../../v.yml is invalid

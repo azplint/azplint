@@ -1,0 +1,2 @@
+variables:
+  - template: t25.yml

@@ -1,0 +1,11 @@
+trigger: none
+pr: none
+jobs:
+  - job: a
+    variables:
+      x: 1
+    steps:
+      - script: a
+  - job: b
+    steps:
+      - script: b${{ variables.x }}

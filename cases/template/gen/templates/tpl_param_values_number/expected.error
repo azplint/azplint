@@ -1,0 +1,2 @@
+PipelineValidationException
+/azure-pipelines.yml (Line: 6, Col: 10): The 'p' parameter value '2.0' is not a valid value.

@@ -1,0 +1,4 @@
+variables:
+  - name: v
+    value: x
+  - template: t10.yml

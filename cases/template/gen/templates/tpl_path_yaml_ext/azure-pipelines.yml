@@ -1,0 +1,6 @@
+trigger: none
+pr: none
+variables:
+  - template: v.yaml
+steps:
+  - script: echo

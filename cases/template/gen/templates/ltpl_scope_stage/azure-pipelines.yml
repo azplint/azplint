@@ -1,0 +1,17 @@
+trigger: none
+pr: none
+stages:
+  - stage: s
+    variables:
+      x: 1
+    jobs:
+      - job: a
+        variables:
+          y: 2
+        steps:
+          - script: a${{ variables.x }}${{ variables.y }}
+  - stage: t
+    jobs:
+      - job: b
+        steps:
+          - script: b${{ variables.x }}

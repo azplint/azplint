@@ -1,0 +1,6 @@
+trigger: none
+pr: none
+steps:
+  - template: s.yml
+    parameters:
+      p: 2

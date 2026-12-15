@@ -17,7 +17,7 @@ import (
 
 // untypedParameters are types whose values can be any YAML, with every scalar
 // as a string.
-var untypedParameters = []string{"environment", "filePath", "pool", "secureFile", "serviceConnection"}
+var untypedParameters = []string{"environment", "filePath", "legacyObject", "pool", "secureFile", "serviceConnection"}
 
 // missingParameters are types that azplint can't read yet.
 var missingParameters = []string{
@@ -91,7 +91,8 @@ func (env *Env) readParameter(n *yaml.Node) (parameter, error) {
 			_, err = env.literalText(value, false)
 		case "type":
 			p.kind, err = env.literalText(value, true)
-			if err == nil && !isParameterType(p.kind) {
+			// legacyObject is a type of templates only.
+			if err == nil && (!isParameterType(p.kind) || p.kind == "legacyObject" && env.nesting == 0) {
 				err = env.errorf(value, msgUnexpectedValue, p.kind)
 			}
 		case "default":

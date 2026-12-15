@@ -1,0 +1,7 @@
+trigger: none
+pr: none
+variables:
+  - ${{ if true }}:
+    - template: t1.yml
+steps:
+  - script: echo

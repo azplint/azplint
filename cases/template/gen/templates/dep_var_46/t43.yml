@@ -1,0 +1,2 @@
+variables:
+  - template: t44.yml

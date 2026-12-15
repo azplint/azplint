@@ -1,0 +1,4 @@
+variables:
+  a: 1
+variables:
+  b: 2

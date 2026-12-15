@@ -1,0 +1,6 @@
+trigger: none
+pr: none
+steps:
+  - script: x
+  - template: s.yml
+  - script: y

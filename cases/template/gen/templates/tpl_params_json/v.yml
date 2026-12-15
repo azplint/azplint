@@ -1,0 +1,7 @@
+parameters:
+  - name: p
+    type: number
+  - name: q
+    default: d
+variables:
+  a: ${{ convertToJson(parameters) }}

@@ -1,0 +1,4 @@
+variables:
+  - name: v
+    value: 1
+    readonly: true

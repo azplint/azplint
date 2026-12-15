@@ -1,0 +1,6 @@
+variables:
+  - name: a
+    value: 1
+  - name: b
+    value: x
+    readonly: true

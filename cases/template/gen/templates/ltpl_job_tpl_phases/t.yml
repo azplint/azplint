@@ -1,0 +1,4 @@
+phases:
+  - phase: p
+    steps:
+      - script: a

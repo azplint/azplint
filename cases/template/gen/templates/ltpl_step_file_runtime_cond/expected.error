@@ -1,0 +1,2 @@
+PipelineValidationException
+Job Job: Step  specifies condition $[ eq(1 ] which is not valid. Reason: Unexpected symbol: ']'. Located at position 9 within expression: '$[ eq(1 ]'. For more help, refer to https://go.microsoft.com/fwlink/?linkid=842996

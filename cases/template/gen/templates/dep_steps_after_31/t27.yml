@@ -1,0 +1,3 @@
+steps:
+  - template: t28.yml
+  - script: a

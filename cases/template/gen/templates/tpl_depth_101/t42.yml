@@ -1,0 +1,4 @@
+variables:
+  - template: t43.yml
+  - name: v42
+    value: x

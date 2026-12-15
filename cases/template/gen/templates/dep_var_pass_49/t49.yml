@@ -1,0 +1,6 @@
+parameters:
+  - name: a
+    default: 0
+variables:
+  - name: v
+    value: x

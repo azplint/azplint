@@ -1,0 +1,2 @@
+PipelineValidationException
+/v.yml (Line: 2, Col: 6): Unrecognized value: 'foo'. Located at position 1 within expression: 'foo'. For more help, refer to https://go.microsoft.com/fwlink/?linkid=842996

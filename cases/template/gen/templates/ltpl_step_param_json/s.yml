@@ -1,0 +1,5 @@
+parameters:
+  - name: p
+    type: number
+steps:
+  - script: ${{ convertToJson(parameters) }}

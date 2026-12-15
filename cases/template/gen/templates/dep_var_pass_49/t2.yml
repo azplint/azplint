@@ -1,0 +1,7 @@
+parameters:
+  - name: a
+    default: 0
+variables:
+  - template: t3.yml
+    parameters:
+      a: 1

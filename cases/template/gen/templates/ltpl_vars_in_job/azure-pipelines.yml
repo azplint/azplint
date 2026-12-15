@@ -1,0 +1,10 @@
+trigger: none
+pr: none
+jobs:
+  - job: a
+    variables:
+      - name: x
+        value: 0
+      - template: v.yml
+    steps:
+      - script: a

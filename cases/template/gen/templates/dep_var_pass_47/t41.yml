@@ -1,0 +1,7 @@
+parameters:
+  - name: a
+    default: 0
+variables:
+  - template: t42.yml
+    parameters:
+      a: 1

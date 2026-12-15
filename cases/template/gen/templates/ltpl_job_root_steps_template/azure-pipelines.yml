@@ -1,0 +1,8 @@
+trigger: none
+pr: none
+jobs:
+  - job: a
+    steps:
+      - template: s.yml
+        parameters:
+          p: 1

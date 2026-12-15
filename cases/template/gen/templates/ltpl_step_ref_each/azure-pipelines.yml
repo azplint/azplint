@@ -1,0 +1,7 @@
+trigger: none
+pr: none
+steps:
+  - ${{ each x in split('a,b', ',') }}:
+    - template: s.yml
+      parameters:
+        p: ${{ x }}

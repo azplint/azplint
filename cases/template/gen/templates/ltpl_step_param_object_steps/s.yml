@@ -1,0 +1,4 @@
+parameters:
+  - name: p
+    type: object
+steps: ${{ parameters.p }}

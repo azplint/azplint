@@ -1,0 +1,3 @@
+PipelineValidationException
+/v.yml: Expected document start parse event
+/azure-pipelines.yml: Object reference not set to an instance of an object.

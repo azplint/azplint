@@ -1,0 +1,3 @@
+PipelineValidationException
+/v.yml (Line: 3, Col: 1):  While parsing a node, did not find expected node content.
+/azure-pipelines.yml: Object reference not set to an instance of an object.

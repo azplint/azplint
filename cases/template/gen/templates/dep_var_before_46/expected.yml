@@ -1,0 +1,105 @@
+trigger:
+  enabled: false
+pr:
+  enabled: false
+variables:
+- name: v
+  value: x
+- name: v
+  value: x
+- name: v
+  value: x
+- name: v
+  value: x
+- name: v
+  value: x
+- name: v
+  value: x
+- name: v
+  value: x
+- name: v
+  value: x
+- name: v
+  value: x
+- name: v
+  value: x
+- name: v
+  value: x
+- name: v
+  value: x
+- name: v
+  value: x
+- name: v
+  value: x
+- name: v
+  value: x
+- name: v
+  value: x
+- name: v
+  value: x
+- name: v
+  value: x
+- name: v
+  value: x
+- name: v
+  value: x
+- name: v
+  value: x
+- name: v
+  value: x
+- name: v
+  value: x
+- name: v
+  value: x
+- name: v
+  value: x
+- name: v
+  value: x
+- name: v
+  value: x
+- name: v
+  value: x
+- name: v
+  value: x
+- name: v
+  value: x
+- name: v
+  value: x
+- name: v
+  value: x
+- name: v
+  value: x
+- name: v
+  value: x
+- name: v
+  value: x
+- name: v
+  value: x
+- name: v
+  value: x
+- name: v
+  value: x
+- name: v
+  value: x
+- name: v
+  value: x
+- name: v
+  value: x
+- name: v
+  value: x
+- name: v
+  value: x
+- name: v
+  value: x
+- name: v
+  value: x
+- name: v
+  value: x
+stages:
+- stage: __default
+  jobs:
+  - job: Job
+    steps:
+    - task: CmdLine@2
+      inputs:
+        script: a

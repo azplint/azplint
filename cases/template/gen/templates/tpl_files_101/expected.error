@@ -1,0 +1,2 @@
+PipelineValidationException
+/azure-pipelines.yml: The maximum file count of 100 has been exceeded. Reduce the number of files included by your YAML pipeline.

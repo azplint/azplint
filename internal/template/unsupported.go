@@ -13,7 +13,7 @@ var (
 		"extends", "phases", "queue", "resources", "schedules", "server",
 	}
 	missingStepKinds = []string{
-		"downloadBuild", "getPackage", "template",
+		"downloadBuild", "getPackage",
 	}
 )
 

@@ -1,0 +1,15 @@
+trigger:
+  enabled: false
+pr:
+  enabled: false
+stages:
+- stage: __default
+  jobs:
+  - job: 'a'
+    pool:
+      vmImage: "ubuntu-latest"
+    steps:
+    - task: CmdLine@2
+      inputs:
+        script: |
+          x

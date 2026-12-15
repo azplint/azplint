@@ -1,0 +1,2 @@
+PipelineValidationException
+/azure-pipelines.yml: File /t not found in repository https://dev.azure.com/org/project/_git/pipelines branch refs/heads/case/template/gen/templates/tpl_path_dir version <commit>.

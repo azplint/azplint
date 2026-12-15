@@ -1,0 +1,3 @@
+steps:
+  - template: t20.yml
+  - script: a

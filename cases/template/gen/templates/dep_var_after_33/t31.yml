@@ -1,0 +1,4 @@
+variables:
+  - template: t32.yml
+  - name: v
+    value: x

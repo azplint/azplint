@@ -111,11 +111,13 @@ func expand(file string, params, variables map[string]string, stdout, stderr io.
 	if err != nil {
 		return report(file, err, stderr)
 	}
+	repoRoot, name := repository(file)
 	pipeline, err := template.ExpandPipeline(root, &template.Env{
-		File:       "/" + filepath.Base(file),
+		File:       name,
 		System:     variables,
 		Parameters: params,
 		WarnTask:   func(err error) { fmt.Fprintln(stderr, "warning:", err) },
+		Repository: &template.Repository{Files: os.DirFS(repoRoot)},
 	})
 	if err != nil {
 		return report(file, err, stderr)
@@ -127,13 +129,41 @@ func expand(file string, params, variables map[string]string, stdout, stderr io.
 	return exitOK
 }
 
+// repository returns the root of the git repository that file is in, or its
+// directory if it is in none, and the file's name as the server has it: its
+// path from that root, with a slash before it.
+func repository(file string) (root, name string) {
+	abs, err := filepath.Abs(file)
+	if err != nil {
+		return filepath.Dir(file), "/" + filepath.Base(file)
+	}
+	root = filepath.Dir(abs)
+	for dir := root; ; dir = filepath.Dir(dir) {
+		if _, err := os.Stat(filepath.Join(dir, ".git")); err == nil {
+			root = dir
+			break
+		}
+		if filepath.Dir(dir) == dir {
+			break
+		}
+	}
+	rel, err := filepath.Rel(root, abs)
+	if err != nil {
+		return filepath.Dir(abs), "/" + filepath.Base(file)
+	}
+	return root, "/" + filepath.ToSlash(rel)
+}
+
 // report prints why a file can't be expanded and returns the exit code.
 func report(file string, err error, stderr io.Writer) int {
 	if _, ok := errors.AsType[*template.NotImplementedError](err); ok {
 		fmt.Fprintln(stderr, err)
 		return exitUnsupported
 	}
-	if _, ok := errors.AsType[*template.YAMLError](err); ok {
+	if e, ok := errors.AsType[*template.YAMLError](err); ok {
+		if e.File != "" { // a template's
+			file = e.File
+		}
 		fmt.Fprintf(stderr, "%s: %v\n", file, err)
 		return exitInvalid
 	}

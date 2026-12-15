@@ -1,0 +1,9 @@
+trigger: none
+pr: none
+variables:
+  - ${{ each x in split('a,b', ',') }}:
+    - template: v.yml
+      parameters:
+        p: ${{ x }}
+steps:
+  - script: echo

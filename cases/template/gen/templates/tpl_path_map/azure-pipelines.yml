@@ -1,0 +1,6 @@
+trigger: none
+pr: none
+variables:
+  - template: {a: 1}
+steps:
+  - script: echo

@@ -1,0 +1,7 @@
+parameters:
+  - name: a
+    default: 0
+variables:
+  - template: t26.yml
+    parameters:
+      a: 1

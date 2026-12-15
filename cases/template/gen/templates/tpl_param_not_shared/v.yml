@@ -1,0 +1,5 @@
+parameters:
+  - name: p
+    default: d
+variables:
+  a: ${{ parameters.q }}

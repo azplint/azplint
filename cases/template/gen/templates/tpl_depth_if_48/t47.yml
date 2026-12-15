@@ -1,0 +1,2 @@
+variables:
+  - template: t48.yml

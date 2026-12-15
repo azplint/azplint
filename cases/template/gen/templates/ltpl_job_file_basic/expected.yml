@@ -1,0 +1,19 @@
+trigger:
+  enabled: false
+pr:
+  enabled: false
+stages:
+- stage: __default
+  jobs:
+  - job: a
+    steps:
+    - task: CmdLine@2
+      inputs:
+        script: a
+  - job: b
+    dependsOn:
+    - a
+    steps:
+    - task: CmdLine@2
+      inputs:
+        script: b

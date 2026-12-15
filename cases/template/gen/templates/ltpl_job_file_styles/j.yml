@@ -1,0 +1,7 @@
+jobs:
+  - job: 'a'
+    pool:
+      vmImage: "ubuntu-latest"
+    steps:
+      - script: |
+          x

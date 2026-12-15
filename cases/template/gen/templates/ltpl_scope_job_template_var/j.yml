@@ -1,0 +1,6 @@
+jobs:
+  - job: a
+    variables:
+      x: 1
+    steps:
+      - script: a${{ variables.x }}

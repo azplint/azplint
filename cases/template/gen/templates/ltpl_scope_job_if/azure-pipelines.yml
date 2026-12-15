@@ -1,0 +1,9 @@
+trigger: none
+pr: none
+jobs:
+  - job: a
+    variables:
+      x: 1
+    steps:
+      - ${{ if eq(variables.x, 1) }}:
+        - script: a

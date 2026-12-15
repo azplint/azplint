@@ -1,0 +1,8 @@
+trigger: none
+pr: none
+jobs:
+  - job: a
+    variables:
+      - template: v.yml
+    steps:
+      - script: a${{ variables.v }}

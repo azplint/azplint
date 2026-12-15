@@ -24,6 +24,9 @@ type Env struct {
 	// the names of its resources. If nil, they aren't known, and the
 	// environment of a deployment isn't looked up.
 	Environments map[string][]string
+	// Repository has the files that templates are read from. If nil, a
+	// template is a NotImplementedError.
+	Repository *Repository
 
 	// values are the names an expression can use: parameters, variables, and
 	// those of the loops around it.
@@ -36,6 +39,12 @@ type Env struct {
 	before bool
 	// walk, while expressions are evaluated, is the order of what is met.
 	walk *walk
+
+	shared  *fileState // what all the files of the pipeline share
+	nesting int        // how many templates deep the file is
+	// list is the section whose list expand is at: steps, jobs or stages.
+	// An item of it can refer to a template of that section.
+	list string
 }
 
 // walk is the order in which expand meets the nodes of a file and the
@@ -81,8 +90,11 @@ type loopVar struct {
 	isPair bool
 }
 
-// start sets what the expressions of a pipeline can use.
+// start sets what the expressions of a file can use.
 func (env *Env) start() {
+	if env.shared == nil {
+		env.shared = &fileState{read: map[string]bool{env.File: true}, fileOf: map[*yaml.Node]string{}}
+	}
 	env.vars = newVariables(env.System)
 	env.values = map[string]expr.Value{
 		"parameters": expr.ObjectOf(expr.NewParameters()),
@@ -114,6 +126,13 @@ func (env *Env) withLoop(name string, v expr.Value, l loopVar) *Env {
 		inner.loops = map[string]loopVar{}
 	}
 	inner.loops[strings.ToLower(name)] = l
+	return &inner
+}
+
+// inList returns env with expand at a list of the given section.
+func (env *Env) inList(section string) *Env {
+	inner := *env
+	inner.list = section
 	return &inner
 }
 

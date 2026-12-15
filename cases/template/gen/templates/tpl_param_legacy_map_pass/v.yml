@@ -1,0 +1,4 @@
+parameters:
+  p: d
+variables:
+  a: ${{ parameters.p }}

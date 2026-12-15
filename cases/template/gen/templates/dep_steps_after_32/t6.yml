@@ -1,0 +1,3 @@
+steps:
+  - template: t7.yml
+  - script: a

@@ -7,6 +7,7 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"strings"
 	"testing"
 
@@ -37,7 +38,7 @@ func TestOracleTemplates(t *testing.T) {
 			return err
 		}
 		t.Run(filepath.ToSlash(name), func(t *testing.T) {
-			got, err := expandFile(path)
+			got, err := expandFile(path, filepath.ToSlash(name))
 			if _, ok := errors.AsType[*NotImplementedError](err); ok {
 				skipped++
 				t.Skip(err)
@@ -56,7 +57,22 @@ func TestOracleTemplates(t *testing.T) {
 	t.Logf("%d cases passed, %d skipped", passed, skipped)
 }
 
-func expandFile(path string) (*yaml.Node, error) {
+// isTemplateFile reports whether a file of a case is one the pipeline reads.
+func isTemplateFile(e fs.DirEntry) bool {
+	switch e.Name() {
+	case "azure-pipelines.yml", "expected.yml", "expected.error", "case.json":
+		return false
+	}
+	return true
+}
+
+// caseRepository is the address of the repository the cases were taken from,
+// as the expected files have it.
+const caseRepository = "https://dev.azure.com/org/project/_git/pipelines"
+
+// expandFile expands the pipeline of the case name, in the repository of the
+// case's files: each case was run on a branch of its own.
+func expandFile(path, name string) (*yaml.Node, error) {
 	data, err := os.ReadFile(path)
 	if err != nil {
 		return nil, err
@@ -71,12 +87,23 @@ func expandFile(path string) (*yaml.Node, error) {
 			return nil, err
 		}
 	}
+	// A case with files of its own was run on a branch of its own.
+	branch := "refs/heads/main"
+	if entries, err := os.ReadDir(filepath.Dir(path)); err == nil && slices.ContainsFunc(entries, isTemplateFile) {
+		branch = "refs/heads/case/template/" + name
+	}
 	return ExpandPipeline(root, &Env{
 		File:       "/azure-pipelines.yml",
-		System:     SystemVariables("refs/heads/main", "<commit>"),
+		System:     SystemVariables(branch, "<commit>"),
 		Parameters: run.TemplateParameters,
 		// The environment of the organization the cases were taken from.
 		Environments: map[string][]string{"env1": {"azp-vm1", "azp-vm2", "default"}},
+		Repository: &Repository{
+			Files:   os.DirFS(filepath.Dir(path)),
+			URL:     caseRepository,
+			Branch:  branch,
+			Version: "<commit>",
+		},
 	})
 }
 

@@ -1,0 +1,4 @@
+variables:
+  - template: t29.yml
+  - name: v
+    value: x

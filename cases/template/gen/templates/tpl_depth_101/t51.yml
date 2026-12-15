@@ -1,0 +1,4 @@
+variables:
+  - template: t52.yml
+  - name: v51
+    value: x

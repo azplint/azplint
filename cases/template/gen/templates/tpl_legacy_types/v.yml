@@ -1,0 +1,5 @@
+parameters:
+  q: 1
+  r: {a: 1}
+variables:
+  a: ${{ convertToJson(parameters) }}

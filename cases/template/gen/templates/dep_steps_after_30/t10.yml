@@ -1,0 +1,3 @@
+steps:
+  - template: t11.yml
+  - script: a

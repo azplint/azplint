@@ -1,0 +1,8 @@
+trigger: none
+pr: none
+jobs:
+  - job: a
+    variables:
+      - template: t1.yml
+    steps:
+      - script: a

@@ -1,0 +1,4 @@
+variables:
+  - template: t2.yml
+  - name: v1
+    value: x

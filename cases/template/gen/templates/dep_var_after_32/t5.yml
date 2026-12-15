@@ -1,0 +1,4 @@
+variables:
+  - template: t6.yml
+  - name: v
+    value: x

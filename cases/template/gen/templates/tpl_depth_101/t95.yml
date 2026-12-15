@@ -1,0 +1,4 @@
+variables:
+  - template: t96.yml
+  - name: v95
+    value: x

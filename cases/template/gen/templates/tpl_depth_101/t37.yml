@@ -1,0 +1,4 @@
+variables:
+  - template: t38.yml
+  - name: v37
+    value: x

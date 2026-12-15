@@ -1,0 +1,20 @@
+trigger:
+  enabled: false
+pr:
+  enabled: false
+stages:
+- stage: __default
+  jobs:
+  - job: Job
+    steps:
+    - task: CmdLine@2
+      displayName: "b"
+      inputs:
+        script: 'a'
+    - task: Bash@3
+      env:
+        A: '1'
+      inputs:
+        targetType: inline
+        script: |
+          x

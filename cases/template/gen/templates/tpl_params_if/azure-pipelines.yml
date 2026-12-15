@@ -1,0 +1,9 @@
+trigger: none
+pr: none
+variables:
+  - template: v.yml
+    parameters:
+      ${{ if true }}:
+        p: x
+steps:
+  - script: echo

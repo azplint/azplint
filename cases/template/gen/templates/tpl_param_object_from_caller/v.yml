@@ -1,0 +1,5 @@
+parameters:
+  - name: p
+    type: object
+variables:
+  a: ${{ join(',', parameters.p) }}

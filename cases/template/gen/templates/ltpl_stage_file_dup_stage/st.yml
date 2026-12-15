@@ -1,0 +1,11 @@
+stages:
+  - stage: a
+    jobs:
+      - job: a
+        steps:
+          - script: a
+  - stage: A
+    jobs:
+      - job: a
+        steps:
+          - script: a

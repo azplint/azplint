@@ -1,0 +1,9 @@
+jobs:
+  - job: a
+    steps:
+      - script: a
+  - job: b
+    dependsOn: a
+    steps:
+      - script: b
+foo: 1

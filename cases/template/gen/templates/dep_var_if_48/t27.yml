@@ -1,0 +1,3 @@
+variables:
+  - ${{ if true }}:
+    - template: t28.yml

@@ -1,0 +1,6 @@
+trigger: none
+pr: none
+steps:
+  - script: a
+    ${{ format('bo{0}', 'gus') }}: x
+  - template: nope.yml

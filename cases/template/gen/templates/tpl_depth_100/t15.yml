@@ -1,0 +1,4 @@
+variables:
+  - template: t16.yml
+  - name: v15
+    value: x

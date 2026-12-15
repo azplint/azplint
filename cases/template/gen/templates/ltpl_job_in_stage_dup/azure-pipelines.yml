@@ -1,0 +1,7 @@
+trigger: none
+pr: none
+stages:
+  - stage: s
+    jobs:
+      - template: j.yml
+      - template: j.yml

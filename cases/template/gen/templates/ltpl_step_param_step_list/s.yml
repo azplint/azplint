@@ -1,0 +1,9 @@
+parameters:
+  - name: p
+    type: stepList
+    default: []
+steps:
+  - script: a
+  - ${{ each x in parameters.p }}:
+    - ${{ x }}
+  - script: b

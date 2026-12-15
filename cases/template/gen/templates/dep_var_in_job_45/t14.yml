@@ -1,0 +1,2 @@
+variables:
+  - template: t15.yml

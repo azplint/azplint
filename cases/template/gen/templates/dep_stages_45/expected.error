@@ -1,0 +1,4 @@
+PipelineValidationException
+__built-in-schema.yml: Maximum object depth exceeded
+__built-in-schema.yml (Line: 2291, Col: 24): Expected a mapping
+__built-in-schema.yml: Maximum object depth exceeded

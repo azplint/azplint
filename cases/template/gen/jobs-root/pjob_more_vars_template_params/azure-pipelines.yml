@@ -1,0 +1,6 @@
+trigger: none
+pr: none
+jobs:
+  - job: j
+    variables: [{template: t.yml, parameters: {a: 1}}]
+    steps: [{script: echo}]

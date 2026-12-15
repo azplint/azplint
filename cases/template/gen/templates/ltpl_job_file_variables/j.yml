@@ -1,0 +1,10 @@
+variables:
+  a: 1
+jobs:
+  - job: a
+    steps:
+      - script: a
+  - job: b
+    dependsOn: a
+    steps:
+      - script: b

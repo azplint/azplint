@@ -1,0 +1,9 @@
+parameters:
+  - name: n
+    default: a
+stages:
+  - stage: ${{ parameters.n }}
+    jobs:
+      - job: a
+        steps:
+          - script: ${{ parameters.n }}

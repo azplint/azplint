@@ -1,0 +1,3 @@
+steps:
+  - template: t15.yml
+  - script: a

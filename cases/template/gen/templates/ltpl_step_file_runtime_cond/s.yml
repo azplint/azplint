@@ -1,0 +1,3 @@
+steps:
+  - script: a
+    condition: $[ eq(1 ]

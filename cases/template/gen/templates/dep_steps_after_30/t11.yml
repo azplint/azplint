@@ -1,0 +1,3 @@
+steps:
+  - template: t12.yml
+  - script: a

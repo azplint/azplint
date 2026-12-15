@@ -1,0 +1,2 @@
+steps:
+  - script: ${{ eq(1 }}

@@ -1,0 +1,4 @@
+variables:
+  - template: t80.yml
+  - name: v79
+    value: x

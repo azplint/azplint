@@ -1,0 +1,7 @@
+trigger: none
+pr: none
+steps:
+  - template: s.yml
+    parameters:
+      p:
+      bash: x

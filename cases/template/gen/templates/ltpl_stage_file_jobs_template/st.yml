@@ -1,0 +1,4 @@
+stages:
+  - stage: a
+    jobs:
+      - template: j.yml

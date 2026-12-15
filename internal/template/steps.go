@@ -97,6 +97,13 @@ func (env *Env) readStep(n *yaml.Node) (*yaml.Node, error) {
 	if env.stands(first, true) {
 		return nil, errStands
 	}
+	if first.Value == "template" && env.before {
+		_, _, err := env.readTemplateRef(n)
+		return nil, err
+	}
+	if first.Value == "template" {
+		return nil, notImplemented("a template of steps here") // expand puts what it gives in its place
+	}
 	if slices.Contains(missingStepKinds, first.Value) {
 		return nil, notImplemented("a step of kind " + first.Value)
 	}

@@ -1,0 +1,4 @@
+jobs:
+  - job: a
+    steps:
+      - script: ${{ foo }}

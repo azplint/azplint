@@ -24,7 +24,11 @@ func (env *Env) expandJobs(n *yaml.Node, stages bool) (*yaml.Node, error) {
 		return env.expand(n) // which readList refuses
 	}
 	env.step()
-	return env.expandItems(n, func(env *Env, item *yaml.Node) (*yaml.Node, error) {
+	section := "jobs"
+	if stages {
+		section = "stages"
+	}
+	return env.inList(section).expandItems(n, func(env *Env, item *yaml.Node) (*yaml.Node, error) {
 		if v, ok := env.evaluateCollection(item); ok {
 			item = v
 		}
@@ -47,6 +51,8 @@ func (env *Env) expandJobs(n *yaml.Node, stages bool) (*yaml.Node, error) {
 				return env.made(out), err
 			case key == "jobs" && stages:
 				return env.expandJobs(value, false)
+			case key == "steps" && !stages:
+				return env.inList("steps").expand(value)
 			}
 			return env.expand(value)
 		})
@@ -113,8 +119,11 @@ func (env *Env) readFirstKey(n *yaml.Node, what string, kinds map[string]readPai
 	}
 	first := n.Content[0]
 	switch {
+	case first.Value == "template" && env.before:
+		_, _, err := env.readTemplateRef(n)
+		return nil, err
 	case first.Value == "template":
-		return nil, notImplemented("a template of " + what + "s")
+		return nil, notImplemented("a template here") // expand puts what it gives in its place
 	case kinds[first.Value] == nil:
 		return nil, env.errorf(first, msgUnexpectedValue, first.Value)
 	}

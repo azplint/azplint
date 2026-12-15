@@ -1,0 +1,7 @@
+parameters:
+  - name: f
+    default: s.yml
+trigger: none
+pr: none
+steps:
+  - template: ${{ parameters.f }}

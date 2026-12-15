@@ -1,0 +1,3 @@
+steps:
+  - template: t25.yml
+  - script: a

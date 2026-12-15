@@ -1,0 +1,6 @@
+stages:
+  - stage: a
+    jobs:
+      - job: a
+        steps:
+          - script: a

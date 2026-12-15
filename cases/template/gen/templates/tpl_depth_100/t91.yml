@@ -1,0 +1,4 @@
+variables:
+  - template: t92.yml
+  - name: v91
+    value: x

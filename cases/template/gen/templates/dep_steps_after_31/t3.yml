@@ -1,0 +1,3 @@
+steps:
+  - template: t4.yml
+  - script: a

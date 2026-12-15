@@ -1,0 +1,7 @@
+parameters:
+  - name: p
+    type: number
+    default: 1
+    values: [1, 2]
+variables:
+  a: ${{ parameters.p }}

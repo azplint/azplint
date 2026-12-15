@@ -1,0 +1,4 @@
+variables:
+  - template: t23.yml
+  - name: v22
+    value: x

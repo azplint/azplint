@@ -1,0 +1,3 @@
+variables:
+  - ${{ if true }}:
+    - template: t26.yml

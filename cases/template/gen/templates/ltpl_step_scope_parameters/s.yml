@@ -1,0 +1,2 @@
+steps:
+  - script: a${{ parameters.q }}

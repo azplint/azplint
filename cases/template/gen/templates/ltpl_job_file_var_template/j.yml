@@ -1,0 +1,6 @@
+jobs:
+  - job: a
+    variables:
+      - template: v.yml
+    steps:
+      - script: a

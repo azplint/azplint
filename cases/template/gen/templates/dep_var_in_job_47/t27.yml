@@ -1,0 +1,2 @@
+variables:
+  - template: t28.yml

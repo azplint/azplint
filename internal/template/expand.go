@@ -76,13 +76,20 @@ func (env *Env) expandSequence(n *yaml.Node) (*yaml.Node, error) {
 func (env *Env) expandItems(n *yaml.Node, expandItem func(env *Env, item *yaml.Node) (*yaml.Node, error)) (*yaml.Node, error) {
 	out := sequenceNode()
 	out.Line, out.Column = n.Line, n.Column
-	err := env.eachItem(n, func(env *Env, item *yaml.Node) error {
-		expanded, err := expandItem(env, item)
+	section := env.list
+	err := env.inList("").eachItem(n, func(env *Env, item *yaml.Node) error {
+		var expanded *yaml.Node
+		var err error
+		if section != "" && isTemplateRef(item) {
+			expanded, err = env.listTemplate(item, section)
+		} else {
+			expanded, err = expandItem(env, item)
+		}
 		if err != nil && item.Kind == yaml.ScalarNode {
 			return err // the item is left out
 		}
-		if item.Kind == yaml.ScalarNode && expanded.Kind == yaml.SequenceNode {
-			// - ${{ list }} puts the items of the list in its place.
+		if item.Kind == yaml.ScalarNode && expanded.Kind == yaml.SequenceNode || isTemplateRef(item) && section != "" {
+			// - ${{ list }} and a template put their items in their place.
 			out.Content = append(out.Content, expanded.Content...)
 		} else {
 			out.Content = append(out.Content, expanded)
