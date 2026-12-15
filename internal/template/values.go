@@ -62,9 +62,7 @@ func (env *Env) readTextList(n *yaml.Node, nonEmpty bool) (*yaml.Node, error) {
 // mapping with one key: "pool: x" becomes "pool: {name: x}".
 func (env *Env) readNamed(n *yaml.Node, key string) (*yaml.Node, error) {
 	name, err := env.readText(n, true)
-	out := mappingNode()
-	add(out, plain(key), name)
-	return out, err
+	return pair(key, name), err
 }
 
 // int32Value converts s to an integer as the server does: decimal digits with

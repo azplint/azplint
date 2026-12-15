@@ -15,7 +15,7 @@ import (
 	"github.com/azplint/azplint/internal/yamlout"
 )
 
-const usage = `usage: azplint expand [--param name=value]... [--var name=value]... [file]
+const usage = `usage: azplint expand [--param name=value]... [--var name=value]... [--repo alias=dir]... [file]
 
 expand prints the pipeline as Azure Pipelines expands it.
 file defaults to azure-pipelines.yml.
@@ -23,6 +23,8 @@ file defaults to azure-pipelines.yml.
   --param  a parameter the run is started with
   --var    a variable of the server, such as Build.Reason=PullRequest;
            the others are those of a run started by hand on the branch main
+  --repo   where a repository of resources is, for templates read from it
+           (file@alias): the folder of its clone, at the ref the pipeline names
 `
 
 // The exit codes.
@@ -49,11 +51,13 @@ func run(args []string, stdout, stderr io.Writer) int {
 
 	params := map[string]string{}
 	variables := map[string]string{}
+	repos := map[string]string{} // folders, by alias
 	flags := flag.NewFlagSet("expand", flag.ContinueOnError)
 	flags.SetOutput(stderr)
 	flags.Usage = func() { fmt.Fprint(stderr, usage) }
 	flags.Func("param", "", func(s string) error { return setPair(params, s) })
 	flags.Func("var", "", func(s string) error { return setPair(variables, s) })
+	flags.Func("repo", "", func(s string) error { return setPair(repos, s) })
 	if err := flags.Parse(args[1:]); err != nil {
 		return exitFailed
 	}
@@ -66,7 +70,7 @@ func run(args []string, stdout, stderr io.Writer) int {
 		fmt.Fprint(stderr, usage)
 		return exitFailed
 	}
-	return expand(file, params, withDefaults(variables), stdout, stderr)
+	return expand(file, params, withDefaults(variables), repos, stdout, stderr)
 }
 
 // withDefaults adds the variables of the server that aren't given.
@@ -101,23 +105,31 @@ func set(m map[string]string, name, value string) {
 	m[name] = value
 }
 
-func expand(file string, params, variables map[string]string, stdout, stderr io.Writer) int {
+func expand(file string, params, variables, repos map[string]string, stdout, stderr io.Writer) int {
 	data, err := os.ReadFile(file)
 	if err != nil {
 		fmt.Fprintln(stderr, "azplint:", err)
 		return exitFailed
 	}
-	root, err := template.ReadPipeline(data)
+	repoRoot, name := repository(file)
+	root, err := template.ReadPipeline(data, name)
 	if err != nil {
 		return report(file, err, stderr)
 	}
-	repoRoot, name := repository(file)
 	pipeline, err := template.ExpandPipeline(root, &template.Env{
 		File:       name,
 		System:     variables,
 		Parameters: params,
 		WarnTask:   func(err error) { fmt.Fprintln(stderr, "warning:", err) },
 		Repository: &template.Repository{Files: os.DirFS(repoRoot)},
+		OpenRepository: func(r template.RepositoryResource) (*template.Repository, error) {
+			for alias, dir := range repos {
+				if strings.EqualFold(alias, r.Alias) {
+					return &template.Repository{Files: os.DirFS(dir)}, nil
+				}
+			}
+			return nil, &template.NotImplementedError{What: "the files of repository " + r.Alias + ": give them with --repo " + r.Alias + "=dir"}
+		},
 	})
 	if err != nil {
 		return report(file, err, stderr)

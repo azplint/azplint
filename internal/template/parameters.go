@@ -224,7 +224,7 @@ func (env *Env) givenValue(p parameter, text string) (expr.Value, error) {
 	if p.kind == "string" || p.kind == "number" || p.kind == "boolean" {
 		return p.convert(text)
 	}
-	n, err := ReadPipeline([]byte(text))
+	n, err := ReadPipeline([]byte(text), "")
 	if err != nil {
 		return expr.Value{}, errors.Join(p.notValid(), err)
 	}
@@ -395,16 +395,14 @@ func (env *Env) webhookParameters(root *yaml.Node) error {
 
 // schemaReader returns the reader of a parameter of a schema type.
 func (env *Env) schemaReader(kind string) func(n *yaml.Node) (*yaml.Node, error) {
-	inner := *env
-	inner.parameter = true
-	env = &inner
-	jobs := map[string]readPair{"job": env.jobProperty, "deployment": env.deploymentProperty}
+	env = env.withParameter(true)
 	switch kind {
 	case "step":
 		return env.readStep
 	case "stepList":
 		return env.readSteps
 	case "job", "deployment":
+		jobs := map[string]readPair{"job": env.jobProperty, "deployment": env.deploymentProperty}
 		return func(n *yaml.Node) (*yaml.Node, error) { return env.readFirstKey(n, jobs) }
 	case "jobList", "deploymentList":
 		return env.readJobs
@@ -416,6 +414,8 @@ func (env *Env) schemaReader(kind string) func(n *yaml.Node) (*yaml.Node, error)
 		return env.readStages
 	case "container":
 		return env.readContainerResource
+	case "containerList":
+		return func(n *yaml.Node) (*yaml.Node, error) { return env.readList(n, env.readContainerResource) }
 	}
-	return func(n *yaml.Node) (*yaml.Node, error) { return env.readList(n, env.readContainerResource) }
+	panic("not a schema type: " + kind)
 }

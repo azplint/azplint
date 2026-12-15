@@ -41,22 +41,13 @@ func (env *Env) readPR(n *yaml.Node) (*yaml.Node, error) {
 func (env *Env) readTriggerOf(n *yaml.Node, property readPair) (*yaml.Node, error) {
 	switch n.Kind {
 	case yaml.ScalarNode:
-		if err := env.notLiteral(n); err != nil {
+		if _, err := env.readEnum(n, "none"); err != nil {
 			return nil, err
 		}
-		if n.Value != "none" {
-			return nil, env.errorf(n, msgUnexpectedValue, n.Value)
-		}
-		out := mappingNode()
-		add(out, plain("enabled"), plain("false"))
-		return out, nil
+		return pair("enabled", plain("false")), nil
 	case yaml.SequenceNode:
-		branches, err := env.readTextList(n, false)
-		include := mappingNode()
-		add(include, plain("include"), branches)
-		out := mappingNode()
-		add(out, plain("branches"), include)
-		return out, err
+		branches, err := env.readBranches(n)
+		return pair("branches", branches), err
 	}
 	return env.readMapping(n, property)
 }

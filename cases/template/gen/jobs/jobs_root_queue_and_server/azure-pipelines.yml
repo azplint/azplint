@@ -1,0 +1,6 @@
+trigger: none
+pr: none
+queue: q
+server: true
+steps:
+  - script: a

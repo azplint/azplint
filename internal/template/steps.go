@@ -109,6 +109,9 @@ func (env *Env) readStep(n *yaml.Node) (*yaml.Node, error) {
 	if first.Value == "template" && env.before {
 		return env.checkTemplateRef(n)
 	}
+	if first.Value == "template" && env.parameter {
+		return env.checkTemplateValue(n, "steps")
+	}
 	if first.Value == "template" {
 		return nil, notImplemented("a template of steps here") // expand puts what it gives in its place
 	}
@@ -168,7 +171,13 @@ func (env *Env) readStep(n *yaml.Node) (*yaml.Node, error) {
 		return nil, err
 	}
 	all := kind.taskInputs(value, inputs)
-	all.Content = append(all.Content, more.Content...)
+	for i := 0; i+1 < len(more.Content); i += 2 {
+		if at := indexOf(all, more.Content[i].Value); at >= 0 {
+			all.Content[at+1] = more.Content[i+1]
+		} else {
+			add(all, more.Content[i], more.Content[i+1])
+		}
+	}
 	add(out, plain("inputs"), all)
 	return out, nil
 }

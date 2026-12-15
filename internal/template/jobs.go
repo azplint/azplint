@@ -127,6 +127,10 @@ func (env *Env) readFirstKey(n *yaml.Node, kinds map[string]readPair) (*yaml.Nod
 	switch {
 	case first.Value == "template" && env.before:
 		return env.checkTemplateRef(n)
+	case first.Value == "template" && env.parameter && kinds["stage"] != nil:
+		return env.checkTemplateValue(n, "stages")
+	case first.Value == "template" && env.parameter && kinds["job"] != nil:
+		return env.checkTemplateValue(n, "jobs")
 	case first.Value == "template":
 		return nil, notImplemented("a template here") // expand puts what it gives in its place
 	case kinds[first.Value] == nil:
@@ -284,8 +288,11 @@ func (env *Env) readJobVariables(n *yaml.Node) (*yaml.Node, error) {
 		},
 	}
 	return env.readList(n, func(item *yaml.Node) (*yaml.Node, error) {
-		if isTemplateRef(item) {
-			return nil, notImplemented("a template of variables in the value of a parameter")
+		if isTemplateRef(item) { // checked here, expanded where it is used
+			if _, _, err := env.withParameter(false).openTemplate(item, "parameters", "variables"); err != nil {
+				return nil, err
+			}
+			return copiedAll(item), nil
 		}
 		return env.readFirstKey(item, kinds)
 	})
@@ -298,8 +305,17 @@ func (env *Env) readTemplateContext(n *yaml.Node) (*yaml.Node, error) {
 		if key.Value == "" {
 			return nil, env.errorf(key, msgUnexpectedValue, "")
 		}
-		return copiedAll(value), nil
+		return env.asIs(value), nil
 	})
+}
+
+// asIs returns a value taken as it is, every scalar a string. A reader of a
+// literal value doesn't meet the expressions in it (Env.unmet).
+func (env *Env) asIs(n *yaml.Node) *yaml.Node {
+	if env.literal {
+		env.unmet = true
+	}
+	return copiedAll(n)
 }
 
 // copiedAll is copied for a node and everything under it.
@@ -327,7 +343,7 @@ func (env *Env) readPool(n *yaml.Node) (*yaml.Node, error) {
 		case "demands":
 			return env.readDemands(value)
 		}
-		return copiedAll(value), nil
+		return env.asIs(value), nil
 	})
 }
 
@@ -374,21 +390,43 @@ func (env *Env) readContainer(n *yaml.Node) (*yaml.Node, error) {
 			return env.readText(value, false)
 		})
 	}
-	return env.readMapping(n, func(key, value *yaml.Node) (*yaml.Node, error) {
-		switch key.Value {
-		case "image", "options", "endpoint":
-			return env.readText(value, false)
-		case "env":
-			return env.readStringMap(value)
-		case "ports", "volumes":
-			return env.readTextList(value, false)
-		case "mapDockerSocket":
-			return env.readBoolean(value)
-		case "mountReadOnly":
-			return env.readMountReadOnly(value)
-		}
-		return nil, env.errorf(key, msgUnexpectedValue, key.Value)
-	})
+	return env.readMapping(n, env.containerProperty)
+}
+
+// containerProperty reads a key of a container, of a job or of resources.
+func (env *Env) containerProperty(key, value *yaml.Node) (*yaml.Node, error) {
+	switch key.Value {
+	case "image":
+		return env.readText(value, false)
+	case "options", "endpoint":
+		return env.readExprText(value)
+	case "env":
+		return env.readStringMap(value)
+	case "ports", "volumes":
+		return env.readList(value, env.readExprText)
+	case "mapDockerSocket":
+		return env.readBoolean(value)
+	case "mountReadOnly":
+		return env.readMountReadOnly(value)
+	}
+	return nil, env.errorf(key, msgUnexpectedValue, key.Value)
+}
+
+// readExprText reads a string that can hold an expression also where no other
+// value can, such as in the container of the root: it is evaluated in its
+// place.
+func (env *Env) readExprText(n *yaml.Node) (*yaml.Node, error) {
+	if !env.literal || !hasExpression(n) {
+		return env.readText(n, false)
+	}
+	if env.checking {
+		return copied(n), nil // it stands for its value
+	}
+	v, err := env.evaluate(n)
+	if err != nil {
+		return nil, err
+	}
+	return env.readText(v, false)
 }
 
 // readMountReadOnly reads which folders a container mounts read-only.
@@ -463,10 +501,10 @@ func (env *Env) readMatrix(n *yaml.Node) (*yaml.Node, error) {
 func (env *Env) readUses(n *yaml.Node) (*yaml.Node, error) {
 	return env.readMapping(n, func(key, value *yaml.Node) (*yaml.Node, error) {
 		switch key.Value {
-		case "pools": // the server checks that they are in the organization
-			return nil, notImplemented("the pools a job uses")
 		case "repositories":
 			return env.readTextList(value, false)
+		case "pools":
+			return env.readTextList(value, true)
 		}
 		return nil, env.errorf(key, msgUnexpectedValue, key.Value)
 	})

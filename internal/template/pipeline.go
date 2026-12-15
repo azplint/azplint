@@ -2,6 +2,7 @@
 package template
 
 import (
+	"cmp"
 	"errors"
 	"io"
 	"maps"
@@ -14,12 +15,17 @@ import (
 	"github.com/azplint/azplint/internal/yamlout"
 )
 
-// ReadPipeline reads the YAML of a pipeline file and returns its root node. A
-// syntax error is a *YAMLError.
-func ReadPipeline(data []byte) (*yaml.Node, error) {
-	root, err := decodeFile(data)
-	if err == io.EOF {
-		return nil, notImplemented("a file without a document")
+// ReadPipeline reads the YAML of a pipeline file, named as the server names it
+// ("/azure-pipelines.yml"), and returns its root node. A syntax error is a
+// *YAMLError.
+func ReadPipeline(data []byte, file string) (*yaml.Node, error) {
+	root, secondDocument, err := decodeFile(data)
+	switch {
+	case err == io.EOF: // the server is left with nothing
+		return nil, errors.Join(&Error{File: file, Err: errNoDocument}, &Error{Err: errObjectReference})
+	case secondDocument:
+		// The server lists the errors of the first document before it.
+		return nil, notImplemented("a file with more than one document")
 	}
 	return root, err
 }
@@ -50,6 +56,7 @@ func ExpandPipeline(root *yaml.Node, env *Env) (*yaml.Node, error) {
 	}
 	env.shared = nil // a new pipeline: start makes what its files share
 	env.start()
+	env.addRepositories(child(root, "resources"), false)
 	before := *env
 	before.before = true
 	if _, errs := before.readRoot(root); len(errs) > 0 {
@@ -64,7 +71,9 @@ func ExpandPipeline(root *yaml.Node, env *Env) (*yaml.Node, error) {
 	}
 	// Repositories without expressions are checked before anything is
 	// evaluated.
-	if res := child(root, "resources"); res != nil && !hasExpressionIn(res) {
+	res := child(root, "resources")
+	early := res != nil && !hasExpressionIn(res) && earlyRepositories(root)
+	if early {
 		if err := env.checkRepositories(res); err != nil {
 			return nil, err
 		}
@@ -73,7 +82,21 @@ func ExpandPipeline(root *yaml.Node, env *Env) (*yaml.Node, error) {
 	if len(errs) > 0 {
 		return nil, firstErrors(errs)
 	}
+	p.repositoriesChecked = early
 	return env.finish(p)
+}
+
+// earlyRepositories reports whether the repositories of resources are checked
+// before anything is evaluated: resources before extends, if any, and every
+// item a repository.
+func earlyRepositories(root *yaml.Node) bool {
+	k := keys(root)
+	if e := slices.Index(k, "extends"); e >= 0 && e < slices.Index(k, "resources") {
+		return false
+	}
+	return !slices.ContainsFunc(items(child(child(root, "resources"), "repositories")), func(r *yaml.Node) bool {
+		return r.Kind != yaml.MappingNode || len(r.Content) == 0 || r.Content[0].Value != "repository"
+	})
 }
 
 // earlierErrors returns the errors of the sections before the parameters, or if
@@ -112,11 +135,18 @@ type pipeline struct {
 	stages    *yaml.Node // the stages that root jobs or stages give
 	variables *yaml.Node // nil if none
 	extends   *yaml.Node // the value of extends, nil if none
-	schedules *yaml.Node // nil if none
+	target    *yaml.Node // what a root queue or server gives the root job
+	// repositoriesChecked: they were checked before anything was evaluated.
+	repositoriesChecked bool
+	schedules           *yaml.Node // nil if none
 }
 
 // bodyKeys are the root keys that say what a pipeline runs. A file has one.
 var bodyKeys = []string{"steps", "jobs", "stages", "extends", "phases"}
+
+// targetKeys are the root keys of which a queue or a server, the old forms of
+// a pool, can't be with any other.
+var targetKeys = []string{"queue", "server", "pool", "container", "services", "strategy", "workspace"}
 
 // rootJobKeys are the properties of the job that root steps go into. With one
 // of them, the pipeline runs that job, also without steps.
@@ -127,6 +157,7 @@ func (env *Env) readRoot(root *yaml.Node) (pipeline, errList) {
 	add(p.job, plain("job"), plain("Job"))
 	seen := keySet{}
 	var errs errList
+	targetMet := false // a key of those a queue or a server can't be with
 	for i := 0; i+1 < len(root.Content); i += 2 {
 		key, value := root.Content[i], root.Content[i+1]
 		if hasExpression(key) {
@@ -136,6 +167,14 @@ func (env *Env) readRoot(root *yaml.Node) (pipeline, errList) {
 		if !seen.add(key.Value) {
 			errs.add(env.errorf(key, msgAlreadyDefined, key.Value))
 			continue
+		}
+		if slices.Contains(targetKeys, key.Value) {
+			isTarget := key.Value == "queue" || key.Value == "server"
+			if targetMet && (isTarget || p.target != nil) {
+				errs.add(env.errorf(key, msgUnexpectedValue, key.Value))
+				continue
+			}
+			targetMet = true
 		}
 		switch {
 		case slices.Contains(bodyKeys, key.Value):
@@ -183,30 +222,25 @@ func (env *Env) readRoot(root *yaml.Node) (pipeline, errList) {
 			}, env.readSteps)
 			errs.add(found.err())
 			add(p.job, copied(key), steps)
-		case "jobs":
+		case "jobs", "phases": // phases is the old name of jobs
 			// Root jobs go into a stage named __default, where the key is.
+			read := env.readJobs
+			if key.Value == "phases" {
+				read = env.readPhases
+			}
 			jobs, found := env.readSectionWith(value, func(env *Env, n *yaml.Node) (*yaml.Node, error) {
 				return env.expandJobs(n, false)
-			}, env.readJobs)
-			errs.add(found.err())
-			p.stages = sequenceNode(defaultStage(jobs))
-			add(p.out, plain("stages"), p.stages)
-		case "phases": // the old name of jobs
-			jobs, found := env.readSectionWith(value, func(env *Env, n *yaml.Node) (*yaml.Node, error) {
-				return env.expandJobs(n, false)
-			}, env.readPhases)
+			}, read)
 			errs.add(found.err())
 			p.stages = sequenceNode(defaultStage(jobs))
 			add(p.out, plain("stages"), p.stages)
 		case "queue", "server":
-			// The keys of the root job they stand for go first in it.
+			// The keys of the root job they stand for go before its steps.
 			target, found := env.readLiteral(value, func(env *Env, n *yaml.Node) (*yaml.Node, error) {
 				return env.readPhaseTarget(key.Value, n)
 			})
 			errs.add(found.err())
-			if target != nil {
-				p.job.Content = slices.Insert(p.job.Content, 2, target.Content...)
-			}
+			p.target = cmp.Or(target, mappingNode())
 		case "stages":
 			stages, found := env.readSectionWith(value, func(env *Env, n *yaml.Node) (*yaml.Node, error) {
 				return env.expandJobs(n, true)
@@ -252,11 +286,6 @@ func (env *Env) readRoot(root *yaml.Node) (pipeline, errList) {
 			errs.add(found.err())
 			add(p.out, copied(key), v)
 		case "container", "continueOnError", "services", "strategy", "workspace":
-			if (key.Value == "container" || key.Value == "services") && hasExpressionIn(value) {
-				// The server evaluates some of their values.
-				errs.add(notImplemented("an expression in the " + key.Value + " of the root"))
-				continue
-			}
 			v, found := env.readLiteral(value, func(env *Env, n *yaml.Node) (*yaml.Node, error) {
 				return env.rootJobProperty(key, n)
 			})
@@ -304,12 +333,15 @@ func (env *Env) readLiteral(value *yaml.Node, read func(env *Env, n *yaml.Node) 
 	// The server reads it as it is, and finds an expression where it meets
 	// one (pipe_trigger_list_if).
 	literal := *env
-	literal.before, literal.literal = false, true
-	_, err := read(&literal, value)
-	if errs.add(err); len(errs) == 0 {
+	literal.before, literal.literal, literal.checking = false, true, env.before
+	v, err := read(&literal, value)
+	if errs.add(err); len(errs) == 0 && literal.unmet {
 		errs.add(env.checkNoExpressions(value)) // one the readers didn't meet
 	}
-	return nil, errs
+	if len(errs) > 0 {
+		return nil, errs
+	}
+	return v, errs
 }
 
 // notLiteral returns an error if n has an expression where none can be.
@@ -421,6 +453,13 @@ func (env *Env) finish(p pipeline) (*yaml.Node, error) {
 		if err := env.extend(&p); err != nil {
 			return nil, err
 		}
+	}
+	if p.target != nil {
+		at := indexOf(p.job, "steps")
+		if at < 0 {
+			at = len(p.job.Content)
+		}
+		p.job.Content = slices.Insert(p.job.Content, at, p.target.Content...)
 	}
 	if p.body == "steps" {
 		p.stages = sequenceNode(defaultStage(sequenceNode(p.job)))

@@ -1,8 +1,10 @@
 package template
 
 import (
+	"cmp"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"io/fs"
 	"os"
 	"path/filepath"
@@ -10,6 +12,7 @@ import (
 	"slices"
 	"strings"
 	"testing"
+	"testing/fstest"
 
 	"go.yaml.in/yaml/v3"
 
@@ -65,6 +68,7 @@ var caseOrganization = &Organization{
 	ProjectID:          "11111111-1111-1111-1111-111111111111",
 	Repositories:       map[string][]string{"project": {"pipelines", "templates", "devdefault"}},
 	Pipelines:          []string{"pipelines-ci", "owner.pipelines"},
+	Pools:              []string{"Default", "Azure Pipelines"},
 	ServiceConnections: []string{"conn1", "jenkins1", "github-badtoken", "npm1", "github"},
 	GitHubConnections:  []string{"github-badtoken", "github"},
 	Environments:       map[string][]string{"env1": {"azp-vm1", "azp-vm2", "default"}},
@@ -77,6 +81,64 @@ var caseOrganization = &Organization{
 		}
 		return "Not Found", nil
 	},
+}
+
+// templatesRefs are the branches of the repository templates, a snapshot of
+// which is in cases/repos/templates, with their commits.
+var templatesRefs = map[string]struct{ dir, commit string }{
+	"refs/heads/main":    {"main", strings.Repeat("1", 40)},
+	"refs/heads/feature": {"feature", strings.Repeat("2", 40)},
+}
+
+// openCaseRepository gives the repositories of the project the cases were
+// taken from, as the server does: templates from its snapshot, devdefault
+// whose default branch is dev, and pipelines, the cases' own, with nothing a
+// case reads.
+func openCaseRepository(r RepositoryResource) (*Repository, error) {
+	github := strings.EqualFold(r.Type, "github")
+	name := r.Name
+	if _, repo, ok := strings.Cut(name, "/"); ok && !github {
+		name = repo // project/repository
+	}
+	if strings.EqualFold(name, "pipelines") {
+		return &Repository{Files: fstest.MapFS{}, URL: caseRepository, Branch: "refs/heads/main", Version: "<commit>"}, nil
+	}
+	ref := cmp.Or(r.Ref, "refs/heads/main")
+	if strings.EqualFold(name, "devdefault") {
+		files := map[string]string{"refs/heads/dev": "from-dev", "refs/heads/main": "from-main", "main": "from-main"}
+		if r.Ref == "" {
+			ref = "refs/heads/dev" // its default branch
+		}
+		text, ok := files[ref]
+		if !ok {
+			return nil, fmt.Errorf("Could not get the latest source version for repository %s hosted on Azure Repos using ref %s.", name, ref)
+		}
+		repoFiles := fstest.MapFS{"t.yml": {Data: []byte("steps:\n  - script: " + text + "\n")}}
+		return &Repository{Files: repoFiles, URL: "https://dev.azure.com/org/project/_git/devdefault", Branch: ref, Version: "<commit>"}, nil
+	}
+	if !strings.HasPrefix(ref, "refs/") && len(ref) != 40 {
+		ref = "refs/heads/" + ref
+	}
+	branch := ref // a commit is its own branch in messages
+	for b, at := range templatesRefs {
+		if at.commit == ref {
+			ref = b
+		}
+	}
+	at, ok := templatesRefs[ref]
+	switch {
+	case !ok && github:
+		return nil, fmt.Errorf(`Could not get the latest source version for repository %s hosted on https://github.com/ using ref %s. GitHub reported the error, "No commit found for SHA: %s"`, name, ref, ref)
+	case !ok:
+		return nil, fmt.Errorf("Could not get the latest source version for repository %s hosted on Azure Repos using ref %s.", name, ref)
+	}
+	return &Repository{
+		Files:   os.DirFS(filepath.Join("..", "..", "cases", "repos", "templates", at.dir)),
+		URL:     "https://dev.azure.com/org/project/_git/templates",
+		Branch:  branch,
+		Version: at.commit,
+		GitHub:  github,
+	}, nil
 }
 
 // isTemplateFile reports whether a file of a case is one the pipeline reads.
@@ -99,7 +161,7 @@ func expandFile(path, name string) (*yaml.Node, error) {
 	if err != nil {
 		return nil, err
 	}
-	root, err := ReadPipeline(data)
+	root, err := ReadPipeline(data, "/azure-pipelines.yml")
 	if err != nil {
 		return nil, err
 	}
@@ -119,7 +181,8 @@ func expandFile(path, name string) (*yaml.Node, error) {
 		System:     SystemVariables(branch, "<commit>"),
 		Parameters: run.TemplateParameters,
 		// The environment of the organization the cases were taken from.
-		Organization: caseOrganization,
+		Organization:   caseOrganization,
+		OpenRepository: openCaseRepository,
 		Repository: &Repository{
 			Files:   os.DirFS(filepath.Dir(path)),
 			URL:     caseRepository,

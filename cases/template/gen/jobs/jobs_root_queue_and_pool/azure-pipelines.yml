@@ -1,0 +1,6 @@
+trigger: none
+pr: none
+queue: q
+pool: {vmImage: ubuntu-latest}
+steps:
+  - script: a

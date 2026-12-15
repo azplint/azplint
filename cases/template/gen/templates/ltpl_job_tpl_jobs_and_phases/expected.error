@@ -1,0 +1,2 @@
+PipelineValidationException
+/t.yml (Line: 4, Col: 1): Unexpected value 'phases'

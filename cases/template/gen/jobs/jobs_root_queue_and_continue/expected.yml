@@ -1,0 +1,15 @@
+trigger:
+  enabled: false
+pr:
+  enabled: false
+stages:
+- stage: __default
+  jobs:
+  - job: Job
+    continueOnError: true
+    pool:
+      name: q
+    steps:
+    - task: CmdLine@2
+      inputs:
+        script: a

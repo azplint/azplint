@@ -78,22 +78,69 @@ func (env *Env) phaseToJob(phase *yaml.Node) (*yaml.Node, error) {
 // and returns the keys of the job it stands for. A queue is the name of a pool,
 // or a mapping; an empty one gives no pool.
 func (env *Env) readPhaseTarget(kind string, n *yaml.Node) (*yaml.Node, error) {
-	out := mappingNode()
+	read := mappingNode() // a name is the name of a pool
 	if n.Kind == yaml.ScalarNode {
 		name, err := env.readText(n, false)
 		if err != nil {
 			return nil, err
 		}
-		if kind == "server" {
-			add(out, plain("pool"), serverPool())
-		} else if name.Value != "" {
-			pool := mappingNode()
-			add(pool, plain("name"), name)
-			add(out, plain("pool"), pool)
+		add(read, plain("name"), name)
+	} else if err := env.readQueueMapping(kind, n, read); err != nil {
+		return nil, err
+	}
+	out := mappingNode()
+	for _, key := range []string{"timeoutInMinutes", "cancelTimeoutInMinutes"} {
+		if v := child(read, key); v != nil {
+			add(out, plain(key), v)
 		}
+	}
+	matrix, parallel := child(read, "matrix"), child(read, "parallel")
+	switch {
+	case matrix != nil:
+		strategy := mappingNode()
+		add(strategy, plain("matrix"), matrix)
+		if parallel != nil {
+			add(strategy, plain("maxParallel"), parallel)
+		}
+		add(out, plain("strategy"), strategy)
+	case parallel != nil:
+		strategy := mappingNode()
+		add(strategy, plain("parallel"), parallel)
+		add(out, plain("strategy"), strategy)
+	}
+	if kind == "server" {
+		add(out, plain("pool"), serverPool())
 		return out, nil
 	}
-	read, err := env.readMapping(n, func(key, value *yaml.Node) (*yaml.Node, error) {
+	name, demands := child(read, "name"), child(read, "demands")
+	if name != nil && name.Value == "" { // an empty queue gives no pool
+		name = nil
+	}
+	if name != nil || demands != nil {
+		pool := mappingNode()
+		if name != nil {
+			add(pool, plain("name"), name)
+		}
+		if demands != nil {
+			add(pool, plain("demands"), demands)
+		}
+		add(out, plain("pool"), pool)
+	}
+	if c := child(read, "container"); c != nil {
+		add(out, plain("container"), pair("alias", c))
+	}
+	if w := child(read, "workspace"); w != nil {
+		add(out, plain("workspace"), w)
+	}
+	return out, nil
+}
+
+// serverPool is the pool of a job that runs on the server.
+func serverPool() *yaml.Node { return pair("name", plain("server")) }
+
+// readQueueMapping reads the mapping of a queue or a server into read.
+func (env *Env) readQueueMapping(kind string, n, read *yaml.Node) error {
+	m, err := env.readMapping(n, func(key, value *yaml.Node) (*yaml.Node, error) {
 		switch key.Value {
 		case "cancelTimeoutInMinutes", "parallel", "timeoutInMinutes":
 			return env.readText(value, true)
@@ -119,60 +166,8 @@ func (env *Env) readPhaseTarget(kind string, n *yaml.Node) (*yaml.Node, error) {
 		}
 		return nil, env.errorf(key, msgUnexpectedValue, key.Value)
 	})
-	if err != nil {
-		return nil, err
+	if m != nil {
+		read.Content = m.Content
 	}
-	for _, key := range []string{"timeoutInMinutes", "cancelTimeoutInMinutes"} {
-		if v := child(read, key); v != nil {
-			add(out, plain(key), v)
-		}
-	}
-	matrix, parallel := child(read, "matrix"), child(read, "parallel")
-	switch {
-	case matrix != nil:
-		strategy := mappingNode()
-		add(strategy, plain("matrix"), matrix)
-		if parallel != nil {
-			add(strategy, plain("maxParallel"), parallel)
-		}
-		add(out, plain("strategy"), strategy)
-	case parallel != nil:
-		strategy := mappingNode()
-		add(strategy, plain("parallel"), parallel)
-		add(out, plain("strategy"), strategy)
-	}
-	if kind == "server" {
-		add(out, plain("pool"), serverPool())
-		return out, nil
-	}
-	name, demands := child(read, "name"), child(read, "demands")
-	if name != nil && name.Value == "" {
-		name = nil
-	}
-	if name != nil || demands != nil {
-		pool := mappingNode()
-		if name != nil {
-			add(pool, plain("name"), name)
-		}
-		if demands != nil {
-			add(pool, plain("demands"), demands)
-		}
-		add(out, plain("pool"), pool)
-	}
-	if c := child(read, "container"); c != nil {
-		container := mappingNode()
-		add(container, plain("alias"), c)
-		add(out, plain("container"), container)
-	}
-	if w := child(read, "workspace"); w != nil {
-		add(out, plain("workspace"), w)
-	}
-	return out, nil
-}
-
-// serverPool is the pool of a job that runs on the server.
-func serverPool() *yaml.Node {
-	pool := mappingNode()
-	add(pool, plain("name"), plain("server"))
-	return pool
+	return err
 }

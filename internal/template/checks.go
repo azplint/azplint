@@ -184,8 +184,11 @@ func (env *Env) checkPipeline(p pipeline) error {
 	// Resources first: some errors are the only ones, then others are listed.
 	res := child(p.out, "resources")
 	env.aliases = resourceAliases(res)
-	if err := env.checkRepositories(res); err != nil {
-		return err
+	env.macros = env.environmentMacros(p.variables)
+	if !p.repositoriesChecked {
+		if err := env.checkRepositories(res); err != nil {
+			return err
+		}
 	}
 	if err := checkContainerResources(res); err != nil {
 		return err
@@ -244,7 +247,7 @@ func (env *Env) checkPipeline(p pipeline) error {
 	for _, stage := range stages {
 		for _, job := range jobsOf(stage) {
 			if isDeployment(job) {
-				if err := checkDeploymentLoads(job); err != nil {
+				if err := env.checkDeploymentLoads(job); err != nil {
 					return err
 				}
 			}
@@ -410,14 +413,21 @@ func isServerJob(job *yaml.Node) bool {
 	return pool != nil && pool.Kind == yaml.ScalarNode && strings.EqualFold(pool.Value, "server")
 }
 
-// checkUses checks the repositories a job says it uses: self, or one of
-// resources.
+// checkUses checks what a job says it uses: repositories, self or one of
+// resources, then pools of the organization, if they are known.
 func (env *Env) checkUses(job string, uses *yaml.Node) error {
 	var errs errList
 	if repositories := child(uses, "repositories"); repositories != nil {
 		for _, r := range repositories.Content {
 			if r.Value != "self" && !containsFold(env.aliases["repositories"], r.Value) {
 				errs.add(serverErrorf("Job '%s' references the repository '%s' which is not defined by the pipeline", job, r.Value))
+			}
+		}
+	}
+	if org := env.Organization; org != nil && org.Pools != nil {
+		for _, p := range items(child(uses, "pools")) {
+			if !containsFold(org.Pools, p.Value) {
+				errs.add(serverErrorf("Job '%s' references the pool '%s' which does not exist or is not authorized for use.", job, p.Value))
 			}
 		}
 	}

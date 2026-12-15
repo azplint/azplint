@@ -1,0 +1,6 @@
+trigger: none
+pr: none
+workspace: {clean: outputs}
+queue: q
+steps:
+  - script: a

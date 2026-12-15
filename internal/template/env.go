@@ -26,6 +26,9 @@ type Env struct {
 	// Repository has the files that templates are read from. If nil, a
 	// template is a NotImplementedError.
 	Repository *Repository
+	// OpenRepository, if set, gives the files of a repository of resources,
+	// for templates read from it (file@alias). Its error is the server's.
+	OpenRepository func(r RepositoryResource) (*Repository, error)
 
 	// values are the names an expression can use: parameters, variables, and
 	// those of the loops around it.
@@ -36,8 +39,15 @@ type Env struct {
 	// before: the file is checked before anything in it is evaluated, and an
 	// expression stands for any value.
 	before bool
-	// literal: what is read can hold no expression but a string literal.
+	// literal: what is read can hold no expression but a string literal,
+	// but where a few can (readExprText).
 	literal bool
+	// checking: before, kept while a literal value is read, for
+	// readExprText.
+	checking bool
+	// unmet: a reader of a literal value took a part as it is, which may hold
+	// an expression it didn't meet.
+	unmet bool
 	// parameter: what is read is the value of a parameter, which nothing
 	// has expanded.
 	parameter bool
@@ -46,7 +56,10 @@ type Env struct {
 
 	shared  *fileState          // what all the files of the pipeline share
 	aliases map[string][]string // the aliases of resources, by kind
-	nesting int                 // how many templates deep the file is
+	// macros replaces the macros in the name of an environment
+	// (environmentMacros).
+	macros  func(string) (string, error)
+	nesting int // how many templates deep the file is
 	// list is the section whose list expand is at: steps, jobs or stages.
 	// An item of it can refer to a template of that section.
 	list string
@@ -98,7 +111,11 @@ type loopVar struct {
 // start sets what the expressions of a file can use.
 func (env *Env) start() {
 	if env.shared == nil {
-		env.shared = &fileState{read: map[string]bool{env.File: true}, data: map[string][]byte{}, fileOf: map[*yaml.Node]string{}}
+		env.shared = &fileState{
+			read: map[string]bool{env.File: true}, data: map[string][]byte{}, fileOf: map[*yaml.Node]string{},
+			repositories: map[string]*yaml.Node{}, opened: map[string]*Repository{},
+			root: env.File,
+		}
 	}
 	env.vars = newVariables(env.System)
 	env.values = map[string]expr.Value{
@@ -131,6 +148,13 @@ func (env *Env) withLoop(name string, v expr.Value, l loopVar) *Env {
 		inner.loops = map[string]loopVar{}
 	}
 	inner.loops[strings.ToLower(name)] = l
+	return &inner
+}
+
+// withParameter returns env reading the value of a parameter, or not.
+func (env *Env) withParameter(on bool) *Env {
+	inner := *env
+	inner.parameter = on
 	return &inner
 }
 

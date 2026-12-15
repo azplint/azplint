@@ -1,0 +1,6 @@
+trigger: none
+pr: none
+server: true
+workspace: {clean: outputs}
+steps:
+  - script: a

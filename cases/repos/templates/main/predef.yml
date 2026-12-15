@@ -1,0 +1,2 @@
+steps:
+  - script: ${{ variables['Build.SourceBranch'] }} ${{ variables['Build.Repository.Name'] }} ${{ variables['Build.SourceVersion'] }}

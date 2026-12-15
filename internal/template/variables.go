@@ -35,7 +35,7 @@ func (env *Env) variablesMapping(n *yaml.Node) (*yaml.Node, error) {
 	err := env.eachPair(n, func(env *Env, key, value *yaml.Node) error {
 		name, err := env.evaluateKey(key)
 		if errors.Is(err, errEmptyKey) {
-			_, valueErr := env.variableValue(value)
+			_, valueErr := env.variableValue(value, notReread)
 			return errors.Join(valueErr, err, serverErrorf("ExpectedNonEmptyString"))
 		}
 		if err != nil {
@@ -47,7 +47,7 @@ func (env *Env) variablesMapping(n *yaml.Node) (*yaml.Node, error) {
 		if !seen.add(name.Value) {
 			return env.errorf(name, msgAlreadyDefined, name.Value)
 		}
-		v, err := env.variableValue(value)
+		v, err := env.variableValue(value, readAsMapping)
 		if err := errors.Join(err, env.checkVariableName(name)); err != nil {
 			return err
 		}
@@ -129,7 +129,7 @@ func (env *Env) variableItem(item *yaml.Node) (*yaml.Node, error) {
 		case "template", "parameters":
 			return notImplemented("a template of variables")
 		case "name", "group":
-			v, err = env.variableValue(value)
+			v, err = env.variableValue(value, notReread)
 			if err == nil && v.Value == "" {
 				err = env.errorf(value, msgUnexpectedValue, "")
 			}
@@ -140,9 +140,9 @@ func (env *Env) variableItem(item *yaml.Node) (*yaml.Node, error) {
 				nameErr.add(env.checkVariableName(v))
 			}
 		case "value":
-			v, err = env.variableValue(value)
+			v, err = env.variableValue(value, readAsList)
 		case "readonly":
-			if v, err = env.variableValue(value); err == nil {
+			if v, err = env.variableValue(value, notReread); err == nil {
 				v, err = env.readBoolean(v)
 			}
 		}
@@ -167,15 +167,64 @@ func (env *Env) variableItem(item *yaml.Node) (*yaml.Node, error) {
 }
 
 // variableValue evaluates a value that must be a string.
-func (env *Env) variableValue(n *yaml.Node) (*yaml.Node, error) {
+//
+// An expression that gives a value a mapping is "A mapping was not expected",
+// and then the server reads the mapping's keys again as the section's: as reread
+// says.
+func (env *Env) variableValue(n *yaml.Node, reread rereadAs) (*yaml.Node, error) {
 	v, err := env.evaluate(n)
 	if err != nil {
 		return nil, err
 	}
-	if n.Kind == yaml.ScalarNode && v.Kind == yaml.MappingNode {
-		return nil, notImplemented("an object as the value of a variable") // the server reads its keys as variables
+	if hasExpression(n) && v.Kind == yaml.MappingNode {
+		if reread == notReread {
+			return nil, notImplemented("a mapping as the name, group or readonly of a variable") // the server reads it again
+		}
+		_, err := env.readText(v, false)
+		return nil, errors.Join(err, env.rereadMapping(n, v, reread))
 	}
 	return env.readText(v, false)
+}
+
+// rereadAs says how the server reads a mapping again that an expression gave
+// the value of a variable: as the variables of the mapping form, or as the
+// keys of an item of the list form.
+type rereadAs int
+
+const (
+	notReread rereadAs = iota // what the server does isn't known
+	readAsMapping
+	readAsList
+)
+
+// rereadMapping returns the errors after "A mapping was not expected", all at
+// the expression written. In the mapping form each key is the name of a
+// variable, and a value that isn't a scalar is refused; the server's parser
+// then fails, its state dumped, which azplint doesn't give. In the list form
+// each key is "Unexpected value", then "Expected a scalar value, a sequence,
+// or a mapping" without a place. At most nine, with the first.
+func (env *Env) rereadMapping(written, resolved *yaml.Node, as rereadAs) error {
+	var errs errList
+	for i := 0; i+1 < len(resolved.Content); i += 2 {
+		key, value := resolved.Content[i], resolved.Content[i+1]
+		if as == readAsList {
+			errs.add(env.errorf(written, msgUnexpectedValue, key.Value))
+			continue
+		}
+		name := *written
+		name.Value = key.Value
+		errs.add(env.checkVariableName(&name))
+		switch value.Kind {
+		case yaml.MappingNode:
+			errs.add(env.errorf(written, msgMappingNotExpected))
+		case yaml.SequenceNode:
+			errs.add(env.errorf(written, msgSequenceNotExpected))
+		}
+	}
+	if as == readAsList {
+		errs.add(env.fileError(env.File, serverErrorf("Expected a scalar value, a sequence, or a mapping")))
+	}
+	return errs[:min(len(errs), maxErrors-1)].err() // with "A mapping was not expected", ten
 }
 
 // checkVariableName returns an error if a name is that of a variable of the
@@ -256,6 +305,15 @@ func (env *Env) checkVariableItemForm(item *yaml.Node) error {
 	return err
 }
 
+// parseRuntimeVariable parses the value of a variable that is a whole $[ ]
+// expression.
+func parseRuntimeVariable(value string) (*expr.Expression, error) {
+	return expr.Parse(strings.TrimSpace(value[len("$["):len(value)-len("]")]), expr.ParseOptions{
+		NamedValues: []string{"variables", "pipeline", "resources"},
+		Functions:   expr.VariableRuntimeFunctions,
+	})
+}
+
 // checkRuntimeVariables checks the $[ ] expressions in the values of
 // variables. The server reports the first error alone, without its place.
 func checkRuntimeVariables(variables *yaml.Node) error {
@@ -267,15 +325,10 @@ func checkRuntimeVariables(variables *yaml.Node) error {
 		if !isRuntime(value) {
 			continue
 		}
-		expression := strings.TrimSpace(value[len("$[") : len(value)-len("]")])
-		if expression == "" {
+		if strings.TrimSpace(value[len("$["):len(value)-len("]")]) == "" {
 			return serverErrorf(msgLoading+msgInvalidRuntime, value)
 		}
-		_, err := expr.Parse(expression, expr.ParseOptions{
-			NamedValues: []string{"variables", "pipeline", "resources"},
-			Functions:   expr.VariableRuntimeFunctions,
-		})
-		if err != nil {
+		if _, err := parseRuntimeVariable(value); err != nil {
 			return serverErrorf(msgLoading+"%v", err)
 		}
 	}

@@ -1,0 +1,2 @@
+steps:
+  - template: /local.yml@self

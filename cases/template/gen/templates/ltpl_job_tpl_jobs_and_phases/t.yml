@@ -1,0 +1,6 @@
+jobs:
+  - job: a
+    steps: [{script: x}]
+phases:
+  - phase: b
+    steps: [{script: y}]

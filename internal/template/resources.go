@@ -22,6 +22,8 @@ type Organization struct {
 	Repositories map[string][]string
 	// Pipelines are the pipelines of the project, by name.
 	Pipelines []string
+	// Pools are the agent pools a job can say it uses.
+	Pools []string
 	// ServiceConnections are the service connections the pipeline can use;
 	// GitHubConnections those of them that reach GitHub.
 	ServiceConnections, GitHubConnections []string
@@ -161,7 +163,7 @@ func (env *Env) readOldResources(n *yaml.Node) (*yaml.Node, error) {
 			}
 			return nil, env.errorf(key, msgUnexpectedValue, key.Value)
 		}})
-		if err != nil {
+		if err != nil || old == nil {
 			return nil, err
 		}
 		if repo := child(old, "repo"); repo.Value != "self" {
@@ -182,18 +184,14 @@ func (env *Env) readOldResources(n *yaml.Node) (*yaml.Node, error) {
 func (env *Env) readContainerResource(n *yaml.Node) (*yaml.Node, error) {
 	return env.readFirstKey(n, map[string]readPair{"container": func(key, value *yaml.Node) (*yaml.Node, error) {
 		switch key.Value {
-		case "container", "image", "options", "endpoint":
+		case "image", "options", "endpoint", "env", "ports", "volumes", "mapDockerSocket", "mountReadOnly":
+			return env.containerProperty(key, value)
+		case "container":
 			return env.readText(value, false)
 		case "azureSubscription", "resourceGroup", "registry", "repository", "type":
 			return env.readText(value, true)
-		case "env":
-			return env.readStringMap(value)
-		case "ports", "volumes":
-			return env.readTextList(value, false)
-		case "mapDockerSocket", "localImage":
+		case "localImage":
 			return env.readBoolean(value)
-		case "mountReadOnly":
-			return env.readMountReadOnly(value)
 		case "trigger":
 			if value.Kind == yaml.ScalarNode {
 				return env.readPipelineTrigger(value)
@@ -208,7 +206,7 @@ func (env *Env) readContainerResource(n *yaml.Node) (*yaml.Node, error) {
 				return nil, env.errorf(key, msgUnexpectedValue, key.Value)
 			})
 		}
-		return copiedAll(value), nil
+		return env.asIs(value), nil
 	}})
 }
 
@@ -231,7 +229,7 @@ func (env *Env) readRepositoryResource(n *yaml.Node) (*yaml.Node, error) {
 		case "trigger":
 			return env.readTrigger(value)
 		}
-		return copiedAll(value), nil
+		return env.asIs(value), nil
 	}})
 }
 
@@ -255,20 +253,15 @@ func (env *Env) readPipelineResource(n *yaml.Node) (*yaml.Node, error) {
 // readPipelineTrigger reads the trigger of a pipeline resource: true or none,
 // which become "enabled: true" or "enabled: false", or a mapping.
 func (env *Env) readPipelineTrigger(n *yaml.Node) (*yaml.Node, error) {
-	if env.stands(n, false) {
-		return nil, errStands
-	}
 	if n.Kind == yaml.ScalarNode {
-		if err := env.notLiteral(n); err != nil {
+		v, err := env.readEnum(n, "true", "none")
+		if err != nil {
 			return nil, err
 		}
-		enabled := map[string]string{"true": "true", "none": "false"}[n.Value]
-		if enabled == "" {
-			return nil, env.errorf(n, msgUnexpectedValue, n.Value)
+		if v.Value == "none" {
+			return pair("enabled", plain("false")), nil
 		}
-		out := mappingNode()
-		add(out, plain("enabled"), plain(enabled))
-		return out, nil
+		return pair("enabled", plain("true")), nil
 	}
 	return env.readMapping(n, func(key, value *yaml.Node) (*yaml.Node, error) {
 		switch key.Value {
@@ -298,9 +291,7 @@ func (env *Env) readBranches(n *yaml.Node) (*yaml.Node, error) {
 		return env.readFilter(n)
 	}
 	list, err := env.readTextList(n, false)
-	out := mappingNode()
-	add(out, plain("include"), list)
-	return out, err
+	return pair("include", list), err
 }
 
 // readWebhookFilters reads the filters of a webhook: a path and a value each.
@@ -321,20 +312,6 @@ const msgNoRepository = "The repository %s in project %s could not be retrieved.
 
 // repositoryTypes are the types a repository can have, in lower case.
 var repositoryTypes = []string{"git", "github", "githubenterprise", "bitbucket"}
-
-// childFold returns the value of key in the mapping m, ignoring the key's
-// case, or nil.
-func childFold(m *yaml.Node, key string) *yaml.Node {
-	if m == nil || m.Kind != yaml.MappingNode {
-		return nil
-	}
-	for i := 0; i+1 < len(m.Content); i += 2 {
-		if strings.EqualFold(m.Content[i].Value, key) {
-			return m.Content[i+1]
-		}
-	}
-	return nil
-}
 
 // containsFold reports whether list has s, ignoring case.
 func containsFold(list []string, s string) bool {
@@ -466,12 +443,18 @@ func checkContainerResources(res *yaml.Node) error {
 	return nil
 }
 
+// errEmptyValue is the error of an empty value the server finds while it
+// builds the pipeline. It ends the list.
+func errEmptyValue(what string) error {
+	return &endError{fmt.Sprintf("Error while reading '%s'. Unexpected value ''", what)}
+}
+
 // checkPackageResources checks that no package has an empty tag or version.
 func checkPackageResources(res *yaml.Node) error {
 	for _, p := range items(child(res, "packages")) {
 		for _, k := range [][2]string{{"tag", "tag"}, {"version", "package version"}} {
 			if v := child(p, k[0]); v != nil && v.Kind == yaml.ScalarNode && v.Value == "" {
-				return &endError{fmt.Sprintf("Error while reading '%s'. Unexpected value ''", k[1])}
+				return errEmptyValue(k[1])
 			}
 		}
 	}
@@ -539,7 +522,7 @@ func (env *Env) checkOtherResources(res, root *yaml.Node) errList {
 func (env *Env) checkPipelineResource(p *yaml.Node) error {
 	alias := child(p, "pipeline")
 	if alias.Value == "" {
-		return &endError{"Error while reading 'pipeline resource name'. Unexpected value ''"}
+		return errEmptyValue("pipeline resource name")
 	}
 	source := child(p, "source")
 	if source == nil {
@@ -549,11 +532,14 @@ func (env *Env) checkPipelineResource(p *yaml.Node) error {
 	if org == nil || org.Pipelines == nil {
 		return nil
 	}
-	valid := containsFold(org.Pipelines, strings.TrimPrefix(source.Value, `\`))
-	if project := child(p, "project"); project != nil && org.Project != "" && !strings.EqualFold(project.Value, org.Project) {
-		valid = false
+	project := child(p, "project")
+	otherProject := project != nil && org.Project != "" && !strings.EqualFold(project.Value, org.Project)
+	name := strings.TrimPrefix(source.Value, `\`)
+	if strings.Contains(name, `\`) || otherProject && org.Repositories[project.Value] != nil {
+		// A pipeline in a folder, or in another project azplint knows of.
+		return notImplemented("a pipeline resource in a folder or another project")
 	}
-	if !valid {
+	if otherProject || !containsFold(org.Pipelines, name) {
 		return env.errorf(alias, "Pipeline Resource %s Input Must be Valid.", alias.Value)
 	}
 	return nil
@@ -565,7 +551,7 @@ func (env *Env) checkPipelineResource(p *yaml.Node) error {
 func (env *Env) checkArtifact(n *yaml.Node, k artifactKind) error {
 	alias := child(n, k.key)
 	if alias.Value == "" {
-		return &endError{fmt.Sprintf("Error while reading '%s'. Unexpected value ''", k.aliasName)}
+		return errEmptyValue(k.aliasName)
 	}
 	typ := child(n, "type")
 	if typ == nil && k.noType != "" {
@@ -598,7 +584,7 @@ func (env *Env) checkArtifact(n *yaml.Node, k artifactKind) error {
 // resourceAliases returns the aliases of resources, by kind.
 func resourceAliases(res *yaml.Node) map[string][]string {
 	out := map[string][]string{}
-	first := map[string]string{"repositories": "repository", "builds": "build", "packages": "package", "pipelines": "pipeline"}
+	first := map[string]string{"repositories": "repository", "builds": "build", "packages": "package"}
 	for kind, key := range first {
 		for _, item := range items(child(res, kind)) {
 			if a := child(item, key); a != nil {

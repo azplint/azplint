@@ -1,0 +1,6 @@
+trigger: none
+pr: none
+queue: q
+strategy: {parallel: 2}
+steps:
+  - script: a

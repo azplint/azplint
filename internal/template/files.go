@@ -7,9 +7,9 @@ import (
 	"io"
 	"io/fs"
 	"path"
+	"regexp"
 	"slices"
 	"strings"
-	"unicode/utf8"
 
 	"go.yaml.in/yaml/v3"
 
@@ -26,7 +26,21 @@ type Repository struct {
 	// URL, Branch and Version name the repository in the error for a file
 	// that isn't there.
 	URL, Branch, Version string
+	// GitHub: the repository is on GitHub, whose errors name it by its
+	// alias and its commit, Version.
+	GitHub bool
 }
+
+// RepositoryResource is a repository of the resources of a pipeline, as it is
+// written there.
+type RepositoryResource struct {
+	Alias, Type, Name, Ref, Endpoint string
+}
+
+// msgGitHubDir is the server's error for a path on GitHub that is a
+// directory: GitHub answers with a list, which the server cuts off.
+const msgGitHubDir = `Could not retrieve file content for %s from repository %s hosted on https://github.com/ using commit %s. GitHub reported the error, "Error deserializing GitHub API response: Cannot deserialize the current JSON array (e.g. [1,2,3]) into type 'Microsoft.VisualStudio.ExternalProviders.GitHub.WebApi.GitHubData+V3+ContentData' because the type requires a JSON object (e.g. {"name":"value"}) to deserialize correctly.
+To fix this error either[...]`
 
 const (
 	maxFiles = 100 // the most files one pipeline can read, itself included
@@ -52,6 +66,17 @@ type fileState struct {
 	// closedAfter, if not 0, is a turn of the walk after which no template
 	// opens: there is an error of reading at it (Env.readSectionWith).
 	closedAfter int
+
+	// repositories are the repository resources of the pipeline, by alias in
+	// upper case; opened those whose files were asked for.
+	repositories map[string]*yaml.Node
+	resources    []resources // the sections they come from
+	root         string      // the pipeline's file
+	opened       map[string]*Repository
+	// checkedUpTo: the repositories of resources[:checkedUpTo] were checked
+	// before one was opened, with the error checkErr.
+	checkedUpTo int
+	checkErr    error
 }
 
 // endError is an error after which the server lists no other.
@@ -101,6 +126,16 @@ func (env *Env) readTemplateRef(n *yaml.Node) (file string, parameters *yaml.Nod
 func (env *Env) checkTemplateRef(n *yaml.Node) (*yaml.Node, error) {
 	_, _, err := env.readTemplateRef(n)
 	return nil, err
+}
+
+// checkTemplateValue checks the template that the value of a parameter of
+// type step, job or stage, or an item of a list of them, refers to. The value
+// stays the reference: expand puts what it gives where the value is used.
+func (env *Env) checkTemplateValue(n *yaml.Node, section string) (*yaml.Node, error) {
+	if _, err := env.withParameter(false).listTemplate(n, section); err != nil {
+		return nil, err
+	}
+	return copiedAll(n), nil
 }
 
 // listTemplate expands the template that an item of a list of the given
@@ -216,29 +251,36 @@ func (env *Env) openFile(item *yaml.Node, keys []string) (t *Env, root, passed *
 	if env.walk != nil {
 		env.shared.lastOpened = env.walk.turns
 	}
-	p, root, err := env.load(file)
+	p, root, second, err := env.load(file)
+	var secondDocument error // listed after the errors of the first
+	if second {
+		secondDocument = env.fileError(p, errStreamEnd)
+	}
 	if err != nil {
 		env.shared.failed = true
 		return nil, nil, nil, err
 	}
 
 	t = &Env{
-		File:         p,
-		System:       env.System,
-		WarnTask:     env.WarnTask,
-		Organization: env.Organization,
-		Repository:   env.Repository,
-		shared:       env.shared,
-		walk:         env.walk,
-		nesting:      env.nesting + 1,
+		File:           p,
+		System:         env.System,
+		WarnTask:       env.WarnTask,
+		Organization:   env.Organization,
+		Repository:     env.Repository,
+		OpenRepository: env.OpenRepository,
+		shared:         env.shared,
+		walk:           env.walk,
+		nesting:        env.nesting + 1,
 	}
 	t.start()
 	before := *t
 	before.before = true
-	if errs := before.checkTemplate(root, keys); len(errs) > 0 {
+	if errs := before.checkTemplate(root, keys); len(errs) > 0 || secondDocument != nil {
 		env.shared.failed = true
 		slices.SortStableFunc(errs, comparePlaces)
-		return nil, nil, nil, errs.limited().err()
+		errs = errs.limited()
+		errs.add(secondDocument)
+		return nil, nil, nil, errs.err()
 	}
 	return t, root, passed, nil
 }
@@ -263,7 +305,8 @@ func (env *Env) checkTemplate(root *yaml.Node, keys []string) errList {
 			errs.add(env.notAllowed(key))
 		case !seen.add(key.Value):
 			errs.add(env.errorf(key, msgAlreadyDefined, key.Value))
-		case !slices.Contains(keys, key.Value):
+		case !slices.Contains(keys, key.Value),
+			key.Value == "phases" && seen.has("jobs"), key.Value == "jobs" && seen.has("phases"):
 			errs.add(env.errorf(key, msgUnexpectedValue, key.Value))
 		case key.Value == "parameters":
 			if value.Kind == yaml.SequenceNode {
@@ -273,7 +316,12 @@ func (env *Env) checkTemplate(root *yaml.Node, keys []string) errList {
 			_, found := env.readSection(value, env.readPhases)
 			errs = append(errs, found...)
 		case key.Value == "resources":
-			errs.add(notImplemented("resources"))
+			if err := env.checkResourceExpressions(value); err != nil {
+				errs.add(err)
+				continue
+			}
+			_, found := env.readSection(value, env.readResources)
+			errs = append(errs, found...)
 		case key.Value == "trigger":
 			_, found := env.readLiteral(value, (*Env).readTrigger)
 			errs = append(errs, found...)
@@ -364,76 +412,132 @@ func (env *Env) record(n *yaml.Node) {
 // load reads the template file ref, as a file refers to it: from the directory
 // of that file, or from the root of the repository if it starts with a slash.
 // It returns the file's path and its root.
-func (env *Env) load(ref string) (string, *yaml.Node, error) {
-	if strings.Contains(ref, "@") {
-		return "", nil, notImplemented("a template in another repository")
+//
+// A file of another repository is path@alias, as the server names it. A
+// reference without an alias is to the repository of the file that makes it,
+// and @self to the pipeline's.
+//
+// secondDocument reports a second document in the file, whose error the
+// server lists after those of the first (errStreamEnd).
+func (env *Env) load(ref string) (p string, root *yaml.Node, secondDocument bool, err error) {
+	from, fromAlias, _ := strings.Cut(env.File, "@")
+	refPath, alias, hasAlias := strings.Cut(ref, "@")
+	if !hasAlias {
+		alias = fromAlias
+	} else if strings.EqualFold(alias, "self") {
+		alias = ""
 	}
-	p, err := resolvePath(path.Dir(env.File), ref)
+	dir := path.Dir(from)
+	if !strings.EqualFold(alias, fromAlias) {
+		dir = "" // the root of the other repository
+	}
+	p, err = resolvePath(dir, refPath)
 	if err != nil {
-		return "", nil, env.fileError(env.File, err)
+		return "", nil, false, env.fileError(env.File, err)
+	}
+	repo := env.Repository
+	if alias != "" {
+		if repo, err = env.repository(alias); err != nil {
+			return "", nil, false, err
+		}
+		p += "@" + alias
 	}
 	if !env.shared.read[p] && len(env.shared.read) >= maxFiles {
-		return "", nil, env.fileError(env.File, &endError{fmt.Sprintf("The maximum file count of %d has been exceeded. Reduce the number of files included by your YAML pipeline.", maxFiles)})
+		return "", nil, false, env.fileError(env.File, &endError{fmt.Sprintf("The maximum file count of %d has been exceeded. Reduce the number of files included by your YAML pipeline.", maxFiles)})
 	}
+	filePath, _, _ := strings.Cut(p, "@")
 	data, ok := env.shared.data[p] // read once
 	if !ok {
-		data, err = readExact(env.Repository.Files, strings.TrimPrefix(p, "/"))
+		data, err = readExact(repo.Files, strings.TrimPrefix(filePath, "/"))
 		if err == nil {
 			env.shared.data[p] = data
 		}
 	}
 	if err != nil {
-		r := env.Repository
-		msg := fmt.Sprintf("File %s not found in repository %s branch %s version %s.", p, r.URL, r.Branch, r.Version)
-		if r.URL == "" { // azplint doesn't know where the repository is
-			msg = fmt.Sprintf("File %s not found in the repository.", p)
+		msg := fmt.Sprintf("File %s not found in repository %s branch %s version %s.", filePath, repo.URL, repo.Branch, repo.Version)
+		switch {
+		case repo.GitHub && errors.Is(err, errIsDir):
+			msg = fmt.Sprintf(msgGitHubDir, filePath, alias, repo.Version)
+		case repo.GitHub:
+			msg = fmt.Sprintf(`Could not find %s in repository %s hosted on https://github.com/ using commit %s. GitHub reported the error, "Not Found"`, filePath, alias, repo.Version)
+		case repo.URL == "": // azplint doesn't know where the repository is
+			msg = fmt.Sprintf("File %s not found in the repository.", filePath)
 		}
-		return "", nil, env.fileError(env.File, &endError{msg})
+		return "", nil, false, env.fileError(env.File, &endError{msg})
 	}
 	env.shared.read[p] = true
-	root, err := decodeFile(data)
+	root, secondDocument, err = decodeFile(data)
 	if err == io.EOF {
 		// The server is left with nothing, and fails in the file that refers
 		// to it.
-		return "", nil, errors.Join(
-			env.fileError(p, serverErrorf("Expected document start parse event")),
-			env.fileError(env.File, errObjectReference))
+		return "", nil, false, errors.Join(env.fileError(p, errNoDocument), env.fileError(env.File, errObjectReference))
 	}
 	if e, ok := errors.AsType[*YAMLError](err); ok {
 		e.File = p
 	}
 	if err != nil {
-		return "", nil, err
+		return "", nil, false, err
 	}
 	if what := missingYAML(root); what != "" {
-		return "", nil, notImplemented(what)
+		return "", nil, false, notImplemented(what)
 	}
-	return p, root, nil
+	return p, root, secondDocument, nil
+}
+
+// errNoDocument is the server's error for a file without a document: empty, or
+// only comments.
+var errNoDocument = serverErrorf("Expected document start parse event")
+
+// errStreamEnd is the server's error for a file with a second document.
+var errStreamEnd = &endError{"Expected stream end parse event"}
+
+// documentStartRE finds a line that starts a document.
+var documentStartRE = regexp.MustCompile(`(?m)^---(\s|$)`)
+
+// hasSecondDocument reports whether data starts a document after the first:
+// a --- that isn't the one the first starts with, after comments, blank lines
+// and directives.
+func hasSecondDocument(data []byte) bool {
+	starts := len(documentStartRE.FindAllIndex(data, -1))
+	for line := range strings.Lines(string(data)) {
+		trimmed := strings.TrimSpace(line)
+		if trimmed == "" || strings.HasPrefix(trimmed, "#") || strings.HasPrefix(trimmed, "%") {
+			continue
+		}
+		if documentStartRE.MatchString(line) {
+			starts-- // the first document's own
+		}
+		break
+	}
+	return starts > 0
 }
 
 // decodeFile reads the one document of a file and returns its root, with the
 // plain scalars that span lines marked and ${{ 'text' }} replaced. A file
 // without a document is io.EOF; a syntax error a *YAMLError.
-func decodeFile(data []byte) (*yaml.Node, error) {
-	if !utf8.Valid(data) {
-		return nil, notImplemented("a file that isn't UTF-8")
-	}
+//
+// secondDocument reports a second document, whole or not, which the server
+// lists after the errors of the first (ltpl_*_second_doc_*). Text after the
+// document without --- is a syntax error.
+func decodeFile(data []byte) (root *yaml.Node, secondDocument bool, err error) {
+	data = validUTF8(data) // what isn't UTF-8 is replaced, as the server does
 	dec := yaml.NewDecoder(bytes.NewReader(data))
 	var doc, second yaml.Node
 	if err := dec.Decode(&doc); err == io.EOF {
-		return nil, err
+		return nil, false, err
 	} else if err != nil {
-		return nil, &YAMLError{Err: err}
+		return nil, false, &YAMLError{Err: err}
 	}
-	if err := dec.Decode(&second); err == nil {
-		return nil, notImplemented("a file with more than one document")
-	} else if err != io.EOF {
-		return nil, &YAMLError{Err: err}
+	if err := dec.Decode(&second); err != io.EOF {
+		if err != nil && !hasSecondDocument(data) {
+			return nil, false, &YAMLError{Err: err}
+		}
+		secondDocument = true
 	}
-	root := doc.Content[0]
+	root = doc.Content[0]
 	markPlain(root)
 	replaceLiterals(root)
-	return root, nil
+	return root, secondDocument, nil
 }
 
 // fileError is an error of a whole file, in the walk as errorAt makes errors.
@@ -502,7 +606,87 @@ func readExact(files fs.FS, p string) ([]byte, error) {
 		case mode&fs.ModeSymlink != 0:
 			target, err := fs.ReadLink(files, dir)
 			return []byte(strings.ReplaceAll(target, `\`, "/")), err
+		case mode.IsDir():
+			return nil, errIsDir
 		}
 	}
-	return nil, fs.ErrNotExist // a directory, or something else
+	return nil, fs.ErrNotExist
+}
+
+// errIsDir: the file is a directory.
+var errIsDir = fmt.Errorf("is a directory: %w", fs.ErrNotExist)
+
+// resources is a resources section with repositories.
+type resources struct {
+	node *yaml.Node
+	// extended: of a template the pipeline extends. Its errors are in the
+	// pipeline's file.
+	extended bool
+}
+
+// addRepositories makes the repositories of a resources section usable in
+// references to templates. An alias that repeats, ignoring case, is the
+// first.
+func (env *Env) addRepositories(res *yaml.Node, extended bool) {
+	list := child(res, "repositories")
+	if list == nil || list.Kind != yaml.SequenceNode {
+		return
+	}
+	env.shared.resources = append(env.shared.resources, resources{res, extended})
+	for _, item := range list.Content {
+		alias := child(item, "repository")
+		if alias == nil || alias.Kind != yaml.ScalarNode {
+			continue
+		}
+		if _, seen := env.shared.repositories[strings.ToUpper(alias.Value)]; !seen {
+			env.shared.repositories[strings.ToUpper(alias.Value)] = item
+		}
+	}
+}
+
+// repository opens the repository of an alias. Before the first, the server
+// checks every repository of resources, and what fails there is the only
+// error, in no file.
+func (env *Env) repository(alias string) (*Repository, error) {
+	key := strings.ToUpper(alias)
+	if r, ok := env.shared.opened[key]; ok {
+		return r, nil
+	}
+	item, ok := env.shared.repositories[key]
+	if !ok {
+		return nil, env.fileError(env.File, serverErrorf("No repository found by name %s", alias))
+	}
+	for ; env.shared.checkErr == nil && env.shared.checkedUpTo < len(env.shared.resources); env.shared.checkedUpTo++ {
+		res := env.shared.resources[env.shared.checkedUpTo]
+		err := env.checkRepositories(res.node)
+		switch {
+		case hasExpressionIn(child(res.node, "repositories")):
+			// The server evaluates them first.
+			env.shared.checkErr = notImplemented("a template in a repository whose resource holds an expression")
+		case isNotImplemented(err):
+			env.shared.checkErr = err
+		case err != nil && res.extended:
+			env.shared.checkErr = &Error{File: env.shared.root, Err: &endError{err.Error()}}
+		case err != nil:
+			env.shared.checkErr = &endError{err.Error()}
+		}
+	}
+	if env.shared.checkErr != nil {
+		return nil, env.shared.checkErr
+	}
+	if env.OpenRepository == nil {
+		return nil, notImplemented("a template in another repository")
+	}
+	r, err := env.OpenRepository(RepositoryResource{
+		Alias: alias, Type: text(item, "type"), Name: text(item, "name"),
+		Ref: text(item, "ref"), Endpoint: text(item, "endpoint"),
+	})
+	if isNotImplemented(err) {
+		return nil, err
+	}
+	if err != nil { // such as a ref that isn't there: it ends the list
+		return nil, env.fileError(env.File, &endError{err.Error()})
+	}
+	env.shared.opened[key] = r
+	return r, nil
 }

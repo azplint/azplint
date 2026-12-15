@@ -1,0 +1,5 @@
+parameters:
+  - name: p
+    default: x
+steps:
+  - script: other-feature ${{ parameters.p }}

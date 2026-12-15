@@ -24,6 +24,9 @@ func (s keySet) add(key string) bool {
 	return true
 }
 
+// has reports whether key was added, in any case.
+func (s keySet) has(key string) bool { return s[expr.FoldKey(key)] }
+
 // stands reports whether a scalar has an expression that will give its value,
 // while the file is checked before anything is evaluated. One with a syntax
 // error is read as text.
@@ -95,6 +98,37 @@ func copied(src *yaml.Node) *yaml.Node {
 }
 
 func mappingNode() *yaml.Node { return &yaml.Node{Kind: yaml.MappingNode, Tag: "!!map"} }
+
+// pair returns a mapping with one key, which the server asks for no style.
+func pair(key string, value *yaml.Node) *yaml.Node {
+	out := mappingNode()
+	add(out, plain(key), value)
+	return out
+}
+
+// childFold is child, ignoring the case of the key.
+func childFold(m *yaml.Node, key string) *yaml.Node {
+	if m == nil || m.Kind != yaml.MappingNode {
+		return nil
+	}
+	for i := 0; i+1 < len(m.Content); i += 2 {
+		if strings.EqualFold(m.Content[i].Value, key) {
+			return m.Content[i+1]
+		}
+	}
+	return nil
+}
+
+// indexOf returns the index of the pair of key in the mapping m, -1 if it has
+// none.
+func indexOf(m *yaml.Node, key string) int {
+	for i := 0; i+1 < len(m.Content); i += 2 {
+		if m.Content[i].Value == key {
+			return i
+		}
+	}
+	return -1
+}
 
 func sequenceNode(items ...*yaml.Node) *yaml.Node {
 	return &yaml.Node{Kind: yaml.SequenceNode, Tag: "!!seq", Content: items}

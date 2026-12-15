@@ -27,6 +27,14 @@ func TestRun(t *testing.T) {
 	serverTask := write("server.yml", "steps:\n  - task: Delay@1\n")
 	broken := write("broken.yml", "{steps: []}\nfoo: 1\n")
 	unsupported := write("nested.yml", "steps: [{template: nested.yml}]\n")
+	other := write("other.yml", "resources: {repositories: [{repository: shared, type: git, name: shared}]}\nsteps: [{template: s.yml@shared}]\n")
+	otherDir := filepath.Join(dir, "shared")
+	if err := os.MkdirAll(otherDir, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(otherDir, "s.yml"), []byte("steps: [{script: shared}]\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
 
 	tests := []struct {
 		name           string
@@ -47,6 +55,8 @@ func TestRun(t *testing.T) {
 		{"invalid", []string{"expand", invalid}, exitInvalid, "", "/invalid.yml (Line: 2, Col: 5): Unexpected value 'scrip'"},
 		{"not YAML", []string{"expand", notYAML}, exitInvalid, "", "not.yml: yaml:"},
 		{"unsupported", []string{"expand", unsupported}, exitUnsupported, "", "not implemented yet: templates nested"},
+		{"other repository", []string{"expand", other}, exitUnsupported, "", "--repo shared=dir"},
+		{"other repository given", []string{"expand", "--repo", "shared=" + otherDir, other}, exitOK, "script: shared", ""},
 		{"no file", []string{"expand", filepath.Join(dir, "none.yml")}, exitFailed, "", "none.yml"},
 		{"help", []string{"--help"}, exitOK, "usage:", ""},
 		{"help after the command", []string{"expand", "--help"}, exitOK, "usage:", ""},

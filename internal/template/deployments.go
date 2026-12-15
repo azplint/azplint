@@ -2,10 +2,13 @@ package template
 
 import (
 	"cmp"
+	"regexp"
 	"slices"
 	"strings"
 
 	"go.yaml.in/yaml/v3"
+
+	"github.com/azplint/azplint/internal/expr"
 )
 
 // The checks of deployments once the pipeline is expanded. A deployment is a
@@ -74,15 +77,23 @@ func splitEnvironment(s string) (name, resource string) {
 var errEmptyEnvironment = serverErrorf(msgLoading + "The string must have at least one character.\nParameter name: environmentName")
 
 // checkDeploymentLoads checks what the server finds while it builds a
-// deployment: an empty name of its environment, and values of the steps of its
-// hooks that aren't integers. It reports the first alone.
-func checkDeploymentLoads(job *yaml.Node) error {
+// deployment: an empty name of its environment, and in the steps of its hooks a
+// build or a package that resources lack, or values that aren't integers. It
+// reports the first alone.
+func (env *Env) checkDeploymentLoads(job *yaml.Node) error {
 	if name := child(child(job, "environment"), "name"); name != nil {
 		if n, _ := splitEnvironment(name.Value); n == "" {
 			return errEmptyEnvironment
 		}
 	}
 	for _, step := range hookSteps(job) {
+		// jobs_hook_*_missing
+		if alias := child(step, "downloadBuild"); alias != nil && !containsFold(env.aliases["builds"], alias.Value) {
+			return serverErrorf("Cannot find a build resource for alias %s.", alias.Value)
+		}
+		if alias := child(step, "getPackage"); alias != nil && !containsFold(env.aliases["packages"], alias.Value) {
+			return serverErrorf("Cannot find a package resource for alias %s.", alias.Value)
+		}
 		for _, key := range []string{"timeoutInMinutes", "retryCountOnTaskFailure"} {
 			if v := child(step, key); v != nil {
 				if _, ok := int32Value(v.Value); !ok {
@@ -146,10 +157,12 @@ func (env *Env) checkEnvironment(job string, e *yaml.Node) error {
 	if e == nil {
 		return serverErrorf("Job %s: Environment is required.", job)
 	}
-	written := text(e, "name") // not empty: checkDeploymentLoads has checked it
-	if strings.Contains(written, "$(") {
-		// The server replaces the macros with the values of variables first.
-		return notImplemented("a macro in the name of an environment")
+	written, err := env.macros(text(e, "name"))
+	if err != nil {
+		return err
+	}
+	if written == "" {
+		return errEmptyEnvironment
 	}
 	if env.Organization == nil || env.Organization.Environments == nil {
 		return nil
@@ -232,4 +245,86 @@ func checkIncrements(items []*yaml.Node) error {
 		}
 	}
 	return errs.err()
+}
+
+// macroRE is a macro, $(name), the name without spaces.
+var macroRE = regexp.MustCompile(`\$\(([^()\s]+)\)`)
+
+// environmentMacros returns what replaces the macros in the name of an
+// environment, as the server does before it looks the environment up: the
+// variables of the server and those of the root of the pipeline, not of a stage
+// or a job; names in any case; a macro of no variable stays as it is. The
+// macros in each value are replaced once, from the values as written, before
+// those of the name are; a value that is a whole $[ ] is evaluated. With
+// groups of variables, a macro left may be one of theirs, which azplint
+// doesn't know.
+func (env *Env) environmentMacros(variables *yaml.Node) func(string) (string, error) {
+	written := map[string]string{} // by folded name
+	for name, value := range env.System {
+		written[expr.FoldKey(name)] = value
+	}
+	var order []string // the names of the pipeline's variables
+	groups := false
+	for _, item := range items(variables) {
+		name, value := child(item, "name"), child(item, "value")
+		groups = groups || child(item, "group") != nil
+		if name != nil && value != nil {
+			written[expr.FoldKey(name.Value)] = value.Value
+			order = append(order, name.Value)
+		}
+	}
+	values := map[string]string{}
+	for name, value := range written {
+		values[name] = replaceMacros(value, written)
+	}
+	env.evaluateRuntimeValues(values, order)
+	return func(s string) (string, error) {
+		s = replaceMacros(s, values)
+		if groups && macroRE.MatchString(s) {
+			return s, notImplemented("a macro in the name of an environment that a group of variables may give")
+		}
+		return s, nil
+	}
+}
+
+// replaceMacros replaces the macros in s with values, by folded name.
+func replaceMacros(s string, values map[string]string) string {
+	if !strings.Contains(s, "$(") {
+		return s
+	}
+	return macroRE.ReplaceAllStringFunc(s, func(m string) string {
+		if v, ok := values[expr.FoldKey(m[2:len(m)-1])]; ok {
+			return v
+		}
+		return m
+	})
+}
+
+// evaluateRuntimeValues evaluates the values of the variables named that are a
+// whole $[ ], with the values of the others.
+func (env *Env) evaluateRuntimeValues(values map[string]string, names []string) {
+	vars := expr.NewVariables()
+	for name, value := range env.System {
+		vars.Set(name, expr.Str(value))
+	}
+	for _, name := range names {
+		vars.Set(name, expr.Str(values[expr.FoldKey(name)]))
+	}
+	for _, name := range names {
+		value := values[expr.FoldKey(name)]
+		if !isRuntime(value) {
+			continue
+		}
+		e, err := parseRuntimeVariable(value)
+		if err != nil {
+			continue
+		}
+		v, err := e.Evaluate(&expr.Context{NamedValues: map[string]expr.Value{"variables": expr.ObjectOf(vars)}})
+		if err != nil {
+			continue
+		}
+		if s, ok := v.AsString(); ok {
+			values[expr.FoldKey(name)] = s
+		}
+	}
 }

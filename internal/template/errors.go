@@ -50,7 +50,10 @@ type Error struct {
 }
 
 func (e *Error) Error() string {
-	if e.Line == 0 { // an error of the whole file
+	switch {
+	case e.Line == 0 && e.File == "": // of a value the run was started with
+		return e.Err.Error()
+	case e.Line == 0: // an error of the whole file
 		return fmt.Sprintf("%s: %s", e.File, e.Err)
 	}
 	if e.File == "" { // in a value the run was started with

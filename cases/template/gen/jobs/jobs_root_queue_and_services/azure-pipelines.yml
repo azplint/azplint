@@ -1,0 +1,6 @@
+trigger: none
+pr: none
+queue: q
+services: {s: ubuntu}
+steps:
+  - script: a

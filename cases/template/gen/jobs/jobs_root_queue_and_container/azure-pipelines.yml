@@ -1,0 +1,6 @@
+trigger: none
+pr: none
+queue: q
+container: ubuntu
+steps:
+  - script: a
