@@ -198,7 +198,7 @@ func (env *Env) readRoot(root *yaml.Node) (pipeline, errList) {
 		}
 		switch {
 		case slices.Contains(bodyKeys, key.Value):
-			if p.body != "" && !(p.body == "steps" && key.Value == "steps") {
+			if p.body != "" && (p.body != "steps" || key.Value != "steps") {
 				errs.add(env.errorf(key, msgUnexpectedValue, key.Value))
 				continue
 			}

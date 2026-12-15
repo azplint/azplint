@@ -172,7 +172,7 @@ func (env *Env) readStep(n *yaml.Node) (*yaml.Node, error) {
 			property, err := env.readProperty(key, v)
 			errs.add(err)
 			pairErr = err
-			if !kind.dropProperties && !(none && key.Value == "condition") {
+			if !kind.dropProperties && (!none || key.Value != "condition") {
 				add(out, copied(key), property)
 			}
 		}
