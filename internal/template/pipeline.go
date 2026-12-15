@@ -116,11 +116,11 @@ type pipeline struct {
 }
 
 // bodyKeys are the root keys that say what a pipeline runs. A file has one.
-var bodyKeys = []string{"steps", "jobs", "stages", "extends"}
+var bodyKeys = []string{"steps", "jobs", "stages", "extends", "phases"}
 
 // rootJobKeys are the properties of the job that root steps go into. With one
 // of them, the pipeline runs that job, also without steps.
-var rootJobKeys = []string{"container", "continueOnError", "services", "strategy", "workspace"}
+var rootJobKeys = []string{"container", "continueOnError", "services", "strategy", "workspace", "queue", "server"}
 
 func (env *Env) readRoot(root *yaml.Node) (pipeline, errList) {
 	p := pipeline{out: mappingNode(), job: mappingNode()}
@@ -191,6 +191,22 @@ func (env *Env) readRoot(root *yaml.Node) (pipeline, errList) {
 			errs.add(found.err())
 			p.stages = sequenceNode(defaultStage(jobs))
 			add(p.out, plain("stages"), p.stages)
+		case "phases": // the old name of jobs
+			jobs, found := env.readSectionWith(value, func(env *Env, n *yaml.Node) (*yaml.Node, error) {
+				return env.expandJobs(n, false)
+			}, env.readPhases)
+			errs.add(found.err())
+			p.stages = sequenceNode(defaultStage(jobs))
+			add(p.out, plain("stages"), p.stages)
+		case "queue", "server":
+			// The keys of the root job they stand for go first in it.
+			target, found := env.readLiteral(value, func(env *Env, n *yaml.Node) (*yaml.Node, error) {
+				return env.readPhaseTarget(key.Value, n)
+			})
+			errs.add(found.err())
+			if target != nil {
+				p.job.Content = slices.Insert(p.job.Content, 2, target.Content...)
+			}
 		case "stages":
 			stages, found := env.readSectionWith(value, func(env *Env, n *yaml.Node) (*yaml.Node, error) {
 				return env.expandJobs(n, true)

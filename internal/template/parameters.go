@@ -19,16 +19,18 @@ import (
 // as a string.
 var untypedParameters = []string{"environment", "filePath", "legacyObject", "pool", "secureFile", "serviceConnection"}
 
-// missingParameters are types that azplint can't read yet.
-var missingParameters = []string{
-	"container", "containerList", "deployment", "deploymentList", "job", "jobList", "stage", "stageList",
+// typedParameters are the types whose values are checked.
+var typedParameters = []string{"string", "number", "boolean", "object", "stringList"}
+
+// schemaParameters are the types whose values are read as what they are in a
+// pipeline: a step, a job, a list of stages…
+var schemaParameters = []string{
+	"step", "stepList", "job", "jobList", "deployment", "deploymentList",
+	"stage", "stageList", "container", "containerList",
 }
 
-// typedParameters are the types whose values are checked.
-var typedParameters = []string{"string", "number", "boolean", "object", "stringList", "step", "stepList"}
-
 func isParameterType(s string) bool {
-	return slices.Contains(typedParameters, s) || slices.Contains(untypedParameters, s) || slices.Contains(missingParameters, s)
+	return slices.Contains(typedParameters, s) || slices.Contains(untypedParameters, s) || slices.Contains(schemaParameters, s)
 }
 
 type parameter struct {
@@ -207,7 +209,7 @@ func (env *Env) setParameters(section *yaml.Node) error {
 // follow.
 func (env *Env) defaultValue(p parameter) (expr.Value, error) {
 	v, err := env.convertNode(p, p.defaultValue)
-	if err == nil || p.isStep() || hasPlace(err) {
+	if err == nil || p.isSchema() || hasPlace(err) {
 		return v, err
 	}
 	return v, env.errorAt(p.defaultValue, err)
@@ -235,7 +237,7 @@ func (env *Env) givenValue(p parameter, text string) (expr.Value, error) {
 		return expr.Value{}, errors.Join(p.notValid(), err)
 	}
 	v, err := outside.convertNode(p, n)
-	if err == nil || p.isStep() || isNotImplemented(err) {
+	if err == nil || p.isSchema() || isNotImplemented(err) {
 		return v, err
 	}
 	return v, p.notValid()
@@ -253,7 +255,9 @@ func isNotImplemented(err error) bool {
 	return ok
 }
 
-func (p parameter) isStep() bool { return p.kind == "step" || p.kind == "stepList" }
+// isSchema reports whether the value is read as what it is in a pipeline. An
+// error in it has no place, and the errors of what is read follow it.
+func (p parameter) isSchema() bool { return slices.Contains(schemaParameters, p.kind) }
 
 // typeName is the type as errors have it: String.
 func (p parameter) typeName() string { return strings.ToUpper(p.kind[:1]) + p.kind[1:] }
@@ -273,20 +277,17 @@ func (p parameter) valueNotAllowed(value string) error {
 // convertNode converts YAML to the type of a parameter.
 func (env *Env) convertNode(p parameter, n *yaml.Node) (expr.Value, error) {
 	switch {
-	case slices.Contains(missingParameters, p.kind):
-		return expr.Value{}, notImplemented("parameters of type " + p.kind)
 	case slices.Contains(untypedParameters, p.kind):
 		return untyped(n), nil
 	case p.kind == "object":
 		return expr.FromYAML(n)
 	case p.kind == "stringList":
 		return env.stringList(p, n)
-	case p.isStep():
-		read := env.readStep
-		if p.kind == "stepList" {
-			read = env.readSteps
+	case p.isSchema():
+		out, err := env.schemaReader(p.kind)(n)
+		if isNotImplemented(err) {
+			return expr.Value{}, err
 		}
-		out, err := read(n)
 		if err != nil {
 			return expr.Value{}, errors.Join(p.notValid(), err)
 		}
@@ -390,4 +391,31 @@ func (env *Env) webhookParameters(root *yaml.Node) error {
 		values.Set(alias.Value, expr.ObjectOf(expr.NewObject()))
 	}
 	return nil
+}
+
+// schemaReader returns the reader of a parameter of a schema type.
+func (env *Env) schemaReader(kind string) func(n *yaml.Node) (*yaml.Node, error) {
+	inner := *env
+	inner.parameter = true
+	env = &inner
+	jobs := map[string]readPair{"job": env.jobProperty, "deployment": env.deploymentProperty}
+	switch kind {
+	case "step":
+		return env.readStep
+	case "stepList":
+		return env.readSteps
+	case "job", "deployment":
+		return func(n *yaml.Node) (*yaml.Node, error) { return env.readFirstKey(n, jobs) }
+	case "jobList", "deploymentList":
+		return env.readJobs
+	case "stage":
+		return func(n *yaml.Node) (*yaml.Node, error) {
+			return env.readFirstKey(n, map[string]readPair{"stage": env.stageProperty})
+		}
+	case "stageList":
+		return env.readStages
+	case "container":
+		return env.readContainerResource
+	}
+	return func(n *yaml.Node) (*yaml.Node, error) { return env.readList(n, env.readContainerResource) }
 }

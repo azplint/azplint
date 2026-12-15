@@ -38,12 +38,15 @@ type Env struct {
 	before bool
 	// literal: what is read can hold no expression but a string literal.
 	literal bool
+	// parameter: what is read is the value of a parameter, which nothing
+	// has expanded.
+	parameter bool
 	// walk, while expressions are evaluated, is the order of what is met.
 	walk *walk
 
-	shared  *fileState // what all the files of the pipeline share
-	aliases []string   // the aliases of the repositories of resources
-	nesting int        // how many templates deep the file is
+	shared  *fileState          // what all the files of the pipeline share
+	aliases map[string][]string // the aliases of resources, by kind
+	nesting int                 // how many templates deep the file is
 	// list is the section whose list expand is at: steps, jobs or stages.
 	// An item of it can refer to a template of that section.
 	list string

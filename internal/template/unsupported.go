@@ -1,35 +1,14 @@
 package template
 
 import (
-	"slices"
-
 	"go.yaml.in/yaml/v3"
 )
 
-// What the server accepts and azplint can't expand yet. A pipeline with any of
-// it gets a NotImplementedError, not a wrong result.
-var (
-	missingRootKeys = []string{
-		"phases", "queue", "server",
-	}
-	missingStepKinds = []string{
-		"downloadBuild", "getPackage",
-	}
-)
-
-// checkSupported returns a NotImplementedError if the pipeline has a key or
-// YAML that azplint can't expand yet. Steps are checked where they are read.
+// checkSupported returns a NotImplementedError if the pipeline has YAML that
+// azplint can't expand yet. What else it can't is found where it is read.
 func checkSupported(root *yaml.Node) error {
 	if what := missingYAML(root); what != "" {
 		return notImplemented(what)
-	}
-	if root.Kind != yaml.MappingNode {
-		return nil
-	}
-	for _, key := range keys(root) {
-		if slices.Contains(missingRootKeys, key) {
-			return notImplemented(key)
-		}
 	}
 	return nil
 }

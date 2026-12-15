@@ -35,6 +35,14 @@ func (env *Env) checkValues(steps []*yaml.Node) errList {
 				if !taskRE.MatchString(value.Value) || !versionFits(value.Value) {
 					errs.add(env.errorf(value, "Task reference must be in the format <NAME>@<MAJOR_VERSION> or <NAME>@<MAJOR_VERSION.MINOR_VERSION.PATCH_VERSION>. For example MyTask@2 or MyTask@2.3.1. The following task reference format is invalid: '%s'", value.Value))
 				}
+			case "downloadBuild":
+				if !containsFold(env.aliases["builds"], value.Value) {
+					errs.add(env.errorf(value, "Cannot find build resource for %s", value.Value))
+				}
+			case "getPackage":
+				if !containsFold(env.aliases["packages"], value.Value) {
+					errs.add(env.errorf(value, "Cannot find package resource for %s", value.Value))
+				}
 			case "retryCountOnTaskFailure", "timeoutInMinutes":
 				if _, ok := int32Value(value.Value); !ok {
 					errs.add(env.errorf(value, msgNotInteger, value.Value))
@@ -73,22 +81,10 @@ func (env *Env) checkSteps(job string, steps []*yaml.Node, c stepChecks) error {
 			continue
 		}
 		name := text(step, "name")
-		task, err := findTask(text(step, "task"), job, name)
-		if err == nil && c.server && !task.Server {
-			errs.add(serverErrorf("'%s' is a server job, but contains task '%s' which can only run on agents.", job, task.Name))
-			continue
-		}
-		if err == nil && !c.server && !task.Agent {
-			// The server gives the full version, which changes with its releases.
-			errs.add(serverErrorf("Job %s: Step %s references task '%s' at version '%d' which is not valid for the given job target.", job, name, task.Name, task.Major))
-			continue // nothing else of the step is checked
-		}
-		if err != nil && env.WarnTask == nil {
-			errs.add(err)
-			continue
-		}
+		task, err := env.checkTask(step, job, name, c.server)
 		if err != nil {
-			env.WarnTask(err)
+			errs.add(err)
+			continue // nothing else of the step is checked
 		}
 
 		if condition := text(step, "condition"); condition != "" && !c.noConditions {
@@ -109,6 +105,31 @@ func (env *Env) checkSteps(job string, steps []*yaml.Node, c stepChecks) error {
 	}
 	errs.add(repositoryErrs.err())
 	return errs.err()
+}
+
+// checkTask checks the task of a step, if it has one, and returns it: the
+// steps downloadBuild and getPackage don't. The task must be one the server
+// knows and that runs where the job runs. An unknown one is a warning if
+// env.WarnTask is set.
+func (env *Env) checkTask(step *yaml.Node, job, name string, server bool) (tasks.Version, error) {
+	ref := text(step, "task")
+	if ref == "" {
+		return tasks.Version{}, nil
+	}
+	task, err := findTask(ref, job, name)
+	switch {
+	case err != nil && env.WarnTask != nil:
+		env.WarnTask(err)
+		return task, nil
+	case err != nil:
+		return task, err
+	case server && !task.Server:
+		return task, serverErrorf("'%s' is a server job, but contains task '%s' which can only run on agents.", job, task.Name)
+	case !server && !task.Agent:
+		// The server gives the full version, which changes with its releases.
+		return task, serverErrorf("Job %s: Step %s references task '%s' at version '%d' which is not valid for the given job target.", job, name, task.Name, task.Major)
+	}
+	return task, nil
 }
 
 // findTask finds the task a step asks for. The server knows major versions
@@ -148,7 +169,7 @@ func (env *Env) checkRepository(inputs *yaml.Node) error {
 			continue
 		}
 		name := inputs.Content[i+1].Value
-		if !strings.EqualFold(name, "self") && !strings.EqualFold(name, "none") && !strings.Contains(name, "://") && !containsFold(env.aliases, name) {
+		if !strings.EqualFold(name, "self") && !strings.EqualFold(name, "none") && !strings.Contains(name, "://") && !containsFold(env.aliases["repositories"], name) {
 			return serverErrorf("Checkout of repository '%s' is not supported. Only 'self', 'none', or a repository alias are supported.", name)
 		}
 	}
@@ -162,7 +183,7 @@ func (env *Env) checkRepository(inputs *yaml.Node) error {
 func (env *Env) checkPipeline(p pipeline) error {
 	// Resources first: some errors are the only ones, then others are listed.
 	res := child(p.out, "resources")
-	env.aliases = repositoryAliases(res)
+	env.aliases = resourceAliases(res)
 	if err := env.checkRepositories(res); err != nil {
 		return err
 	}
@@ -395,7 +416,7 @@ func (env *Env) checkUses(job string, uses *yaml.Node) error {
 	var errs errList
 	if repositories := child(uses, "repositories"); repositories != nil {
 		for _, r := range repositories.Content {
-			if r.Value != "self" && !containsFold(env.aliases, r.Value) {
+			if r.Value != "self" && !containsFold(env.aliases["repositories"], r.Value) {
 				errs.add(serverErrorf("Job '%s' references the repository '%s' which is not defined by the pipeline", job, r.Value))
 			}
 		}

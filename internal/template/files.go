@@ -114,10 +114,10 @@ func (env *Env) listTemplate(item *yaml.Node, section string) (*yaml.Node, error
 	if t == nil || err != nil {
 		return sequenceNode(), err
 	}
-	if child(root, "phases") != nil {
-		return sequenceNode(), notImplemented("phases")
-	}
 	n := child(root, section)
+	if phases := child(root, "phases"); phases != nil {
+		n = phases
+	}
 	if n == nil {
 		return sequenceNode(), nil
 	}
@@ -270,7 +270,8 @@ func (env *Env) checkTemplate(root *yaml.Node, keys []string) errList {
 				errs = append(errs, env.checkParameters(value)...)
 			}
 		case key.Value == "phases": // the old name of jobs
-			errs.add(notImplemented("phases"))
+			_, found := env.readSection(value, env.readPhases)
+			errs = append(errs, found...)
 		case key.Value == "resources":
 			errs.add(notImplemented("resources"))
 		case key.Value == "trigger":

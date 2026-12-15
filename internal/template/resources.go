@@ -595,12 +595,15 @@ func (env *Env) checkArtifact(n *yaml.Node, k artifactKind) error {
 	return notImplemented("resources that use a service connection") // the server asks the service
 }
 
-// repositoryAliases returns the aliases of the repositories of resources.
-func repositoryAliases(res *yaml.Node) []string {
-	var out []string
-	for _, r := range items(child(res, "repositories")) {
-		if a := child(r, "repository"); a != nil {
-			out = append(out, a.Value)
+// resourceAliases returns the aliases of resources, by kind.
+func resourceAliases(res *yaml.Node) map[string][]string {
+	out := map[string][]string{}
+	first := map[string]string{"repositories": "repository", "builds": "build", "packages": "package", "pipelines": "pipeline"}
+	for kind, key := range first {
+		for _, item := range items(child(res, kind)) {
+			if a := child(item, key); a != nil {
+				out[kind] = append(out[kind], a.Value)
+			}
 		}
 	}
 	return out

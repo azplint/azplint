@@ -28,8 +28,14 @@ type stepKind struct {
 	sorted bool
 	// dropEmpty: empty inputs are left out.
 	dropEmpty bool
-	// nonEmpty: the value of the first key and the inputs can't be empty.
-	nonEmpty bool
+	// nonEmpty: the value of the first key can't be empty; nonEmptyInputs:
+	// the inputs can't either.
+	nonEmpty, nonEmptyInputs bool
+	// noTask: the step is no task; it keeps its first key.
+	noTask bool
+	// moreInputs: the step can have inputs of its own, as a task does,
+	// which go after the others.
+	moreInputs bool
 	// canBeNone: with the value none the step never runs.
 	canBeNone bool
 	// dropProperties: the properties every step has are checked, but not
@@ -58,8 +64,11 @@ var stepKinds = map[string]stepKind{
 	"checkout":   {task: tasks.CheckoutID + "@1", input: "repository", inputs: checkoutInputs, canBeNone: true},
 	"download": {
 		task: tasks.DownloadID + "@1", input: "alias", inputs: []string{"artifact", "patterns"},
-		nonEmpty: true, canBeNone: true,
+		nonEmpty: true, nonEmptyInputs: true, canBeNone: true,
 	},
+	// Steps that download what resources give.
+	"downloadBuild": {input: "alias", inputs: []string{"artifact", "path", "patterns"}, nonEmpty: true, noTask: true, moreInputs: true},
+	"getPackage":    {input: "alias", inputs: []string{"path"}, nonEmpty: true, noTask: true},
 	"publish": {
 		task: "ecdc45f6-832d-4ad9-b52b-ee49e94659be@1", input: "path", inputs: []string{"artifact"}, rename: artifactName,
 		dropEmpty: true,
@@ -103,9 +112,6 @@ func (env *Env) readStep(n *yaml.Node) (*yaml.Node, error) {
 	if first.Value == "template" {
 		return nil, notImplemented("a template of steps here") // expand puts what it gives in its place
 	}
-	if slices.Contains(missingStepKinds, first.Value) {
-		return nil, notImplemented("a step of kind " + first.Value)
-	}
 	if first.Value == "task" {
 		return env.readTask(n)
 	}
@@ -119,13 +125,17 @@ func (env *Env) readStep(n *yaml.Node) (*yaml.Node, error) {
 	}
 
 	out := mappingNode()
-	add(out, plain("task"), plain(kind.task))
+	if kind.noTask {
+		add(out, copied(first), value)
+	} else {
+		add(out, plain("task"), plain(kind.task))
+	}
 	none := kind.canBeNone && strings.EqualFold(value.Value, "none")
 	if none {
 		add(out, plain("condition"), plain("false"))
 	}
 
-	inputs := mappingNode()
+	inputs, more := mappingNode(), mappingNode()
 	seen := keySet{}
 	seen.add(first.Value)
 	var errs errList
@@ -136,9 +146,15 @@ func (env *Env) readStep(n *yaml.Node) (*yaml.Node, error) {
 		case !seen.add(key.Value):
 			errs.add(env.errorf(key, msgAlreadyDefined, key.Value))
 		case slices.Contains(kind.inputs, key.Value):
-			input, err := env.readText(v, kind.nonEmpty)
+			input, err := env.readText(v, kind.nonEmptyInputs)
 			errs.add(err)
 			add(inputs, key, input)
+		case kind.moreInputs && key.Value == "inputs":
+			m, err := env.readStringMap(v)
+			errs.add(err)
+			if m != nil {
+				more = m
+			}
 		default:
 			property, err := env.readProperty(key, v)
 			errs.add(err)
@@ -151,7 +167,9 @@ func (env *Env) readStep(n *yaml.Node) (*yaml.Node, error) {
 	if err := errs.err(); err != nil {
 		return nil, err
 	}
-	add(out, plain("inputs"), kind.taskInputs(value, inputs))
+	all := kind.taskInputs(value, inputs)
+	all.Content = append(all.Content, more.Content...)
+	add(out, plain("inputs"), all)
 	return out, nil
 }
 

@@ -80,9 +80,13 @@ func (env *Env) readStages(n *yaml.Node) (*yaml.Node, error) {
 
 // readJobs reads a list of jobs.
 func (env *Env) readJobs(n *yaml.Node) (*yaml.Node, error) {
-	kinds := map[string]readPair{"job": env.jobProperty, "deployment": env.deploymentProperty}
+	kinds := map[string]readPair{"job": env.jobProperty, "deployment": env.deploymentProperty, "phase": env.phaseProperty}
 	return env.readList(n, func(item *yaml.Node) (*yaml.Node, error) {
-		return env.readFirstKey(item, kinds)
+		job, err := env.readFirstKey(item, kinds)
+		if err == nil && job != nil && job.Content[0].Value == "phase" { // the old form
+			return env.phaseToJob(job)
+		}
+		return job, err
 	})
 }
 
@@ -239,12 +243,52 @@ func (env *Env) readEnum(n *yaml.Node, values ...string) (*yaml.Node, error) {
 }
 
 // readJobVariables reads the variables of a job or a stage. expandJobs has
-// read them already, as those of the root are read.
+// read them already, as those of the root are read; those of the value of a
+// parameter are read here.
 func (env *Env) readJobVariables(n *yaml.Node) (*yaml.Node, error) {
-	if env.before {
+	switch {
+	case env.before:
 		return nil, env.checkVariablesForm(n)
+	case !env.parameter:
+		return n, nil
+	case n.Kind == yaml.MappingNode: // name: value becomes an item with both
+		pairs, err := env.readMapping(n, func(_, value *yaml.Node) (*yaml.Node, error) {
+			return env.readText(value, false)
+		})
+		out := sequenceNode()
+		for i := 0; i+1 < len(pairs.Content); i += 2 {
+			item := mappingNode()
+			add(item, plain("name"), pairs.Content[i])
+			add(item, plain("value"), pairs.Content[i+1])
+			out.Content = append(out.Content, item)
+		}
+		return out, err
 	}
-	return n, nil
+	kinds := map[string]readPair{
+		"name": func(key, value *yaml.Node) (*yaml.Node, error) {
+			switch key.Value {
+			case "name":
+				return env.readText(value, true)
+			case "value":
+				return env.readText(value, false)
+			case "readonly":
+				return env.readBoolean(value)
+			}
+			return nil, env.errorf(key, msgUnexpectedValue, key.Value)
+		},
+		"group": func(key, value *yaml.Node) (*yaml.Node, error) {
+			if key.Value != "group" {
+				return nil, env.errorf(key, msgUnexpectedValue, key.Value)
+			}
+			return env.readText(value, true)
+		},
+	}
+	return env.readList(n, func(item *yaml.Node) (*yaml.Node, error) {
+		if isTemplateRef(item) {
+			return nil, notImplemented("a template of variables in the value of a parameter")
+		}
+		return env.readFirstKey(item, kinds)
+	})
 }
 
 // readTemplateContext reads a mapping of anything, kept as it is but with every
@@ -281,14 +325,20 @@ func (env *Env) readPool(n *yaml.Node) (*yaml.Node, error) {
 		case "name", "vmImage":
 			return env.readText(value, true)
 		case "demands":
-			if value.Kind == yaml.ScalarNode {
-				demand, err := env.readDemand(value)
-				return sequenceNode(demand), err
-			}
-			return env.readList(value, env.readDemand)
+			return env.readDemands(value)
 		}
 		return copiedAll(value), nil
 	})
+}
+
+// readDemands reads the demands of a pool: one, which becomes a list of one,
+// or a list.
+func (env *Env) readDemands(n *yaml.Node) (*yaml.Node, error) {
+	if n.Kind == yaml.ScalarNode {
+		demand, err := env.readDemand(n)
+		return sequenceNode(demand), err
+	}
+	return env.readList(n, env.readDemand)
 }
 
 // demandRE is the form of a demand: a name, or a name, -equals and a value.

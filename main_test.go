@@ -26,7 +26,7 @@ func TestRun(t *testing.T) {
 	notYAML := write("not.yml", "steps: [\n")
 	serverTask := write("server.yml", "steps:\n  - task: Delay@1\n")
 	broken := write("broken.yml", "{steps: []}\nfoo: 1\n")
-	unsupported := write("phases.yml", "phases: [{phase: p, steps: [{script: a}]}]\n")
+	unsupported := write("nested.yml", "steps: [{template: nested.yml}]\n")
 
 	tests := []struct {
 		name           string
@@ -46,7 +46,7 @@ func TestRun(t *testing.T) {
 		{"bad flag", []string{"expand", "--param", "p", expression}, exitFailed, "", "want name=value"},
 		{"invalid", []string{"expand", invalid}, exitInvalid, "", "/invalid.yml (Line: 2, Col: 5): Unexpected value 'scrip'"},
 		{"not YAML", []string{"expand", notYAML}, exitInvalid, "", "not.yml: yaml:"},
-		{"unsupported", []string{"expand", unsupported}, exitUnsupported, "", "not implemented yet: phases"},
+		{"unsupported", []string{"expand", unsupported}, exitUnsupported, "", "not implemented yet: templates nested"},
 		{"no file", []string{"expand", filepath.Join(dir, "none.yml")}, exitFailed, "", "none.yml"},
 		{"help", []string{"--help"}, exitOK, "usage:", ""},
 		{"help after the command", []string{"expand", "--help"}, exitOK, "usage:", ""},
