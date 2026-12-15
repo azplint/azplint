@@ -21,19 +21,19 @@ stages:
         script: system.culture=en-US
     - task: CmdLine@2
       inputs:
-        script: system.collectionId=d8ddbb4f-4b04-43b4-9fb5-5323624f02c8
+        script: system.collectionId=33333333-3333-3333-3333-333333333333
     - task: CmdLine@2
       inputs:
-        script: system.collectionUri=https://dev.azure.com/project/
+        script: system.collectionUri=https://dev.azure.com/org/
     - task: CmdLine@2
       inputs:
-        script: system.teamFoundationCollectionUri=https://dev.azure.com/project/
+        script: system.teamFoundationCollectionUri=https://dev.azure.com/org/
     - task: CmdLine@2
       inputs:
-        script: system.taskDefinitionsUri=https://dev.azure.com/project/
+        script: system.taskDefinitionsUri=https://dev.azure.com/org/
     - task: CmdLine@2
       inputs:
-        script: system.teamProject=pipelines
+        script: system.teamProject=project
     - task: CmdLine@2
       inputs:
         script: system.teamProjectId=11111111-1111-1111-1111-111111111111
@@ -45,7 +45,7 @@ stages:
         script: build.definitionName=pipelines-ci
     - task: CmdLine@2
       inputs:
-        script: build.repository.id=1ee61b40-1b00-4605-92fe-a3ef7099587b
+        script: build.repository.id=44444444-4444-4444-4444-444444444444
     - task: CmdLine@2
       inputs:
         script: build.repository.name=pipelines

@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"io/fs"
+	"maps"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -174,9 +175,22 @@ func expandFile(path, name string) (*yaml.Node, error) {
 	if entries, err := os.ReadDir(filepath.Dir(path)); err == nil && slices.ContainsFunc(entries, isTemplateFile) {
 		branch = "refs/heads/case/template/" + name
 	}
+	// What azplint expand --org adds, as the organization has it.
+	system := SystemVariables(branch, "<commit>")
+	maps.Copy(system, map[string]string{
+		"System.TeamProject":                 "project",
+		"System.TeamProjectId":               "11111111-1111-1111-1111-111111111111",
+		"System.CollectionId":                "33333333-3333-3333-3333-333333333333",
+		"System.CollectionUri":               "https://dev.azure.com/org/",
+		"System.TeamFoundationCollectionUri": "https://dev.azure.com/org/",
+		"System.TaskDefinitionsUri":          "https://dev.azure.com/org/",
+		"Build.Repository.Id":                "44444444-4444-4444-4444-444444444444",
+		"Build.Repository.Name":              "pipelines",
+		"Build.Repository.Uri":               caseRepository,
+	})
 	return Expand(data, &Env{
 		File:       "/azure-pipelines.yml",
-		System:     SystemVariables(branch, "<commit>"),
+		System:     system,
 		Parameters: run.TemplateParameters,
 		// The environment of the organization the cases were taken from.
 		Organization:   caseOrganization,

@@ -95,7 +95,7 @@ func (env *Env) readParameter(n *yaml.Node) (parameter, error) {
 		case "type":
 			p.kind, err = env.literalText(value, true)
 			// legacyObject is a type of templates only.
-			if err == nil && (!isParameterType(p.kind) || p.kind == "legacyObject" && env.nesting == 0) {
+			if err == nil && (!isParameterType(p.kind) || p.kind == "legacyObject" && env.depth == 0) {
 				err = env.errorf(value, msgUnexpectedValue, p.kind)
 			}
 		case "default":

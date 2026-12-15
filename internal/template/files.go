@@ -47,10 +47,15 @@ const (
 	// maxOpens is how many templates azplint opens in all. A file that refers
 	// to itself many times would make it work for ever.
 	maxOpens = 1000
-	// maxNesting is how deep azplint follows templates. The server's limit is
-	// on the depth of objects, which the files' contents add to (100 in
-	// all); this many files stay well below it.
-	maxNesting = 10
+	// The server fails with "Maximum object depth exceeded" past an object
+	// depth of maxDepth, which the files of a chain of templates add to: each
+	// by the mappings, sequences and directives open around its reference
+	// (2 for a template in a list of the root, 3 with items after it, 1 for
+	// extends), then the file's own nesting. The checks of a deep file can
+	// fail some levels before (dep_* cases). azplint counts the depth from
+	// above and doesn't expand within depthMargin of the limit.
+	maxDepth    = 100
+	depthMargin = 12
 )
 
 // fileState is what all the files of one pipeline share.
@@ -77,6 +82,56 @@ type fileState struct {
 	// before one was opened, with the error checkErr.
 	checkedUpTo int
 	checkErr    error
+	// depthOf is depthAt of the nodes of the files read (recordDepths).
+	depthOf map[*yaml.Node]int
+}
+
+// depthAt returns how many mappings, sequences and directives are open
+// around a node of a file: those around the node it was made from, if it is a
+// copy. One unknown counts as deep.
+func (s *fileState) depthAt(n *yaml.Node) int {
+	for from := n; from != nil; from = from.Alias {
+		if d, ok := s.depthOf[from]; ok {
+			return d
+		}
+	}
+	return depthMargin
+}
+
+// recordDepths records depthAt of the nodes under n, which d are open around.
+func (s *fileState) recordDepths(n *yaml.Node, d int) {
+	if s.depthOf == nil {
+		s.depthOf = map[*yaml.Node]int{}
+	}
+	s.depthOf[n] = d
+	inside := d
+	if n.Kind == yaml.MappingNode || n.Kind == yaml.SequenceNode {
+		inside++
+	}
+	for i, c := range n.Content {
+		if n.Kind == yaml.MappingNode && i%2 == 1 && keyDirective(n.Content[i-1]) != nil {
+			s.recordDepths(c, inside+1) // the directive's state
+		} else {
+			s.recordDepths(c, inside)
+		}
+	}
+}
+
+// nesting returns how deep the mappings, sequences and directives of n go,
+// n included.
+func nesting(n *yaml.Node) int {
+	deepest := 0
+	for i, c := range n.Content {
+		d := nesting(c)
+		if n.Kind == yaml.MappingNode && i%2 == 1 && keyDirective(n.Content[i-1]) != nil {
+			d++
+		}
+		deepest = max(deepest, d)
+	}
+	if n.Kind == yaml.MappingNode || n.Kind == yaml.SequenceNode {
+		deepest++
+	}
+	return deepest
 }
 
 // endError is an error after which the server lists no other.
@@ -242,8 +297,6 @@ func (env *Env) openFile(item *yaml.Node, keys []string) (t *Env, root, passed *
 		return nil, nil, nil, notImplemented("templates without the files of the repository")
 	case env.shared.failed || env.walk != nil && env.shared.closedAfter > 0 && env.walk.turns > env.shared.closedAfter:
 		return nil, nil, nil, nil
-	case env.nesting >= maxNesting:
-		return nil, nil, nil, notImplemented(fmt.Sprintf("templates nested more than %d deep", maxNesting))
 	}
 	if env.shared.opens++; env.shared.opens > maxOpens {
 		return nil, nil, nil, notImplemented(fmt.Sprintf("more than %d templates", maxOpens))
@@ -260,6 +313,16 @@ func (env *Env) openFile(item *yaml.Node, keys []string) (t *Env, root, passed *
 		env.shared.failed = true
 		return nil, nil, nil, err
 	}
+	// The depth at which the file is read: what is open around its
+	// reference, and one more for an item after it, but for extends.
+	cost := env.shared.depthAt(item)
+	if !slices.Equal(keys, extendsKeys) {
+		cost++
+	}
+	if env.depth+cost+nesting(root)+depthMargin > maxDepth {
+		return nil, nil, nil, notImplemented("templates nested close to the server's limit of object depth")
+	}
+	env.shared.recordDepths(root, 0)
 
 	t = &Env{
 		File:           p,
@@ -271,7 +334,7 @@ func (env *Env) openFile(item *yaml.Node, keys []string) (t *Env, root, passed *
 		OpenRepository: env.OpenRepository,
 		shared:         env.shared,
 		walk:           env.walk,
-		nesting:        env.nesting + 1,
+		depth:          env.depth + cost,
 	}
 	t.start()
 	before := *t

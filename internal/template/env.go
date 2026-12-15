@@ -63,8 +63,8 @@ type Env struct {
 	aliases map[string][]string // the aliases of resources, by kind
 	// macros replaces the macros in the name of an environment
 	// (environmentMacros).
-	macros  func(string) (string, error)
-	nesting int // how many templates deep the file is
+	macros func(string) (string, error)
+	depth  int // the object depth the files around this one add (maxDepth)
 	// list is the section whose list expand is at: steps, jobs or stages.
 	// An item of it can refer to a template of that section.
 	list string
