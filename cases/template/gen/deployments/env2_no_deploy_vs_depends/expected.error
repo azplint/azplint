@@ -1,0 +1,3 @@
+PipelineValidationException
+Deployment strategy should contain life cycle hook of type 'Deploy'
+Job j depends on unknown job x.

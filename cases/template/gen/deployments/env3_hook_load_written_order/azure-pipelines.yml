@@ -1,0 +1,6 @@
+trigger: none
+pr: none
+jobs:
+  - deployment: d
+    environment: env1
+    strategy: {runOnce: {routeTraffic: {steps: [{script: a, timeoutInMinutes: y}]}, deploy: {steps: [{script: a, timeoutInMinutes: x}]}}}

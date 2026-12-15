@@ -1,0 +1,43 @@
+trigger:
+  enabled: false
+pr:
+  enabled: false
+stages:
+- stage: __default
+  jobs:
+  - deployment: d
+    environment:
+      name: env1
+    strategy:
+      runOnce:
+        preDeploy:
+          steps:
+          - task: CmdLine@2
+            inputs:
+              script: a
+        deploy:
+          steps:
+          - task: CmdLine@2
+            inputs:
+              script: b
+        routeTraffic:
+          steps:
+          - task: CmdLine@2
+            inputs:
+              script: c
+        postRouteTraffic:
+          steps:
+          - task: CmdLine@2
+            inputs:
+              script: d
+        on:
+          failure:
+            steps:
+            - task: CmdLine@2
+              inputs:
+                script: e
+          success:
+            steps:
+            - task: CmdLine@2
+              inputs:
+                script: f

@@ -1,0 +1,3 @@
+PipelineValidationException
+Failed to parse canary strategy increments. Ensure increments input is an array of integers. For e.g.: [ 10, 20 ]
+Deployment strategy should contain life cycle hook of type 'Deploy'

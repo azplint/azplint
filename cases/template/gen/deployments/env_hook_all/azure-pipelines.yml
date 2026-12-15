@@ -1,0 +1,6 @@
+trigger: none
+pr: none
+jobs:
+  - deployment: d
+    environment: env1
+    strategy: {runOnce: {preDeploy: {steps: [{script: a}]}, deploy: {steps: [{script: b}]}, routeTraffic: {steps: [{script: c}]}, postRouteTraffic: {steps: [{script: d}]}, on: {failure: {steps: [{script: e}]}, success: {steps: [{script: f}]}}}}

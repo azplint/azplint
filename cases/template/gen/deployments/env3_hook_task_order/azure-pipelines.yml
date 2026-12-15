@@ -1,0 +1,6 @@
+trigger: none
+pr: none
+jobs:
+  - deployment: d
+    environment: env1
+    strategy: {runOnce: {routeTraffic: {steps: [{task: Nope@1}]}, deploy: {steps: [{task: Nope@2}]}}}

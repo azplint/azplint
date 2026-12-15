@@ -1,0 +1,2 @@
+PipelineValidationException
+Canary strategy increments should be in strictly increasing order. For e.g.: inputs like [ 10, 10 ] (or) [ 20, 10 ] are invalid

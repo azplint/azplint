@@ -1,0 +1,8 @@
+trigger: none
+pr: none
+jobs:
+  - deployment: d
+    environment: env1
+    strategy: {runOnce: {}}
+  - job: a-b
+    steps: [{script: a}]

@@ -1,6 +1,7 @@
 package template
 
 import (
+	"strconv"
 	"strings"
 
 	"go.yaml.in/yaml/v3"
@@ -44,4 +45,25 @@ func (env *Env) readStringMap(n *yaml.Node) (*yaml.Node, error) {
 	return env.readMapping(n, func(_, value *yaml.Node) (*yaml.Node, error) {
 		return env.readText(value, false)
 	})
+}
+
+// readTextList reads a list of strings.
+func (env *Env) readTextList(n *yaml.Node, nonEmpty bool) (*yaml.Node, error) {
+	return env.readList(n, func(item *yaml.Node) (*yaml.Node, error) { return env.readText(item, nonEmpty) })
+}
+
+// readNamed reads a scalar that names something, which the server writes as a
+// mapping with one key: "pool: x" becomes "pool: {name: x}".
+func (env *Env) readNamed(n *yaml.Node, key string) (*yaml.Node, error) {
+	name, err := env.readText(n, true)
+	out := mappingNode()
+	add(out, plain(key), name)
+	return out, err
+}
+
+// int32Value converts s to an integer as the server does: decimal digits with
+// an optional sign, in the range of an Int32.
+func int32Value(s string) (int64, bool) {
+	n, err := strconv.ParseInt(s, 10, 32)
+	return n, err == nil
 }

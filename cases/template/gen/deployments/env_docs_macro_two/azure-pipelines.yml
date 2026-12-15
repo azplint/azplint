@@ -1,0 +1,13 @@
+trigger: none
+pr: none
+variables:
+  e: a
+  f: b
+jobs:
+  - deployment: d
+    environment: $(e)$(f)
+    strategy:
+      runOnce:
+        deploy:
+          steps:
+            - script: a

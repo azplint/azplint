@@ -1,0 +1,10 @@
+trigger: none
+pr: none
+jobs:
+  - deployment: d
+    environment: x-$(Build.Reason)
+    strategy:
+      runOnce:
+        deploy:
+          steps:
+            - script: a

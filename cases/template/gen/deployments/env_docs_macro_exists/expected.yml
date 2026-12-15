@@ -1,0 +1,20 @@
+trigger:
+  enabled: false
+pr:
+  enabled: false
+variables:
+- name: e
+  value: env1
+stages:
+- stage: __default
+  jobs:
+  - deployment: d
+    environment:
+      name: $(e)
+    strategy:
+      runOnce:
+        deploy:
+          steps:
+          - task: CmdLine@2
+            inputs:
+              script: a

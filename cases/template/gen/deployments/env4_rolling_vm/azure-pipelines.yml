@@ -1,0 +1,6 @@
+trigger: none
+pr: none
+jobs:
+  - deployment: d
+    environment: env1.azp-vm1
+    strategy: {rolling: {deploy: {steps: [{script: a}]}}}

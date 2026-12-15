@@ -1,0 +1,2 @@
+PipelineValidationException
+Rolling value should be positive integer. Provided maxParallel '-1' is not valid

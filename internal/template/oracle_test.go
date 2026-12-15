@@ -75,6 +75,8 @@ func expandFile(path string) (*yaml.Node, error) {
 		File:       "/azure-pipelines.yml",
 		System:     SystemVariables("refs/heads/main", "<commit>"),
 		Parameters: run.TemplateParameters,
+		// The environment of the organization the cases were taken from.
+		Environments: map[string][]string{"env1": {"azp-vm1", "azp-vm2", "default"}},
 	})
 }
 

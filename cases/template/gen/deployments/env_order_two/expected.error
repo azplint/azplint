@@ -1,0 +1,3 @@
+PipelineValidationException
+Job d1: Environment nope1 could not be found. The environment does not exist or has not been authorized for use.
+Job d2: Environment nope2 could not be found. The environment does not exist or has not been authorized for use.

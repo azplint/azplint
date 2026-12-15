@@ -1,0 +1,2 @@
+PipelineValidationException
+Job d: Environment nope10 could not be found. The environment does not exist or has not been authorized for use.

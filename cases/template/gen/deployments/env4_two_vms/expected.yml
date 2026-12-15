@@ -1,0 +1,27 @@
+trigger:
+  enabled: false
+pr:
+  enabled: false
+stages:
+- stage: __default
+  jobs:
+  - deployment: d1
+    environment:
+      name: env1.azp-vm1
+    strategy:
+      runOnce:
+        deploy:
+          steps:
+          - task: CmdLine@2
+            inputs:
+              script: a
+  - deployment: d2
+    environment:
+      name: env1.azp-vm2
+    strategy:
+      runOnce:
+        deploy:
+          steps:
+          - task: CmdLine@2
+            inputs:
+              script: a

@@ -1,0 +1,3 @@
+PipelineValidationException
+Job d: Environment nope could not be found. The environment does not exist or has not been authorized for use.
+Stage s2 depends on unknown stage x.

@@ -1,0 +1,6 @@
+trigger: none
+pr: none
+jobs:
+  - deployment: d
+    environment: env1
+    strategy: {canary: {increments: [], deploy: {steps: [{script: a}]}}}

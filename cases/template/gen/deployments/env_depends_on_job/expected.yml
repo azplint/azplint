@@ -1,0 +1,24 @@
+trigger:
+  enabled: false
+pr:
+  enabled: false
+stages:
+- stage: __default
+  jobs:
+  - job: j
+    steps:
+    - task: CmdLine@2
+      inputs:
+        script: a
+  - deployment: d
+    dependsOn:
+    - j
+    environment:
+      name: env1
+    strategy:
+      runOnce:
+        deploy:
+          steps:
+          - task: CmdLine@2
+            inputs:
+              script: a

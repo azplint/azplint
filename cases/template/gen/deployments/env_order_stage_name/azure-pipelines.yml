@@ -1,0 +1,16 @@
+trigger: none
+pr: none
+stages:
+  - stage: s1
+    jobs:
+      - deployment: d
+        environment: nope
+        strategy: {runOnce: {deploy: {steps: [{script: a}]}}}
+  - stage: s2
+    jobs:
+      - job: j
+        steps: [{script: a}]
+  - stage: a-b
+    jobs:
+      - job: j
+        steps: [{script: a}]

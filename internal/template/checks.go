@@ -36,7 +36,7 @@ func (env *Env) checkValues(steps []*yaml.Node) errList {
 					errs.add(env.errorf(value, "Task reference must be in the format <NAME>@<MAJOR_VERSION> or <NAME>@<MAJOR_VERSION.MINOR_VERSION.PATCH_VERSION>. For example MyTask@2 or MyTask@2.3.1. The following task reference format is invalid: '%s'", value.Value))
 				}
 			case "retryCountOnTaskFailure", "timeoutInMinutes":
-				if _, err := strconv.ParseInt(value.Value, 10, 32); err != nil {
+				if _, ok := int32Value(value.Value); !ok {
 					errs.add(env.errorf(value, msgNotInteger, value.Value))
 				}
 			}
@@ -50,16 +50,22 @@ func (env *Env) checkValues(steps []*yaml.Node) errList {
 func versionFits(task string) bool {
 	_, version, _ := strings.Cut(task, "@")
 	for part := range strings.SplitSeq(version, ".") {
-		if _, err := strconv.ParseInt(part, 10, 32); err != nil {
+		if _, ok := int32Value(part); !ok {
 			return false
 		}
 	}
 	return true
 }
 
+// stepChecks say how the steps of a job are checked.
+type stepChecks struct {
+	server       bool // the job runs on the server, so its tasks must be able to run there
+	noConditions bool // conditions aren't checked: in the hooks of a deployment
+}
+
 // checkSteps checks the tasks, conditions, names and repositories of the steps
 // of the job named job.
-func (env *Env) checkSteps(job string, steps []*yaml.Node, server bool) error {
+func (env *Env) checkSteps(job string, steps []*yaml.Node, c stepChecks) error {
 	var errs, repositoryErrs errList // the server lists repositories last
 	names := keySet{}
 	for _, step := range steps {
@@ -68,11 +74,11 @@ func (env *Env) checkSteps(job string, steps []*yaml.Node, server bool) error {
 		}
 		name := text(step, "name")
 		task, err := findTask(text(step, "task"), job, name)
-		if err == nil && server && !task.Server {
+		if err == nil && c.server && !task.Server {
 			errs.add(serverErrorf("'%s' is a server job, but contains task '%s' which can only run on agents.", job, task.Name))
 			continue
 		}
-		if err == nil && !server && !task.Agent {
+		if err == nil && !c.server && !task.Agent {
 			// The server gives the full version, which changes with its releases.
 			errs.add(serverErrorf("Job %s: Step %s references task '%s' at version '%d' which is not valid for the given job target.", job, name, task.Name, task.Major))
 			continue // nothing else of the step is checked
@@ -85,7 +91,7 @@ func (env *Env) checkSteps(job string, steps []*yaml.Node, server bool) error {
 			env.WarnTask(err)
 		}
 
-		if condition := text(step, "condition"); condition != "" {
+		if condition := text(step, "condition"); condition != "" && !c.noConditions {
 			if err := checkCondition(condition); err != nil {
 				errs.add(serverErrorf("Job %s: Step %s specifies condition %s which is not valid. Reason: %v", job, name, condition, err))
 			}
@@ -176,6 +182,9 @@ func (env *Env) checkPipeline(p pipeline) error {
 			}
 		}
 		for _, job := range jobsOf(stage) {
+			if isDeployment(job) {
+				errs.add(env.checkEnvironmentValues(job))
+			}
 			if c := child(job, "container"); c != nil && child(c, "alias") == nil && text(c, "image") == "" {
 				// The server names the container with an id it makes anew.
 				errs.add(serverErrorf(msgLoading+"'image' key is not defined for Docker hub container resource: %s", newID()))
@@ -190,6 +199,15 @@ func (env *Env) checkPipeline(p pipeline) error {
 	}
 	if err := checkRuntimeVariables(p.variables); err != nil {
 		return err
+	}
+	for _, stage := range stages {
+		for _, job := range jobsOf(stage) {
+			if isDeployment(job) {
+				if err := checkDeploymentLoads(job); err != nil {
+					return err
+				}
+			}
+		}
 	}
 	for _, stage := range stages {
 		if err := checkJobCondition(stage); err != nil {
@@ -225,7 +243,7 @@ func (env *Env) checkNames(stages []*yaml.Node) error {
 		jobs := jobsOf(stage)
 		names := make([]string, len(jobs))
 		for j, job := range jobs {
-			names[j] = text(job, "job")
+			names[j] = jobName(job)
 		}
 		label := func(job string) string { return "Stage " + name + " job " + job }
 		repeated := "Stage " + name + " job %s appears more than once. Job names must be unique within a stage."
@@ -249,9 +267,12 @@ func (env *Env) checkNames(stages []*yaml.Node) error {
 				name = fmt.Sprintf("Job%d", unnamed)
 			}
 			errs.add(checkUses(name, child(job, "uses")))
-			if steps := child(job, "steps"); steps != nil {
-				errs.add(env.checkSteps(name, steps.Content, isServerJob(job)))
+			if isDeployment(job) {
+				errs.add(env.checkEnvironment(name, child(job, "environment")))
+				errs.add(checkStrategy(child(job, "strategy")))
 			}
+			checks := stepChecks{server: isServerJob(job), noConditions: isDeployment(job)}
+			errs.add(env.checkSteps(name, jobSteps(job), checks))
 		}
 		if !jobsRepeat {
 			deps := make([][]string, len(jobs))
@@ -323,7 +344,7 @@ func (env *Env) checkRuntimeInteger(n *yaml.Node) error {
 	if n == nil || isRuntime(n.Value) {
 		return env.checkRuntimeValue(n)
 	}
-	if _, err := strconv.ParseInt(n.Value, 10, 32); err != nil {
+	if _, ok := int32Value(n.Value); !ok {
 		return env.errorf(n, msgNotInteger, n.Value)
 	}
 	return nil

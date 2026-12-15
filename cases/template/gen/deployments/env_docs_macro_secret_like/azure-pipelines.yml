@@ -1,0 +1,12 @@
+trigger: none
+pr: none
+variables:
+  secret.e: nope8
+jobs:
+  - deployment: d
+    environment: $(secret.e)
+    strategy:
+      runOnce:
+        deploy:
+          steps:
+            - script: a

@@ -1,0 +1,9 @@
+trigger: none
+pr: none
+jobs:
+  - deployment: d
+    environment: env1
+    strategy: {runOnce: {deploy: {steps: [{script: a, timeoutInMinutes: x}]}}}
+  - deployment: d2
+    environment: env1
+    strategy: {runOnce: {deploy: {steps: [{script: a, retryCountOnTaskFailure: y}]}}}

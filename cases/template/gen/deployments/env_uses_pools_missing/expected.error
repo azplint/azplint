@@ -1,0 +1,2 @@
+PipelineValidationException
+Job 'j' references the pool 'nope' which does not exist or is not authorized for use.

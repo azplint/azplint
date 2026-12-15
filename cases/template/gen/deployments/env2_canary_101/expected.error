@@ -1,0 +1,2 @@
+PipelineValidationException
+Canary strategy increments should contain a value less than 100.

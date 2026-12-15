@@ -1,0 +1,9 @@
+trigger: none
+pr: none
+jobs:
+  - deployment: d
+    environment: nope
+    strategy: {runOnce: {deploy: {steps: [{script: a}]}}}
+  - job: j
+    timeoutInMinutes: x
+    steps: [{script: a}]

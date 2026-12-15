@@ -1,0 +1,3 @@
+PipelineValidationException
+An error occurred while loading the YAML build pipeline. The string must have at least one character.
+Parameter name: environmentName

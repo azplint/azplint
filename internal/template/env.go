@@ -20,6 +20,10 @@ type Env struct {
 	// know, and the pipeline expands all the same: the task may come from an
 	// extension.
 	WarnTask func(error)
+	// Environments are the environments of the project, by name, each with
+	// the names of its resources. If nil, they aren't known, and the
+	// environment of a deployment isn't looked up.
+	Environments map[string][]string
 
 	// values are the names an expression can use: parameters, variables, and
 	// those of the loops around it.

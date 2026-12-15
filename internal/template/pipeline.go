@@ -208,13 +208,14 @@ func (env *Env) readRoot(root *yaml.Node) (pipeline, errList) {
 			errs = append(errs, found...)
 			add(p.out, copied(key), v)
 		case "container", "continueOnError", "services", "strategy", "workspace":
+			if (key.Value == "container" || key.Value == "services") && hasExpressionIn(value) {
+				// The server evaluates some of their values.
+				errs.add(notImplemented("an expression in the " + key.Value + " of the root"))
+				continue
+			}
 			v, found := env.readLiteral(value, func(n *yaml.Node) (*yaml.Node, error) {
 				return env.rootJobProperty(key, n)
 			})
-			if (key.Value == "container" || key.Value == "services") && hasExpressionIn(value) {
-				// The server evaluates some of their values.
-				found = errList{notImplemented("an expression in the " + key.Value + " of the root")}
-			}
 			errs = append(errs, found...)
 			add(p.job, copied(key), v)
 		default:

@@ -1,0 +1,6 @@
+trigger: none
+pr: none
+jobs:
+  - deployment: d
+    environment: {tags: a, name: env1.vm, resourceName: r}
+    strategy: {runOnce: {deploy: {steps: [{script: a}]}}}

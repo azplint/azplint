@@ -1,0 +1,9 @@
+trigger: none
+pr: none
+jobs:
+  - job: j
+    uses: {repositories: [x]}
+    steps: [{script: a}]
+  - deployment: d
+    environment: nope
+    strategy: {runOnce: {deploy: {steps: [{script: a}]}}}

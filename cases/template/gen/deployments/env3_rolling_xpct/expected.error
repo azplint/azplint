@@ -1,0 +1,2 @@
+PipelineValidationException
+Percentage rolling option should be within 1 to 100. Provided maxParallel 'x%' is not valid

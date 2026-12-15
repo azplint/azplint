@@ -1,0 +1,2 @@
+PipelineValidationException
+Failed to parse canary strategy increments. Ensure increments input is an array of integers. For e.g.: [ 10, 20 ]

@@ -1,0 +1,2 @@
+PipelineValidationException
+Job d: Resource vm does not exist in environment ENV1.

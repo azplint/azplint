@@ -1,0 +1,12 @@
+trigger: none
+pr: none
+variables:
+  e: nope1
+jobs:
+  - deployment: d
+    environment: ${{ variables.e }}
+    strategy:
+      runOnce:
+        deploy:
+          steps:
+            - script: a

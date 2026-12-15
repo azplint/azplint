@@ -1,0 +1,10 @@
+trigger:
+  enabled: false
+pr:
+  enabled: false
+stages:
+- stage: __default
+  jobs:
+  - deployment: d
+    environment:
+      name: env1

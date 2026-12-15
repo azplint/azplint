@@ -1,0 +1,20 @@
+trigger:
+  enabled: false
+pr:
+  enabled: false
+stages:
+- stage: __default
+  jobs:
+  - deployment: d
+    environment:
+      name: env1
+    strategy:
+      canary:
+        increments:
+        - 10
+        - 20
+        deploy:
+          steps:
+          - task: CmdLine@2
+            inputs:
+              script: a

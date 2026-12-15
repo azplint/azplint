@@ -1,0 +1,6 @@
+trigger: none
+pr: none
+jobs:
+  - deployment: d
+    environment: ENV1.azp-vm2
+    strategy: {runOnce: {deploy: {steps: [{script: a}]}}}

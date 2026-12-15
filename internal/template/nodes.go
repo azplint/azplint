@@ -100,6 +100,7 @@ func (env *Env) readMapping(n *yaml.Node, read func(key, value *yaml.Node) (*yam
 		return nil, err
 	}
 	out := mappingNode()
+	out.Line, out.Column = n.Line, n.Column // for errors found later
 	seen := keySet{}
 	var errs errList
 	for i := 0; i+1 < len(n.Content); i += 2 {

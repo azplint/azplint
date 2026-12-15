@@ -1,0 +1,3 @@
+PipelineValidationException
+Job d1: Resource vm does not exist in environment env1.
+Job d2: Environment nope could not be found. The environment does not exist or has not been authorized for use.

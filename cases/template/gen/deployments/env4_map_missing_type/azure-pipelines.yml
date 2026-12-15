@@ -1,0 +1,6 @@
+trigger: none
+pr: none
+jobs:
+  - deployment: d
+    environment: {name: env1, resourceName: azp-vm3, resourceType: VirtualMachine}
+    strategy: {runOnce: {deploy: {steps: [{script: a}]}}}

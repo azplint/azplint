@@ -66,15 +66,17 @@ func (env *Env) evaluateCollection(n *yaml.Node) (v *yaml.Node, ok bool) {
 
 // readStages reads a list of stages.
 func (env *Env) readStages(n *yaml.Node) (*yaml.Node, error) {
+	kinds := map[string]readPair{"stage": env.stageProperty}
 	return env.readList(n, func(item *yaml.Node) (*yaml.Node, error) {
-		return env.readFirstKey(item, "stage", env.stageProperty)
+		return env.readFirstKey(item, "stage", kinds)
 	})
 }
 
 // readJobs reads a list of jobs.
 func (env *Env) readJobs(n *yaml.Node) (*yaml.Node, error) {
+	kinds := map[string]readPair{"job": env.jobProperty, "deployment": env.deploymentProperty}
 	return env.readList(n, func(item *yaml.Node) (*yaml.Node, error) {
-		return env.readFirstKey(item, "job", env.jobProperty)
+		return env.readFirstKey(item, "job", kinds)
 	})
 }
 
@@ -96,9 +98,13 @@ func (env *Env) readList(n *yaml.Node, read func(item *yaml.Node) (*yaml.Node, e
 	return out, errs.err()
 }
 
-// readFirstKey reads a mapping whose first key must be kind, with every value
-// read by property.
-func (env *Env) readFirstKey(n *yaml.Node, kind string, property func(key, value *yaml.Node) (*yaml.Node, error)) (*yaml.Node, error) {
+// readPair reads the value of a key of a mapping.
+type readPair = func(key, value *yaml.Node) (*yaml.Node, error)
+
+// readFirstKey reads a mapping whose first key says what it is. kinds has the
+// reader of the values for each first key there can be; what names the items
+// in errors.
+func (env *Env) readFirstKey(n *yaml.Node, what string, kinds map[string]readPair) (*yaml.Node, error) {
 	if err := env.expectMapping(n); err != nil {
 		return nil, err
 	}
@@ -107,21 +113,30 @@ func (env *Env) readFirstKey(n *yaml.Node, kind string, property func(key, value
 	}
 	first := n.Content[0]
 	switch {
-	case env.stands(first, true):
-		return nil, errStands
 	case first.Value == "template":
-		return nil, notImplemented("a template of " + kind + "s")
-	case first.Value == "deployment" && kind == "job":
-		return nil, notImplemented("a deployment")
-	case first.Value != kind:
+		return nil, notImplemented("a template of " + what + "s")
+	case kinds[first.Value] == nil:
 		return nil, env.errorf(first, msgUnexpectedValue, first.Value)
 	}
-	return env.readMapping(n, property)
+	return env.readMapping(n, kinds[first.Value])
 }
 
 func (env *Env) jobProperty(key, value *yaml.Node) (*yaml.Node, error) {
 	switch key.Value {
-	case "job", "displayName", "condition":
+	case "job":
+		return env.readText(value, false)
+	case "steps":
+		return env.readSteps(value)
+	case "strategy":
+		return env.readStrategy(value)
+	}
+	return env.commonJobProperty(key, value)
+}
+
+// commonJobProperty reads a key that jobs and deployments both have.
+func (env *Env) commonJobProperty(key, value *yaml.Node) (*yaml.Node, error) {
+	switch key.Value {
+	case "displayName", "condition":
 		return env.readText(value, false)
 	case "continueOnError", "timeoutInMinutes", "cancelTimeoutInMinutes":
 		return env.readText(value, true) // checked once the pipeline is expanded
@@ -129,8 +144,6 @@ func (env *Env) jobProperty(key, value *yaml.Node) (*yaml.Node, error) {
 		return env.readDependsOn(value)
 	case "variables":
 		return env.readJobVariables(value)
-	case "steps":
-		return env.readSteps(value)
 	case "workspace":
 		return env.readMapping(value, func(key, value *yaml.Node) (*yaml.Node, error) {
 			if key.Value != "clean" {
@@ -146,8 +159,6 @@ func (env *Env) jobProperty(key, value *yaml.Node) (*yaml.Node, error) {
 		return env.readContainer(value)
 	case "services":
 		return env.readServices(value, true)
-	case "strategy":
-		return env.readStrategy(value)
 	case "uses":
 		return env.readUses(value)
 	}
@@ -191,7 +202,7 @@ func (env *Env) stageProperty(key, value *yaml.Node) (*yaml.Node, error) {
 // list of one, or a list of names. An empty name is an empty list.
 func (env *Env) readDependsOn(n *yaml.Node) (*yaml.Node, error) {
 	if n.Kind == yaml.SequenceNode {
-		return env.readList(n, func(item *yaml.Node) (*yaml.Node, error) { return env.readText(item, false) })
+		return env.readTextList(n, false)
 	}
 	name, err := env.readText(n, false)
 	if err != nil || name.Value == "" {
@@ -250,10 +261,7 @@ func copiedAll(n *yaml.Node) *yaml.Node {
 // other than these are kept as they are.
 func (env *Env) readPool(n *yaml.Node) (*yaml.Node, error) {
 	if n.Kind == yaml.ScalarNode {
-		name, err := env.readText(n, true)
-		out := mappingNode()
-		add(out, plain("name"), name)
-		return out, err
+		return env.readNamed(n, "name")
 	}
 	return env.readMapping(n, func(key, value *yaml.Node) (*yaml.Node, error) {
 		switch key.Value {
@@ -293,10 +301,7 @@ func (env *Env) readDemand(n *yaml.Node) (*yaml.Node, error) {
 // resource, which becomes "alias: alias", or a container of its own.
 func (env *Env) readContainer(n *yaml.Node) (*yaml.Node, error) {
 	if n.Kind == yaml.ScalarNode {
-		alias, err := env.readText(n, true)
-		out := mappingNode()
-		add(out, plain("alias"), alias)
-		return out, err
+		return env.readNamed(n, "alias")
 	}
 	if child(n, "alias") != nil { // the form that a name becomes
 		return env.readMapping(n, func(key, value *yaml.Node) (*yaml.Node, error) {
@@ -313,7 +318,7 @@ func (env *Env) readContainer(n *yaml.Node) (*yaml.Node, error) {
 		case "env":
 			return env.readStringMap(value)
 		case "ports", "volumes":
-			return env.readList(value, func(item *yaml.Node) (*yaml.Node, error) { return env.readText(item, false) })
+			return env.readTextList(value, false)
 		case "mapDockerSocket":
 			return env.readBoolean(value)
 		case "mountReadOnly":
@@ -393,7 +398,102 @@ func (env *Env) readUses(n *yaml.Node) (*yaml.Node, error) {
 		case "pools": // the server checks that they are in the organization
 			return nil, notImplemented("the pools a job uses")
 		case "repositories":
-			return env.readList(value, func(item *yaml.Node) (*yaml.Node, error) { return env.readText(item, false) })
+			return env.readTextList(value, false)
+		}
+		return nil, env.errorf(key, msgUnexpectedValue, key.Value)
+	})
+}
+
+// deploymentProperty reads a key of a deployment: a job that runs the hooks of
+// its strategy, in an environment.
+func (env *Env) deploymentProperty(key, value *yaml.Node) (*yaml.Node, error) {
+	switch key.Value {
+	case "deployment":
+		return env.readText(value, false)
+	case "environment":
+		return env.readEnvironment(value)
+	case "strategy":
+		return env.readDeploymentStrategy(value)
+	}
+	return env.commonJobProperty(key, value)
+}
+
+// readEnvironment reads the environment of a deployment: a name, which becomes
+// "name: name", or a mapping.
+func (env *Env) readEnvironment(n *yaml.Node) (*yaml.Node, error) {
+	if n.Kind == yaml.ScalarNode {
+		return env.readNamed(n, "name")
+	}
+	return env.readMapping(n, func(key, value *yaml.Node) (*yaml.Node, error) {
+		switch key.Value {
+		case "name", "resourceName", "resourceType", "resourceId", "tags":
+			return env.readText(value, true)
+		}
+		return nil, env.errorf(key, msgUnexpectedValue, key.Value)
+	})
+}
+
+// readDeploymentStrategy reads how a deployment runs: once, rolling or canary,
+// each with its hooks. It can be empty.
+func (env *Env) readDeploymentStrategy(n *yaml.Node) (*yaml.Node, error) {
+	if n.Kind == yaml.MappingNode && len(n.Content) == 0 {
+		return mappingNode(), nil
+	}
+	if err := env.expectMapping(n); err != nil {
+		return nil, err
+	}
+	first := n.Content[0]
+	if env.stands(first, true) {
+		return nil, errStands
+	}
+	if !slices.Contains([]string{"runOnce", "rolling", "canary"}, first.Value) {
+		return nil, env.errorf(first, msgUnexpectedValue, first.Value)
+	}
+	return env.readMapping(n, func(key, value *yaml.Node) (*yaml.Node, error) {
+		if key.Value != first.Value {
+			return nil, env.errorf(key, msgUnexpectedValue, key.Value)
+		}
+		return env.readHooks(value, first.Value)
+	})
+}
+
+// hookNames are the hooks of a deployment strategy, with their names in the
+// server's messages; onHookNames are those under on.
+var (
+	hookNames   = map[string]string{"preDeploy": "PreDeploy", "deploy": "Deploy", "routeTraffic": "RouteTraffic", "postRouteTraffic": "PostRouteTraffic"}
+	onHookNames = map[string]string{"failure": "OnFailure", "success": "OnSuccess"}
+)
+
+// readHooks reads the hooks of a strategy of the given kind, and its options.
+func (env *Env) readHooks(n *yaml.Node, kind string) (*yaml.Node, error) {
+	return env.readMapping(n, func(key, value *yaml.Node) (*yaml.Node, error) {
+		switch {
+		case key.Value == "on":
+			return env.readMapping(value, func(key, value *yaml.Node) (*yaml.Node, error) {
+				if onHookNames[key.Value] == "" {
+					return nil, env.errorf(key, msgUnexpectedValue, key.Value)
+				}
+				return env.readHook(value)
+			})
+		case hookNames[key.Value] != "":
+			return env.readHook(value)
+		case kind == "rolling" && key.Value == "maxParallel":
+			return env.readText(value, true)
+		case kind == "canary" && key.Value == "increments":
+			return env.readTextList(value, true)
+		}
+		return nil, env.errorf(key, msgUnexpectedValue, key.Value)
+	})
+}
+
+// readHook reads a hook: its steps, and the pool they run in.
+func (env *Env) readHook(n *yaml.Node) (*yaml.Node, error) {
+	return env.readMapping(n, func(key, value *yaml.Node) (*yaml.Node, error) {
+		switch key.Value {
+		case "steps":
+			return env.readSteps(value)
+		case "pool":
+			return env.readPool(value)
 		}
 		return nil, env.errorf(key, msgUnexpectedValue, key.Value)
 	})

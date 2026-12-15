@@ -1,0 +1,4 @@
+jobs:
+  - deployment: d
+    environment: nope
+    strategy: {runOnce: {deploy: {steps: [{script: a}]}}}
