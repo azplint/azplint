@@ -7,6 +7,7 @@ import (
 	"reflect"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/azplint/azplint/internal/template"
 )
@@ -164,5 +165,45 @@ func TestNew(t *testing.T) {
 		if _, err := New(tt.org, "p", tt.token); (err == nil) != tt.ok {
 			t.Errorf("%s, token %q: error %v", tt.org, tt.token, err)
 		}
+	}
+}
+
+// TestOffline: an offline client gives what a client with the same cache was
+// answered, the lists in parts too, and nothing else.
+func TestOffline(t *testing.T) {
+	s := server(t)
+	defer s.Close()
+	cache := t.TempDir()
+	c, err := New(s.URL+"/org", "my project", "secret")
+	if err != nil {
+		t.Fatal(err)
+	}
+	c.Cache = cache
+	online, err := c.Organization()
+	if err != nil {
+		t.Fatal(err)
+	}
+	s.Close() // asking it would fail
+
+	off, err := Offline(s.URL+"/org/", "my project")
+	if err != nil {
+		t.Fatal(err)
+	}
+	off.Cache = cache
+	got, err := off.Organization()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !reflect.DeepEqual(got, online) {
+		t.Errorf("got  %+v\nwant %+v", got, online)
+	}
+	if off.Fetched.IsZero() || time.Since(off.Fetched) > time.Minute {
+		t.Errorf("fetched %v", off.Fetched)
+	}
+	if _, err := off.Tasks(false); err == nil || !strings.Contains(err.Error(), "never fetched") {
+		t.Errorf("tasks never fetched: %v", err)
+	}
+	if _, err := Offline("dev.azure.com/name", "p"); err == nil {
+		t.Error("no error for an address without https://")
 	}
 }

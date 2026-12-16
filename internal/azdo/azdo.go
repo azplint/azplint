@@ -1,10 +1,13 @@
 // Package azdo asks an Azure DevOps organization what azplint checks a pipeline
 // against: its tasks, and what its project has.
 //
-// The token goes to the organization's host only, over https.
+// The token goes to the organization's host only, over https. The answers may
+// be kept in a cache, for a client that asks nothing.
 package azdo
 
 import (
+	"crypto/sha256"
+	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -12,28 +15,36 @@ import (
 	"net"
 	"net/http"
 	"net/url"
+	"os"
+	"path/filepath"
 	"strings"
 	"time"
 
+	"github.com/azplint/azplint/internal/cache"
 	"github.com/azplint/azplint/internal/tasks"
 	"github.com/azplint/azplint/internal/template"
 )
 
-// Client asks an organization, as a person with Token, a personal access token.
+// Client asks an organization, as a person with a personal access token.
 type Client struct {
 	org     string // https://dev.azure.com/name, without a slash at the end
 	project string
 	token   string
-	http    *http.Client
+	http    *http.Client // nil if offline
+
+	// Cache, if set, is the directory the answers are kept in.
+	Cache string
+	// Fetched is when the oldest answer an offline client gave was had.
+	Fetched time.Time
 }
 
 // New returns a client of the organization at org, such as
 // https://dev.azure.com/name, and its project, which may be "" for Tasks
 // only. org must be https, but on this computer.
 func New(org, project, token string) (*Client, error) {
-	u, err := url.Parse(org)
-	if err != nil || u.Host == "" {
-		return nil, fmt.Errorf("%q isn't the address of an organization, such as https://dev.azure.com/name", org)
+	u, err := orgURL(org)
+	if err != nil {
+		return nil, err
 	}
 	if u.Scheme != "https" && !isLoopback(u.Hostname()) {
 		return nil, fmt.Errorf("%s: the token goes over https only", org)
@@ -53,6 +64,23 @@ func New(org, project, token string) (*Client, error) {
 	}, nil
 }
 
+// Offline returns a client that asks nothing: it gives the answers that a
+// client of New kept in its Cache, the same as this one's.
+func Offline(org, project string) (*Client, error) {
+	if _, err := orgURL(org); err != nil {
+		return nil, err
+	}
+	return &Client{org: strings.TrimSuffix(org, "/"), project: project}, nil
+}
+
+func orgURL(org string) (*url.URL, error) {
+	u, err := url.Parse(org)
+	if err != nil || u.Host == "" {
+		return nil, fmt.Errorf("%q isn't the address of an organization, such as https://dev.azure.com/name", org)
+	}
+	return u, nil
+}
+
 func isLoopback(host string) bool {
 	ip := net.ParseIP(host)
 	return host == "localhost" || ip != nil && ip.IsLoopback()
@@ -61,12 +89,11 @@ func isLoopback(host string) bool {
 // Tasks returns the versions of the organization's tasks, with those of the
 // extensions installed but with extensions false.
 func (c *Client) Tasks(extensions bool) ([]tasks.Version, error) {
-	body, _, err := c.request("/_apis/distributedtask/tasks", "")
+	a, err := c.request("/_apis/distributedtask/tasks", "")
 	if err != nil {
 		return nil, err
 	}
-	defer body.Close()
-	return tasks.FromServer(body, extensions)
+	return tasks.FromServer(strings.NewReader(a.Body), extensions)
 }
 
 // Organization returns what the project has that the server checks a pipeline
@@ -220,18 +247,16 @@ func getAll[T any](c *Client, path, query string) ([]T, error) {
 			}
 			q += "continuationToken=" + url.QueryEscape(next)
 		}
-		body, header, err := c.request(path, q)
+		a, err := c.request(path, q)
 		if err != nil {
 			return nil, err
 		}
 		var page struct{ Value []T }
-		err = json.NewDecoder(body).Decode(&page)
-		body.Close()
-		if err != nil {
+		if err := json.Unmarshal([]byte(a.Body), &page); err != nil {
 			return nil, fmt.Errorf("%s: %w", path, err)
 		}
 		all = append(all, page.Value...)
-		if next = header.Get("x-ms-continuationtoken"); next == "" {
+		if next = a.Next; next == "" {
 			return all, nil
 		}
 	}
@@ -239,20 +264,19 @@ func getAll[T any](c *Client, path, query string) ([]T, error) {
 
 // getJSON gets path with the query and decodes the answer into v.
 func (c *Client) getJSON(path, query string, v any) error {
-	body, _, err := c.request(path, query)
+	a, err := c.request(path, query)
 	if err != nil {
 		return err
 	}
-	defer body.Close()
-	if err := json.NewDecoder(body).Decode(v); err != nil {
+	if err := json.Unmarshal([]byte(a.Body), v); err != nil {
 		return fmt.Errorf("%s: %w", path, err)
 	}
 	return nil
 }
 
 // request gets path of the organization, with the query added to the version of
-// the API.
-func (c *Client) request(path, query string) (io.ReadCloser, http.Header, error) {
+// the API. Offline, the answer is the one kept in the cache.
+func (c *Client) request(path, query string) (answer, error) {
 	address := c.org + path + "?api-version=7.1"
 	switch {
 	case strings.HasPrefix(query, "api-version="): // another version
@@ -260,19 +284,62 @@ func (c *Client) request(path, query string) (io.ReadCloser, http.Header, error)
 	case query != "":
 		address += "&" + query
 	}
+	if c.http == nil {
+		return c.fromCache(path, address)
+	}
 	req, err := http.NewRequest(http.MethodGet, address, nil)
 	if err != nil {
-		return nil, nil, err
+		return answer{}, err
 	}
 	req.SetBasicAuth("", c.token)
 	resp, err := c.http.Do(req)
 	if err != nil {
-		return nil, nil, err
+		return answer{}, err
 	}
+	defer resp.Body.Close()
 	if resp.StatusCode != http.StatusOK {
-		resp.Body.Close()
 		// 203 and 302 are a page to sign in.
-		return nil, nil, fmt.Errorf("%s: the server answered %s: is the token valid, with the scopes it needs?", path, resp.Status)
+		return answer{}, fmt.Errorf("%s: the server answered %s: is the token valid, with the scopes it needs?", path, resp.Status)
 	}
-	return resp.Body, resp.Header, nil
+	body, err := io.ReadAll(resp.Body)
+	if err != nil {
+		return answer{}, fmt.Errorf("%s: %w", path, err)
+	}
+	a := answer{Body: string(body), Next: resp.Header.Get("x-ms-continuationtoken"), Time: time.Now().UTC()}
+	if c.Cache != "" {
+		if data, err := json.Marshal(a); err == nil {
+			_ = cache.Write(c.cacheFile(address), data) // failing costs offline only
+		}
+	}
+	return a, nil
+}
+
+// answer is an answer of the server, as the cache keeps it.
+type answer struct {
+	Body string    `json:"body"`
+	Next string    `json:"next,omitempty"` // the token for the next part of a list
+	Time time.Time `json:"time"`
+}
+
+// cacheFile is where the cache keeps the answer for address. The address has
+// no token in it.
+func (c *Client) cacheFile(address string) string {
+	sum := sha256.Sum256([]byte(address))
+	return filepath.Join(c.Cache, hex.EncodeToString(sum[:])+".json")
+}
+
+// fromCache gives the answer kept for address.
+func (c *Client) fromCache(path, address string) (answer, error) {
+	var a answer
+	data, err := os.ReadFile(c.cacheFile(address))
+	if err != nil {
+		return a, fmt.Errorf("%s was never fetched: run once without --offline", path)
+	}
+	if err := json.Unmarshal(data, &a); err != nil {
+		return a, fmt.Errorf("%s in the cache: %w", path, err)
+	}
+	if c.Fetched.IsZero() || a.Time.Before(c.Fetched) {
+		c.Fetched = a.Time
+	}
+	return a, nil
 }

@@ -1,0 +1,35 @@
+// Package cache writes the files azplint keeps between runs, for --offline.
+package cache
+
+import (
+	"os"
+	"path/filepath"
+	"time"
+)
+
+// Write writes a file, and the directories above it, through a new file
+// beside it, so a run that reads it never sees half. It is a cache: failing
+// to write it costs --offline only, so the error is for tests.
+func Write(path string, data []byte) error {
+	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+		return err
+	}
+	f, err := os.CreateTemp(filepath.Dir(path), filepath.Base(path)+".*")
+	if err != nil {
+		return err
+	}
+	_, err = f.Write(data)
+	if cerr := f.Close(); err == nil {
+		err = cerr
+	}
+	if err == nil {
+		err = os.Rename(f.Name(), path)
+	}
+	if err != nil {
+		os.Remove(f.Name())
+	}
+	return err
+}
+
+// When says when something was fetched, as the warnings of --offline do.
+func When(t time.Time) string { return t.Local().Format("2006-01-02 15:04") }

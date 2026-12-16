@@ -6,11 +6,15 @@
 // (type: github) with the user's own git setup, or GITHUB_TOKEN if it is set.
 // The token goes to git in its environment, for its own host only: it is
 // neither on the command line nor in a file.
+//
+// A ref is read again on every run, so a branch that moved is read at its new
+// commit, as the server reads it. Offline, the commit it named last is read.
 package repos
 
 import (
 	"bytes"
 	"encoding/base64"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"net/url"
@@ -20,7 +24,9 @@ import (
 	"regexp"
 	"strconv"
 	"strings"
+	"time"
 
+	"github.com/azplint/azplint/internal/cache"
 	"github.com/azplint/azplint/internal/template"
 )
 
@@ -30,6 +36,11 @@ type Fetcher struct {
 	Project string // the pipeline's project, for a name without one
 	Token   string // for Org's host
 	Cache   string // the directory the files are kept in
+
+	// Offline, the files are those of the cache, at the commit a ref named
+	// when it was last read, and Warn is told which.
+	Offline bool
+	Warn    func(string)
 
 	// GitURL, if set, gives the address git fetches a repository from, in
 	// place of its own (tests).
@@ -93,7 +104,19 @@ func (f *Fetcher) Open(r template.RepositoryResource) (*template.Repository, err
 		noCommit = noRef
 	}
 	branch, commit := ref, strings.ToLower(ref) // a commit is its own branch in messages
-	if !isCommit(ref) {
+	switch {
+	case isCommit(ref):
+	case f.Offline:
+		last, ok := readRefs(dir)[ref]
+		if !ok {
+			return nil, &FetchError{r.Alias, fmt.Errorf("%s at %s was never fetched: run once without --offline", r.Name, refName(ref))}
+		}
+		branch, commit = last.Branch, last.Commit
+		if f.Warn != nil {
+			f.Warn(fmt.Sprintf("--offline: repository %s (%s) at %s is commit %s, as fetched %s",
+				r.Alias, r.Name, refName(ref), commit, cache.When(last.Time)))
+		}
+	default:
 		var err error
 		branch, commit, err = f.lsRemote(gitURL, github, ref)
 		switch {
@@ -106,6 +129,9 @@ func (f *Fetcher) Open(r template.RepositoryResource) (*template.Repository, err
 
 	files := filepath.Join(dir, commit) // a commit's files never change
 	if _, statErr := os.Stat(files); statErr != nil {
+		if f.Offline {
+			return nil, &FetchError{r.Alias, fmt.Errorf("commit %s of %s was never fetched: run once without --offline", commit, r.Name)}
+		}
 		err := f.fetch(gitURL, github, commit, dir, files)
 		switch {
 		case err != nil && isCommit(ref) && notOnServer(err):
@@ -113,6 +139,10 @@ func (f *Fetcher) Open(r template.RepositoryResource) (*template.Repository, err
 		case err != nil:
 			return nil, &FetchError{r.Alias, err}
 		}
+	}
+	if !isCommit(ref) && !f.Offline {
+		// Once its files are had, so offline it is a commit the cache has.
+		writeRefs(dir, ref, branch, commit)
 	}
 	return &template.Repository{Files: os.DirFS(files), URL: address, Branch: branch, Version: commit, GitHub: github}, nil
 }
@@ -133,17 +163,29 @@ func notOnServer(err error) bool {
 // answers the server. The server reads it with the service connection
 // endpoint, and azplint with the user's access, which may differ.
 // The server asks it more than once; git is asked once.
+//
+// The answer is kept in the cache, for Offline.
 func (f *Fetcher) GitHubRepo(name, endpoint string) (string, error) {
 	key := strings.ToLower(name)
 	if answer, ok := f.github[key]; ok {
 		return answer, nil
 	}
-	_, err := f.git("", true, "ls-remote", "https://github.com/"+name+".git", "HEAD")
+	kept := filepath.Join(f.Cache, "github.com", safeName(name), "answer") // empty if found
 	answer := ""
-	if _, ok := errors.AsType[*gitError](err); ok {
-		answer = "Not Found"
-	} else if err != nil {
-		return "", &FetchError{name, err} // such as no git
+	if f.Offline {
+		data, err := os.ReadFile(kept)
+		if err != nil {
+			return "", &FetchError{name, errors.New("never read: run once without --offline")}
+		}
+		answer = string(data)
+	} else {
+		_, err := f.git("", true, "ls-remote", "https://github.com/"+name+".git", "HEAD")
+		if _, ok := errors.AsType[*gitError](err); ok {
+			answer = "Not Found"
+		} else if err != nil {
+			return "", &FetchError{name, err} // such as no git
+		}
+		_ = cache.Write(kept, []byte(answer)) // failing costs Offline only
 	}
 	if f.github == nil {
 		f.github = map[string]string{}
@@ -155,6 +197,40 @@ func (f *Fetcher) GitHubRepo(name, endpoint string) (string, error) {
 var commitRE = regexp.MustCompile(`^[0-9a-fA-F]{40}$`)
 
 func isCommit(ref string) bool { return commitRE.MatchString(ref) }
+
+// refEntry is what a ref named when it was last read.
+type refEntry struct {
+	Branch string    `json:"branch"`
+	Commit string    `json:"commit"`
+	Time   time.Time `json:"time"`
+}
+
+// readRefs reads the refs a repository's directory in the cache has, by ref
+// ("" for the default branch).
+func readRefs(dir string) map[string]refEntry {
+	refs := map[string]refEntry{}
+	if data, err := os.ReadFile(filepath.Join(dir, "refs.json")); err == nil {
+		_ = json.Unmarshal(data, &refs) // a broken file is none
+	}
+	return refs
+}
+
+// writeRefs records what ref names now. Failing to costs Offline only.
+func writeRefs(dir, ref, branch, commit string) {
+	refs := readRefs(dir)
+	refs[ref] = refEntry{Branch: branch, Commit: commit, Time: time.Now().UTC()}
+	if data, err := json.MarshalIndent(refs, "", "  "); err == nil {
+		_ = cache.Write(filepath.Join(dir, "refs.json"), data)
+	}
+}
+
+// refName is a ref as messages name it: "the default branch" for "".
+func refName(ref string) string {
+	if ref == "" {
+		return "the default branch"
+	}
+	return ref
+}
 
 // lsRemote returns the branch and the commit that ref names: "" is the default
 // branch, and a tag is its commit. An unknown ref gives the commit "".

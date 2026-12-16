@@ -41,6 +41,16 @@ func TestRun(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(otherDir, "s.yml"), []byte("steps: [{script: shared}]\n"), 0o644); err != nil {
 		t.Fatal(err)
 	}
+	// A pipeline in a folder that reads a template from the root.
+	write("root.yml", "steps: [{script: from-the-root}]\n")
+	subDir := filepath.Join(dir, "sub")
+	if err := os.MkdirAll(subDir, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	rooted := filepath.Join(subDir, "rooted.yml")
+	if err := os.WriteFile(rooted, []byte("steps: [{template: /root.yml}]\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
 
 	tests := []struct {
 		name           string
@@ -79,6 +89,9 @@ func TestRun(t *testing.T) {
 		{"short parameter", []string{"expand", "-p", "P=x", expression}, exitOK, "script: x Manual", ""},
 		{"short repository", []string{"expand", "-r", "shared=" + otherDir, other}, exitOK, "script: shared", ""},
 		{"unknown flag", []string{"expand", "--nope", valid}, exitFailed, "", "unknown flag: --nope"},
+		{"root found", []string{"expand", rooted}, exitInvalid, "", "File /root.yml not found"},
+		{"root given", []string{"expand", "--root", dir, rooted}, exitOK, "script: from-the-root", ""},
+		{"file outside the root", []string{"expand", "--root", subDir, valid}, exitFailed, "", "is not in the folder"},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -136,6 +149,7 @@ func TestOrganization(t *testing.T) {
 	}))
 	defer s.Close()
 	t.Setenv("AZURE_DEVOPS_TOKEN", "secret")
+	withCache(t)
 
 	dir := t.TempDir()
 	write := func(name, text string) string {
@@ -186,6 +200,10 @@ func TestOrganization(t *testing.T) {
 		{"no project", []string{"expand", "--org", org, project}, exitFailed, "", "go together"},
 		{"unknown project", []string{"expand", "--org", org, "--project", "none", project}, exitFailed, "", "azplint:"},
 		{"http", []string{"expand", "--org", "http://dev.azure.com/x", "--project", "web", project}, exitFailed, "", "https only"},
+		// After the ones above: offline, the answers are those they had.
+		{"offline", []string{"expand", "--org", org, "--project", "web", "--offline", extension}, exitOK, "task: FromExtension@1", "--offline: what the organization has is as fetched"},
+		{"offline, never fetched", []string{"expand", "--org", org, "--project", "other", "--offline", project}, exitFailed, "", "was never fetched: run once without --offline"},
+		{"offline without --org", []string{"expand", "--offline", project}, exitFailed, "", "--offline goes with --org"},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -222,6 +240,7 @@ func TestDefinition(t *testing.T) {
 	}))
 	defer s.Close()
 	t.Setenv("AZURE_DEVOPS_TOKEN", "secret")
+	withCache(t)
 
 	dir := t.TempDir()
 	for _, args := range [][]string{{"init", "-q"}, {"remote", "add", "origin", s.URL + "/org/web/_git/web"}} {
@@ -282,4 +301,12 @@ func TestRepositoryName(t *testing.T) {
 			t.Errorf("%s: got %q, want %q", tt.remote, got, tt.want)
 		}
 	}
+}
+
+// withCache makes the user's cache directory a new one, for the test.
+func withCache(t *testing.T) {
+	dir := t.TempDir()
+	old := userCacheDir
+	userCacheDir = func() (string, error) { return dir, nil }
+	t.Cleanup(func() { userCacheDir = old })
 }
