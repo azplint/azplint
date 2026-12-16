@@ -430,7 +430,7 @@ func (env *Env) checkRepositories(res *yaml.Node) error {
 }
 
 // projectRef names the project in messages: by its id if it is known.
-func (o *Organization) projectRef() string { return cmp.Or(o.ProjectID, o.Project) }
+func (org *Organization) projectRef() string { return cmp.Or(org.ProjectID, org.Project) }
 
 // checkAzureRepo checks that a repository of Azure Repos, repository or
 // project/repository, exists.

@@ -179,7 +179,25 @@ func expandFile(path, name string) (*yaml.Node, error) {
 	if entries, err := os.ReadDir(filepath.Dir(path)); err == nil && slices.ContainsFunc(entries, isTemplateFile) {
 		branch = "refs/heads/case/template/" + name
 	}
-	// What azplint expand --org adds, as the organization has it.
+	return Expand(data, &Env{
+		File:       "/azure-pipelines.yml",
+		System:     caseSystem(branch),
+		Parameters: run.TemplateParameters,
+		// The environment of the organization the cases were taken from.
+		Organization:   caseOrganization,
+		OpenRepository: openCaseRepository,
+		Repository: &Repository{
+			Files:   os.DirFS(filepath.Dir(path)),
+			URL:     caseRepository,
+			Branch:  branch,
+			Version: "<commit>",
+		},
+	})
+}
+
+// caseSystem are the server's variables in a run of the cases on branch,
+// with what azplint expand --org adds, as the organization has it.
+func caseSystem(branch string) map[string]string {
 	system := SystemVariables(branch, "<commit>")
 	maps.Copy(system, map[string]string{
 		"System.TeamProject":                 "project",
@@ -196,20 +214,7 @@ func expandFile(path, name string) (*yaml.Node, error) {
 		"Build.DefinitionVersion":            "3",
 		"Build.DefinitionFolderPath":         `\`,
 	})
-	return Expand(data, &Env{
-		File:       "/azure-pipelines.yml",
-		System:     system,
-		Parameters: run.TemplateParameters,
-		// The environment of the organization the cases were taken from.
-		Organization:   caseOrganization,
-		OpenRepository: openCaseRepository,
-		Repository: &Repository{
-			Files:   os.DirFS(filepath.Dir(path)),
-			URL:     caseRepository,
-			Branch:  branch,
-			Version: "<commit>",
-		},
-	})
+	return system
 }
 
 // newIDRE finds an id the server makes anew, which the expected files have as
