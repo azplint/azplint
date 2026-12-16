@@ -1,0 +1,9 @@
+trigger: none
+pr: none
+stages:
+  - stage: s0
+    condition: eq(variables.a)
+    jobs:
+      - job: j0
+        steps:
+          - script: a

@@ -1,0 +1,2 @@
+PipelineValidationException
+/e.yml (Line: 2, Col: 3): Unexpected value 'nope'

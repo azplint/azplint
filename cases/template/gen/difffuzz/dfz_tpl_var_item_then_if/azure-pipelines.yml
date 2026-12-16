@@ -1,0 +1,9 @@
+trigger: none
+pr: none
+variables:
+  - template: v.yml
+  - ${{ if variables.v0 }}:
+    - name: vx
+      value: q
+steps:
+  - script: echo

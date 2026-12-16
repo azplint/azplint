@@ -1,0 +1,2 @@
+PipelineValidationException
+/azure-pipelines.yml (Line: 9, Col: 9): Unexpected value 'nope'

@@ -1,0 +1,8 @@
+trigger: none
+pr: none
+steps:
+  - downloadBuild: current
+    artifact: a
+    inputs:
+      artifact: b
+    condition: [x]

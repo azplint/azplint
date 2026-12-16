@@ -1,0 +1,6 @@
+trigger: none
+pr: none
+steps:
+  - ${{ if parameters.missing }}:
+    - template: t.yml
+  - template: t.yml

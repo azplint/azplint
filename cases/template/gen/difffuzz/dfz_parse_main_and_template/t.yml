@@ -1,0 +1,2 @@
+steps:
+  - script: ${{ counter(3, 4) }}

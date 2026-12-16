@@ -1,0 +1,8 @@
+trigger: none
+pr: none
+variables:
+  v0: q
+  ${{ if variables.v0 }}:
+    vx: q
+steps:
+  - script: echo

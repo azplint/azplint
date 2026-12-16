@@ -1,0 +1,7 @@
+parameters:
+  - name: a
+    ${{ 'type' }}: string
+trigger: none
+pr: none
+steps:
+  - script: echo

@@ -1,0 +1,3 @@
+PipelineValidationException
+/azure-pipelines.yml (Line: 1, Col: 13): Unclosed function: 'eq'. Located at position 1 within expression: 'eq(1'. For more help, refer to https://go.microsoft.com/fwlink/?linkid=842996
+/azure-pipelines.yml (Line: 1, Col: 13): Unexpected value '${{ eq(1 }}'

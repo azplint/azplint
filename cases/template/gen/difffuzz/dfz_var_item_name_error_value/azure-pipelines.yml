@@ -1,0 +1,7 @@
+trigger: none
+pr: none
+variables:
+  - name: ${{ parameters.missing }}
+    value: a
+steps:
+  - script: echo

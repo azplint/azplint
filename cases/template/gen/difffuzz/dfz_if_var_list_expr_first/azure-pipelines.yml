@@ -1,0 +1,17 @@
+parameters:
+  - name: vl
+    type: object
+    default:
+      - name: a
+        value: q
+      - name: b
+        value: q
+trigger: none
+pr: none
+variables:
+  - ${{ parameters.vl }}
+  - ${{ if variables.a }}:
+    - name: vx
+      value: q
+steps:
+  - script: echo

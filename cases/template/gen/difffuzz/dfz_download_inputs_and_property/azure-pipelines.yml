@@ -1,0 +1,14 @@
+parameters:
+  - name: p
+    type: step
+    default:
+      downloadBuild: r
+      path: q
+      inputs:
+        extra: c
+trigger: none
+pr: none
+variables:
+  v: ${{ convertToJson(parameters.p) }}
+steps:
+  - script: echo

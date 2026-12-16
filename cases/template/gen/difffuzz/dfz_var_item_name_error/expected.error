@@ -1,0 +1,3 @@
+PipelineValidationException
+/azure-pipelines.yml (Line: 4, Col: 11): Key not found 'missing'
+/azure-pipelines.yml (Line: 4, Col: 11): Unexpected value ''

@@ -1,0 +1,5 @@
+parameters:
+  - name: o
+    type: object
+    default: {a: 1}
+steps: ${{ parameters.o }}

@@ -37,6 +37,7 @@ func isParameterType(s string) bool {
 type parameter struct {
 	name         string
 	nameKey      *yaml.Node
+	file         string     // where it is declared
 	kind         string     // the type
 	defaultValue *yaml.Node // nil if none
 	values       []string   // those allowed; empty for any
@@ -44,6 +45,12 @@ type parameter struct {
 
 // readParameters reads the declarations.
 func (env *Env) readParameters(n *yaml.Node) ([]parameter, error) {
+	// An expression can't stand for the declarations or one of them; a
+	// string literal is read as its string already (dfz_root_parameters_var,
+	// dfz_params_item_var).
+	if hasExpression(n) {
+		return nil, env.notInDeclarations(n, false)
+	}
 	if err := env.expectSequence(n); err != nil {
 		return nil, err
 	}
@@ -64,9 +71,26 @@ func (env *Env) readParameters(n *yaml.Node) ([]parameter, error) {
 	return parameters, errs.err()
 }
 
+// notInDeclarations is the error for an expression in n, a declaration, all of
+// them or a key of one. An expression the server can't parse is read as
+// text, which is no value it expects (dfz_params_scalar_parse_error,
+// dfz_params_item_parse_error, dfz_params_expr_key_bad).
+func (env *Env) notInDeclarations(n *yaml.Node, isKey bool) error {
+	if err := env.checkScalar(n, isKey); err != nil {
+		return errors.Join(err, env.errorf(n, msgUnexpectedValue, n.Value))
+	}
+	return env.errorf(n, msgNotAllowed)
+}
+
+// parameterKeys are the keys of a declaration.
+var parameterKeys = []string{"name", "displayName", "type", "default", "values"}
+
 // readParameter reads a declaration, up to the first error in it.
 func (env *Env) readParameter(n *yaml.Node) (parameter, error) {
-	p := parameter{kind: "string"}
+	p := parameter{kind: "string", file: env.File}
+	if hasExpression(n) {
+		return p, env.notInDeclarations(n, false)
+	}
 	if err := env.expectMapping(n); err != nil {
 		return p, err
 	}
@@ -77,7 +101,7 @@ func (env *Env) readParameter(n *yaml.Node) (parameter, error) {
 	for i := 0; i+1 < len(n.Content); i += 2 {
 		key, value := n.Content[i], n.Content[i+1]
 		if hasExpression(key) {
-			return p, env.errorf(key, msgNotAllowed)
+			return p, env.notInDeclarations(key, true)
 		}
 		if !seen.add(key.Value) {
 			return p, env.errorf(key, msgAlreadyDefined, key.Value)
@@ -228,7 +252,7 @@ func (env *Env) givenValue(p parameter, text string) (expr.Value, error) {
 	n, secondDocument, err := decodeFile([]byte(text))
 	switch {
 	case err == io.EOF: // only comments
-		return expr.Value{}, errors.Join(p.notValid(), &Error{Err: errNoDocument}, &Error{Err: errObjectReference})
+		return expr.Value{}, errors.Join(p.notValid(), &Error{Err: errNoDocument})
 	case err != nil:
 		return expr.Value{}, errors.Join(p.notValid(), err)
 	case secondDocument:
@@ -243,10 +267,12 @@ func (env *Env) givenValue(p parameter, text string) (expr.Value, error) {
 		return expr.Value{}, errors.Join(p.notValid(), err)
 	}
 	v, err := outside.convertNode(p, n)
-	if err == nil || p.isSchema() || isNotImplemented(err) {
-		return v, err
+	// The errors of the other kinds are the server's already
+	// (cov_runtime_stringlist_list).
+	if err != nil && p.kind == "object" && !isNotImplemented(err) {
+		return v, p.notValid()
 	}
-	return v, p.notValid()
+	return v, err
 }
 
 // hasPlace reports whether err needs no place: it has one, or is
@@ -306,7 +332,7 @@ func (env *Env) convertNode(p parameter, n *yaml.Node) (expr.Value, error) {
 		if tokens.lost {
 			err = errors.Join(err, env.fileError(env.File, errEndOfTemplateObject))
 		}
-		if isNotImplemented(err) {
+		if _, noRepository := errors.AsType[errNoRepository](err); noRepository || isNotImplemented(err) {
 			return expr.Value{}, err
 		}
 		if err != nil {
@@ -352,19 +378,21 @@ func (p parameter) convert(text string) (expr.Value, error) {
 // stringList reads a list of strings, each of which must be an allowed value.
 func (env *Env) stringList(p parameter, n *yaml.Node) (expr.Value, error) {
 	if n.Kind == yaml.ScalarNode {
-		return expr.Value{}, p.valueNotValid(n.Value)
+		return expr.Value{}, env.errorAt(n, p.valueNotValid(n.Value))
 	}
-	if n.Kind != yaml.SequenceNode {
-		return expr.Value{}, p.notValid()
+	if n.Kind != yaml.SequenceNode { // the server names the type of its token
+		return expr.Value{}, env.errorAt(n, p.valueNotValid("Microsoft.TeamFoundation.DistributedTask.Pipelines.Yaml.ObjectTemplating.Tokens.MappingToken"))
 	}
 	var errs errList
-	if len(p.values) == 0 {
-		errs.add(env.errorAt(p.nameKey, p.notValid()))
+	if len(p.values) == 0 { // in the file of the declaration, for a value given to a run too
+		decl := *env
+		decl.File = p.file
+		errs.add(decl.errorAt(p.nameKey, p.notValid()))
 	}
 	var items []expr.Value
 	for _, item := range n.Content {
-		if item.Kind != yaml.ScalarNode {
-			errs.add(env.errorAt(n, p.notValid()))
+		if item.Kind != yaml.ScalarNode { // cov_stringlist_nested, cov_stringlist_item_mapping
+			errs.add(env.errorAt(n, p.valueNotAllowed(expr.JSON(untyped(item)))))
 		} else if !slices.Contains(p.values, item.Value) {
 			errs.add(env.errorAt(n, p.valueNotAllowed(item.Value)))
 		}
@@ -439,4 +467,28 @@ func (env *Env) schemaReader(kind string) func(n *yaml.Node) (*yaml.Node, error)
 		return func(n *yaml.Node) (*yaml.Node, error) { return env.readList(n, env.readContainerResource) }
 	}
 	panic("not a schema type: " + kind)
+}
+
+// parsedPart is the part of the parameters section whose expressions the
+// server parses. It reads none of a mapping (dfz_params_mapping_bad_values),
+// and in a declaration it reads past the value of a key that a declaration
+// doesn't have (dfz_params_unknown_key_after_name) or that has an expression
+// (dfz_params_if_key_bad_value). The key with an expression stays: the server
+// meets it.
+func parsedPart(section *yaml.Node) *yaml.Node {
+	if section.Kind == yaml.MappingNode {
+		return mappingNode()
+	}
+	if section.Kind != yaml.SequenceNode {
+		return section
+	}
+	skipped := map[*yaml.Node]bool{}
+	for _, item := range section.Content {
+		for i := 0; item.Kind == yaml.MappingNode && i+1 < len(item.Content); i += 2 {
+			if key := item.Content[i]; hasExpression(key) || !slices.Contains(parameterKeys, key.Value) {
+				skipped[key] = true
+			}
+		}
+	}
+	return withoutValuesOf(section, skipped)
 }

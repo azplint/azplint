@@ -1,0 +1,3 @@
+PipelineValidationException
+/azure-pipelines.yml (Line: 23, Col: 12): Unable to convert from Array to String. Value: Array
+/azure-pipelines.yml (Line: 23, Col: 12): Unexpected value ''

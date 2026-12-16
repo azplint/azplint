@@ -1,0 +1,10 @@
+parameters:
+  - name: l
+    default: runLatest
+stages:
+  - stage: s
+    lockBehavior: ${{ parameters.l }}
+    jobs:
+      - job: a
+        steps:
+          - script: a

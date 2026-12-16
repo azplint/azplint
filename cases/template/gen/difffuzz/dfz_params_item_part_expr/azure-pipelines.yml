@@ -1,0 +1,6 @@
+parameters:
+  - x ${{ 'a' }} y
+trigger: none
+pr: none
+steps:
+  - script: echo

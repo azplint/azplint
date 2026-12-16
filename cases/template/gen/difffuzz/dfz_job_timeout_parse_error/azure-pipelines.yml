@@ -1,0 +1,7 @@
+trigger: none
+pr: none
+jobs:
+  - job: a
+    timeoutInMinutes: ${{ counter(1, 2) }}
+    steps:
+      - script: a

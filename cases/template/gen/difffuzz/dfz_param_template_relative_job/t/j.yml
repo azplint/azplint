@@ -1,0 +1,8 @@
+parameters:
+  - name: s
+    type: stepList
+    default: []
+jobs:
+  - job: j
+    steps:
+      - ${{ parameters.s }}

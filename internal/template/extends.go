@@ -104,12 +104,14 @@ func (env *Env) extendsTemplate(value *yaml.Node, out *extended) error {
 	case parameters.Kind == yaml.MappingNode:
 		return t.errorf(parameters, msgMappingNotExpected)
 	}
+	// Its repositories are known before the rest is, the values passed to it
+	// too (dfz_extends_param_repo_of_template).
+	if res := child(root, "resources"); res != nil {
+		env.addRepositories(res, true)
+	}
 	if err := t.templateParameters(parameters, passed, env); err != nil {
 		env.shared.failed = true
 		return err
-	}
-	if res := child(root, "resources"); res != nil { // known before the rest is
-		env.addRepositories(res, true)
 	}
 
 	var resources []*yaml.Node // this file's, after those it extends

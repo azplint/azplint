@@ -172,12 +172,18 @@ func fnConvertToJSON(c *callContext) (Value, error) {
 	if err := v.badErr(true); err != nil {
 		return Value{}, err
 	}
-	var b strings.Builder
-	writeJSON(&b, v, 0)
-	if err := checkLength(b.Len()); err != nil {
+	s := JSON(v)
+	if err := checkLength(len(s)); err != nil {
 		return Value{}, err
 	}
-	return Str(b.String()), nil
+	return Str(s), nil
+}
+
+// JSON is v as convertToJson writes it.
+func JSON(v Value) string {
+	var b strings.Builder
+	writeJSON(&b, v, 0)
+	return b.String()
 }
 
 func writeJSON(b *strings.Builder, v Value, depth int) {

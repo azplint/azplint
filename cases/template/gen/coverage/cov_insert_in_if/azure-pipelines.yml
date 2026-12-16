@@ -1,0 +1,7 @@
+trigger: none
+pr: none
+variables:
+  ${{ if true }}:
+    ${{ insert }}: ${{ format('{') }}
+steps:
+  - script: echo

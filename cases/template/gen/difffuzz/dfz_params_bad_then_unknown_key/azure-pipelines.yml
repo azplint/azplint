@@ -1,0 +1,8 @@
+parameters:
+  - name: p
+    default: ${{ variables( }}
+    nope: 1
+trigger: none
+pr: none
+steps:
+  - script: echo

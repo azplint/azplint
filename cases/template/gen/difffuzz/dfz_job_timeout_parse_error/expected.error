@@ -1,0 +1,3 @@
+PipelineValidationException
+/azure-pipelines.yml (Line: 5, Col: 23): Unrecognized value: 'counter'. Located at position 1 within expression: 'counter(1, 2)'. For more help, refer to https://go.microsoft.com/fwlink/?linkid=842996
+/azure-pipelines.yml (Line: 5, Col: 23): Unexpected value ''

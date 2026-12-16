@@ -1,0 +1,8 @@
+trigger: none
+pr: none
+schedules:
+  - cron: '*/3000000000 * * * *'
+    branches:
+      include: [main]
+steps:
+  - script: echo

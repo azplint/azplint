@@ -1,0 +1,2 @@
+PipelineValidationException
+/azure-pipelines.yml (Line: 3, Col: 14): Unclosed function: 'variables'. Located at position 1 within expression: 'variables('. For more help, refer to https://go.microsoft.com/fwlink/?linkid=842996

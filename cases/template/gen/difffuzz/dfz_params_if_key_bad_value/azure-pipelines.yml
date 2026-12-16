@@ -1,0 +1,7 @@
+parameters:
+  - ${{ if true }}:
+      default: ${{ eq(1 }}
+trigger: none
+pr: none
+steps:
+  - script: echo

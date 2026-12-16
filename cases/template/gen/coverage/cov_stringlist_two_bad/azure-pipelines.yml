@@ -1,0 +1,9 @@
+parameters:
+  - name: p
+    type: stringList
+    default: [[a], {b: 1}]
+    values: [a, b]
+trigger: none
+pr: none
+steps:
+  - script: echo

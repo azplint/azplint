@@ -1,0 +1,7 @@
+parameters:
+  - name: a
+    ${{ eq(1 }}: string
+trigger: none
+pr: none
+steps:
+  - script: echo

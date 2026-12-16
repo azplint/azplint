@@ -1,0 +1,23 @@
+parameters:
+- name: p
+  type: object
+  default:
+  - 1e400
+trigger:
+  enabled: false
+pr:
+  enabled: false
+variables:
+- name: v
+  value: >-
+    [
+      "1e400"
+    ]
+stages:
+- stage: __default
+  jobs:
+  - job: Job
+    steps:
+    - task: CmdLine@2
+      inputs:
+        script: echo

@@ -1,0 +1,7 @@
+jobs:
+  - job: a
+    variables:
+      - group: g
+        nope: 1
+    steps:
+      - script: a

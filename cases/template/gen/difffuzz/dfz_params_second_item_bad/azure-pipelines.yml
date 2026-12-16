@@ -1,0 +1,8 @@
+parameters:
+  - script: x
+  - name: q
+    default: ${{ variables( }}
+trigger: none
+pr: none
+steps:
+  - script: echo

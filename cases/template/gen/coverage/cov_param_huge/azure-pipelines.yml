@@ -1,0 +1,10 @@
+parameters:
+  - name: p
+    type: object
+    default: 1e400
+trigger: none
+pr: none
+variables:
+  v: ${{ parameters.p }}
+steps:
+  - script: echo

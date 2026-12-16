@@ -1,0 +1,10 @@
+trigger: none
+pr: none
+variables:
+  - name: v0
+    value: q
+  - ${{ each x in split(variables.v0, ',') }}:
+    - name: v${{ x }}
+      value: q
+steps:
+  - script: echo

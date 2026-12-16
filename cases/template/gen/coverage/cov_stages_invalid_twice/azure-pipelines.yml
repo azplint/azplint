@@ -1,0 +1,13 @@
+trigger: none
+pr: none
+stages:
+  - stage: a b
+    jobs:
+      - job: a
+        steps:
+          - script: a
+  - stage: a b
+    jobs:
+      - job: a
+        steps:
+          - script: a

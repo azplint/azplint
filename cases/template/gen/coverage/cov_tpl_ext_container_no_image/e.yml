@@ -1,0 +1,5 @@
+resources:
+  containers:
+    - container: c
+steps:
+  - script: a

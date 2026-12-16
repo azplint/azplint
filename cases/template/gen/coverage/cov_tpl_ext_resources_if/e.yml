@@ -1,0 +1,5 @@
+resources:
+  ${{ if true }}:
+    containers: []
+steps:
+  - script: a

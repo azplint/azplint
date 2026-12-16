@@ -1,0 +1,7 @@
+trigger: none
+pr: none
+variables:
+  ${{ each x in split('a,b', ',') }}:
+    vx: ${{ split('a,b', ',') }}
+steps:
+  - script: echo

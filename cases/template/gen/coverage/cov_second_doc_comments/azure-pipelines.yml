@@ -1,0 +1,9 @@
+trigger: none
+pr: none
+steps:
+  - script: a
+# c
+
+%TAG ! tag:x,2000:
+---
+steps: []

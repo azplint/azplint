@@ -194,17 +194,26 @@ func fnNotIn(c *callContext) (Value, error) {
 // fnContainsValue looks for a value among the items of an array or the
 // property values of an object. Anything else contains nothing.
 func fnContainsValue(c *callContext) (Value, error) {
-	vals, err := c.all()
+	collection, err := c.arg(0)
+	if err != nil {
+		return Value{}, err
+	}
+	// Without a collection the value sought isn't evaluated
+	// (dfz_containsvalue_bool_lazy, dfz_containsvalue_null_lazy).
+	if collection.kind != KindArray && collection.kind != KindObject {
+		return Bool(false), nil
+	}
+	sought, err := c.arg(1)
 	if err != nil {
 		return Value{}, err
 	}
 	// The value sought is the left side of the comparison, so its type
 	// wins: containsValue(split('1,a', ','), 1) compares numbers.
-	for _, item := range children(vals[0]) {
+	for _, item := range children(collection) {
 		if err := item.badErr(false); err != nil {
 			return Value{}, err
 		}
-		if equal(vals[1], item) {
+		if equal(sought, item) {
 			return Bool(true), nil
 		}
 	}
@@ -244,14 +253,13 @@ func stringMap(f func(string) string) func(c *callContext) (Value, error) {
 }
 
 // allStrings evaluates the arguments and converts them to strings.
+// Each argument is converted before the next is evaluated
+// (dfz_split_array_first, dfz_replace_array_first).
 func allStrings(c *callContext) ([]string, error) {
-	vals, err := c.all()
-	if err != nil {
-		return nil, err
-	}
-	out := make([]string, len(vals))
-	for i, v := range vals {
-		if out[i], err = toString(v); err != nil {
+	out := make([]string, len(c.args))
+	for i := range c.args {
+		var err error
+		if out[i], err = c.stringArg(i); err != nil {
 			return nil, err
 		}
 	}
@@ -262,16 +270,26 @@ func allStrings(c *callContext) ([]string, error) {
 // leaves the input as it is. The replacement is optional and defaults to "",
 // which the documentation doesn't mention.
 func fnReplace(c *callContext) (Value, error) {
-	s, err := allStrings(c)
+	in, err := c.stringArg(0)
 	if err != nil {
 		return Value{}, err
 	}
-	if len(s) == 2 {
-		s = append(s, "")
+	old, err := c.stringArg(1)
+	if err != nil {
+		return Value{}, err
 	}
-	if s[1] == "" {
-		return Str(s[0]), nil
+	// An empty search string leaves the input as it is, and the
+	// replacement isn't evaluated (dfz_replace_empty_lazy).
+	if old == "" {
+		return Str(in), nil
 	}
+	repl := ""
+	if len(c.args) == 3 {
+		if repl, err = c.stringArg(2); err != nil {
+			return Value{}, err
+		}
+	}
+	s := []string{in, old, repl}
 	if err := checkLength(len(s[0]) + strings.Count(s[0], s[1])*(len(s[2])-len(s[1]))); err != nil {
 		return Value{}, err
 	}
@@ -300,26 +318,28 @@ func fnSplit(c *callContext) (Value, error) {
 // becomes an empty string. Any other value is returned as a string, an
 // object as an empty one.
 func fnJoin(c *callContext) (Value, error) {
-	vals, err := c.all()
+	collection, err := c.arg(1)
 	if err != nil {
 		return Value{}, err
 	}
-	if vals[1].kind != KindArray {
-		s, _ := vals[1].AsString()
+	// Without an array the separator isn't evaluated (dfz_join_sep_error_string).
+	if collection.kind != KindArray {
+		s, _ := collection.AsString()
 		return Str(s), nil
 	}
-	parts := make([]string, len(vals[1].arr.Items))
-	for i, item := range vals[1].arr.Items {
+	parts := make([]string, len(collection.arr.Items))
+	for i, item := range collection.arr.Items {
 		if err := item.badErr(false); err != nil {
 			return Value{}, err
 		}
 		parts[i], _ = item.AsString()
 	}
-	// The separator is converted only when it is put between two items: one
-	// that can't be converted is no error in a join of a single item.
+	// The separator is evaluated only when it is put between two items: one
+	// with an error is no error in a join of a single item
+	// (dfz_join_one_item_sep_error).
 	sep := ""
 	if len(parts) > 1 {
-		if sep, err = toString(vals[0]); err != nil {
+		if sep, err = c.stringArg(0); err != nil {
 			return Value{}, err
 		}
 	}
@@ -384,22 +404,31 @@ func fnIif(c *callContext) (Value, error) {
 // substring(s, start, length), in UTF-16 code units. The errors are .NET's,
 // with the name of its parameter on a second line, checked in .NET's order.
 func fnSubstring(c *callContext) (Value, error) {
-	vals, err := c.all()
+	// The string is converted before the rest are evaluated
+	// (dfz_substring_array_first); they are all evaluated before the start
+	// is converted.
+	s, err := c.stringArg(0)
 	if err != nil {
 		return Value{}, err
 	}
-	s, err := toString(vals[0])
+	startArg, err := c.arg(1)
 	if err != nil {
 		return Value{}, err
+	}
+	var lengthArg Value
+	if len(c.args) == 3 {
+		if lengthArg, err = c.arg(2); err != nil {
+			return Value{}, err
+		}
 	}
 	u := utf16.Encode([]rune(s))
-	start, err := int32Arg(vals[1])
+	start, err := int32Arg(startArg)
 	if err != nil {
 		return Value{}, err
 	}
 	length := len(u) - start
-	if len(vals) == 3 {
-		if length, err = int32Arg(vals[2]); err != nil {
+	if len(c.args) == 3 {
+		if length, err = int32Arg(lengthArg); err != nil {
 			return Value{}, err
 		}
 	}
