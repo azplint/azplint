@@ -68,6 +68,8 @@ func TestRun(t *testing.T) {
 		{"help after the command", []string{"expand", "--help"}, exitOK, "usage:", ""},
 		{"task of the server", []string{"expand", serverTask}, exitInvalid, "", "not valid for the given job target"},
 		{"mistake after a document", []string{"expand", broken}, exitInvalid, "", "broken.yml: yaml:"},
+		{"version", []string{"version"}, exitOK, "azplint ", ""},
+		{"version flag", []string{"--version"}, exitOK, "azplint ", ""},
 		{"no command", nil, exitFailed, "", "usage:"},
 		{"unknown command", []string{"run"}, exitFailed, "", "usage:"},
 		{"too many files", []string{"expand", valid, invalid}, exitFailed, "", "usage:"},

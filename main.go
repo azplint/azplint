@@ -11,6 +11,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"runtime/debug"
 	"strconv"
 	"strings"
 
@@ -23,6 +24,7 @@ import (
 
 const usage = `usage: azplint expand [--param name=value]... [--var name=value]... [--repo alias=dir]...
                       [--org URL --project name] [file]
+       azplint version
 
 expand prints the pipeline as Azure Pipelines expands it.
 file defaults to azure-pipelines.yml.
@@ -49,12 +51,30 @@ const (
 
 func main() { os.Exit(run(os.Args[1:], os.Stdout, os.Stderr)) }
 
+// version is set by the release build. Without it, go install gives the
+// module's version, and a build from a clone the commit's.
+var version string
+
+func buildVersion() string {
+	if version != "" {
+		return version
+	}
+	if info, ok := debug.ReadBuildInfo(); ok && info.Main.Version != "" {
+		return info.Main.Version
+	}
+	return "(devel)"
+}
+
 func run(args []string, stdout, stderr io.Writer) int {
 	for _, arg := range args {
 		if arg == "help" || arg == "-h" || arg == "--help" {
 			fmt.Fprint(stdout, usage)
 			return exitOK
 		}
+	}
+	if len(args) > 0 && (args[0] == "version" || args[0] == "--version") {
+		fmt.Fprintln(stdout, "azplint", buildVersion())
+		return exitOK
 	}
 	if len(args) == 0 || args[0] != "expand" {
 		fmt.Fprint(stderr, usage)
