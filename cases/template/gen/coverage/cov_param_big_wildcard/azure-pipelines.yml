@@ -1,0 +1,10 @@
+parameters:
+  - name: p
+    type: object
+    default: [[1], 1e30]
+trigger: none
+pr: none
+variables:
+  v: ${{ join(',', parameters.p.*.*) }}
+steps:
+  - script: echo

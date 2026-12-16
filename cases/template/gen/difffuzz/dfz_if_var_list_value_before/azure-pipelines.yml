@@ -1,0 +1,12 @@
+trigger: none
+pr: none
+variables:
+  - name: v0
+    value: q
+  - name: v1
+    value: ${{ variables.v0 }}
+  - ${{ if variables.v1 }}:
+    - name: vx
+      value: q
+steps:
+  - script: echo

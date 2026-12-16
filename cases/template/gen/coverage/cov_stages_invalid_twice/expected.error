@@ -1,0 +1,2 @@
+PipelineValidationException
+An error occurred while loading the YAML build pipeline. An item with the same key has already been added.

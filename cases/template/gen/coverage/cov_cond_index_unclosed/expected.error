@@ -1,0 +1,2 @@
+PipelineValidationException
+Job Job: Step  specifies condition variables.a[ which is not valid. Reason: Unclosed indexer: '['. Located at position 12 within expression: 'variables.a['. For more help, refer to https://go.microsoft.com/fwlink/?linkid=842996

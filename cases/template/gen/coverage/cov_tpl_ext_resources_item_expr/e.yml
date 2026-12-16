@@ -1,0 +1,5 @@
+resources:
+  containers:
+    - ${{ 'x' }}
+steps:
+  - script: a

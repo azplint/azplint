@@ -1,0 +1,5 @@
+parameters: ${{ variables['Build.Reason'] }}
+trigger: none
+pr: none
+steps:
+  - script: echo

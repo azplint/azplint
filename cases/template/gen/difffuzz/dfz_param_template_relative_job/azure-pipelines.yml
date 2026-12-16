@@ -1,0 +1,7 @@
+trigger: none
+pr: none
+jobs:
+  - template: t/j.yml
+    parameters:
+      s:
+        - template: t/s.yml

@@ -1,0 +1,10 @@
+trigger: none
+pr: none
+variables:
+  - name: v0
+    value: q
+  - template: v.yml
+    parameters:
+      p: ${{ variables.v0 }}
+steps:
+  - script: echo

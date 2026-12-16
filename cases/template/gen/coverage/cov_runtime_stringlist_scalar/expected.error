@@ -1,0 +1,2 @@
+PipelineValidationException
+(Line: 1, Col: 1): The 'p' parameter value 'a' is not a valid StringList.

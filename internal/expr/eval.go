@@ -97,6 +97,15 @@ func (c *callContext) n() int { return len(c.args) }
 // insert: an argument that would fail is then never evaluated.
 func (c *callContext) arg(i int) (Value, error) { return evalUsed(c.ctx, c.args[i]) }
 
+// stringArg evaluates argument i and converts it to a string.
+func (c *callContext) stringArg(i int) (string, error) {
+	v, err := c.arg(i)
+	if err != nil {
+		return "", err
+	}
+	return toString(v)
+}
+
 func (c *callContext) all() ([]Value, error) {
 	vals := make([]Value, len(c.args))
 	for i := range c.args {

@@ -1,0 +1,6 @@
+parameters:
+  - name: s
+    type: stepList
+    default: []
+steps:
+  - script: a

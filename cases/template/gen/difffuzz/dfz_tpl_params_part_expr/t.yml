@@ -1,0 +1,3 @@
+parameters: x ${{ 'a' }} y
+steps:
+  - script: a

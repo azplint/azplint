@@ -173,7 +173,30 @@ func (env *Env) checkTemplateValue(n *yaml.Node, section string) (*yaml.Node, er
 	if _, err := env.withParameter(false).listTemplate(n, section); err != nil {
 		return nil, err
 	}
-	return copiedAll(n), nil
+	out := copiedAll(n)
+	if ref := child(out, "template"); ref != nil {
+		ref.Value = env.fromHere(ref.Value)
+	}
+	return out, nil
+}
+
+// fromHere is a reference to a template, made in this file, as it reads from
+// any other: a relative path is found from the file it is written in, also
+// when a template it is passed to uses it (dfz_param_template_relative).
+func (env *Env) fromHere(ref string) string {
+	refPath, _, hasAlias := strings.Cut(ref, "@")
+	if hasAlias || strings.HasPrefix(refPath, "/") || hasExpression(&yaml.Node{Kind: yaml.ScalarNode, Value: ref}) {
+		return ref
+	}
+	from, fromAlias, _ := strings.Cut(env.File, "@")
+	p, err := resolvePath(path.Dir(from), refPath)
+	if err != nil {
+		return ref // its error comes where it is used
+	}
+	if fromAlias != "" {
+		p += "@" + fromAlias
+	}
+	return p
 }
 
 // listTemplate expands the template that an item of a list of the given
@@ -194,7 +217,17 @@ func (env *Env) listTemplate(item *yaml.Node, section string) (*yaml.Node, error
 	if n == nil {
 		return sequenceNode(), nil
 	}
-	return t.expandSection(n, section)
+	expanded, err := t.expandSection(n, section)
+	if err != nil {
+		return expanded, err
+	}
+	switch expanded.Kind {
+	case yaml.ScalarNode: // an expression gave a string (dfz_tpl_steps_part_expr, dfz_tpl_jobs_part_expr)
+		return sequenceNode(), t.errorf(expanded, msgUnexpectedValue, expanded.Value)
+	case yaml.MappingNode: // the server gets lost in it (dfz_tpl_steps_expr_mapping)
+		return sequenceNode(), notImplemented("a mapping that an expression gives in place of the " + section + " of a template")
+	}
+	return expanded, nil
 }
 
 // expandSection expands steps, jobs or stages of a template, and notes that
@@ -223,7 +256,7 @@ func (env *Env) sectionReader(section string) func(n *yaml.Node) (*yaml.Node, er
 }
 
 // variableTemplate expands a template of variables. Its variables are defined
-// where it is referred to.
+// where it is referred to: variablesList records them.
 func (env *Env) variableTemplate(item *yaml.Node) ([]*yaml.Node, error) {
 	t, root, err := env.openTemplate(item, "parameters", "variables")
 	if t == nil || err != nil || child(root, "variables") == nil {
@@ -234,11 +267,6 @@ func (env *Env) variableTemplate(item *yaml.Node) ([]*yaml.Node, error) {
 		return nil, err
 	}
 	t.record(out)
-	for _, v := range out.Content {
-		if value := child(v, "value"); value != nil {
-			env.vars.Set(text(v, "name"), expr.Str(value.Value))
-		}
-	}
 	return out.Content, err
 }
 
@@ -692,6 +720,11 @@ func (env *Env) addRepositories(res *yaml.Node, extended bool) {
 	}
 }
 
+// errNoRepository: a template refers to a repository that resources don't
+// have. The server gives it alone, also in a value of a parameter of type
+// step and the like (dfz_steplist_param_repo_undeclared).
+type errNoRepository struct{ error }
+
 // repository opens the repository of an alias. Before the first, the server
 // checks every repository of resources, and what fails there is the only
 // error, in no file.
@@ -702,7 +735,7 @@ func (env *Env) repository(alias string) (*Repository, error) {
 	}
 	item, ok := env.shared.repositories[key]
 	if !ok {
-		return nil, env.fileError(env.File, serverErrorf("No repository found by name %s", alias))
+		return nil, env.fileError(env.File, errNoRepository{serverErrorf("No repository found by name %s", alias)})
 	}
 	for ; env.shared.checkErr == nil && env.shared.checkedUpTo < len(env.shared.resources); env.shared.checkedUpTo++ {
 		res := env.shared.resources[env.shared.checkedUpTo]

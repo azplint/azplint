@@ -1,0 +1,4 @@
+PipelineValidationException
+/t.yml (Line: 5, Col: 13): A mapping was not expected
+/t.yml (Line: 5, Col: 13): Unexpected value 'a'
+/t.yml: Expected a scalar value, a sequence, or a mapping

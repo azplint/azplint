@@ -1,0 +1,10 @@
+trigger: none
+pr: none
+resources:
+  repositories:
+    - repository: r
+      type: github
+      name: octocat/Hello-World
+      endpoint: ''
+steps:
+  - script: echo

@@ -1,0 +1,7 @@
+trigger: none
+pr: none
+variables:
+  ${{ each x in split('a,b', ',') }}:
+    vx: ${{ counter(1, 2) }}
+steps:
+  - script: echo

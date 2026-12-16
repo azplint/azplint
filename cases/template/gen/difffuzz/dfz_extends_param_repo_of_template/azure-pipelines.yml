@@ -1,0 +1,7 @@
+trigger: none
+pr: none
+extends:
+  template: e.yml
+  parameters:
+    stages:
+      - template: stages.yml@o

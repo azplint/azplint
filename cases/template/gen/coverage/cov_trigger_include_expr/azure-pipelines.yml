@@ -1,0 +1,6 @@
+pr: none
+trigger:
+  branches:
+    include: ${{ 'main' }}
+steps:
+  - script: echo

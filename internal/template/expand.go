@@ -292,6 +292,12 @@ func isErrorAt(err error, n *yaml.Node, msg string) bool {
 	return ok && e.node == n && e.Err.Error() == msg
 }
 
+// hasMessage reports whether err is msg, alone, wherever it is.
+func hasMessage(err error, msg string) bool {
+	e, ok := err.(*Error)
+	return ok && e.Err.Error() == msg
+}
+
 // eachPair calls visit for every pair of a mapping, following directives: in
 // place of one come the pairs of its value, if its branch is taken, once for
 // each item of an each. Errors don't end it.

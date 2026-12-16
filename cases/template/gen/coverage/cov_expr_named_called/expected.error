@@ -1,0 +1,2 @@
+PipelineValidationException
+/azure-pipelines.yml (Line: 23, Col: 6): Unclosed function: 'parameters'. Located at position 1 within expression: 'parameters('. For more help, refer to https://go.microsoft.com/fwlink/?linkid=842996

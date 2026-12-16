@@ -1,0 +1,3 @@
+PipelineValidationException
+/t.yml (Line: 2, Col: 13): Unrecognized value: 'counter'. Located at position 1 within expression: 'counter(3, 4)'. For more help, refer to https://go.microsoft.com/fwlink/?linkid=842996
+/azure-pipelines.yml (Line: 5, Col: 13): Unrecognized value: 'counter'. Located at position 1 within expression: 'counter(1, 2)'. For more help, refer to https://go.microsoft.com/fwlink/?linkid=842996

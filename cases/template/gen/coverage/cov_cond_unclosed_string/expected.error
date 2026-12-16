@@ -1,0 +1,2 @@
+PipelineValidationException
+Job Job: Step  specifies condition eq('abc which is not valid. Reason: Unrecognized value: ''abc'. Located at position 4 within expression: 'eq('abc'. For more help, refer to https://go.microsoft.com/fwlink/?linkid=842996

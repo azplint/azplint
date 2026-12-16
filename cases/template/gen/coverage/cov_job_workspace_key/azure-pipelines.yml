@@ -1,0 +1,8 @@
+trigger: none
+pr: none
+jobs:
+  - job: a
+    workspace:
+      nope: 1
+    steps:
+      - script: a

@@ -1,0 +1,8 @@
+trigger: none
+pr: none
+schedules:
+  - cron: '0 0 * * Tue,Fr'
+    branches:
+      include: [main]
+steps:
+  - script: echo

@@ -1,0 +1,7 @@
+parameters:
+  - name: p
+    displayName: ${{ variables( }}
+trigger: none
+pr: none
+steps:
+  - script: echo

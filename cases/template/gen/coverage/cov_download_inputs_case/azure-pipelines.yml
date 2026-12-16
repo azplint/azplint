@@ -1,0 +1,7 @@
+trigger: none
+pr: none
+steps:
+  - downloadBuild: current
+    artifact: a
+    inputs:
+      Artifact: b

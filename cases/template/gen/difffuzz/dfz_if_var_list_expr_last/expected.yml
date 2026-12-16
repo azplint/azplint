@@ -1,0 +1,25 @@
+parameters:
+- name: vl
+  type: object
+  default:
+  - name: a
+    value: q
+  - name: b
+    value: q
+trigger:
+  enabled: false
+pr:
+  enabled: false
+variables:
+- name: a
+  value: q
+- name: b
+  value: q
+stages:
+- stage: __default
+  jobs:
+  - job: Job
+    steps:
+    - task: CmdLine@2
+      inputs:
+        script: echo

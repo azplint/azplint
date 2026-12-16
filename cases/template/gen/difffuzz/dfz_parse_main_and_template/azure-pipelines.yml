@@ -1,0 +1,5 @@
+trigger: none
+pr: none
+steps:
+  - template: t.yml
+  - script: ${{ counter(1, 2) }}

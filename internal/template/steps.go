@@ -33,8 +33,8 @@ type stepKind struct {
 	nonEmpty, nonEmptyInputs bool
 	// noTask: the step is no task; it keeps its first key.
 	noTask bool
-	// moreInputs: the step can have inputs of its own, as a task does,
-	// which go after the others.
+	// moreInputs: the step also takes inputs from an inputs mapping, of which
+	// only those in inputs are kept, in any case.
 	moreInputs bool
 	// canBeNone: with the value none the step never runs.
 	canBeNone bool
@@ -127,9 +127,14 @@ func (env *Env) readStep(n *yaml.Node) (*yaml.Node, error) {
 	strayed := false // a mapping wasn't expected: see tokenState
 	value, err := env.readText(n.Content[1], kind.nonEmpty)
 	switch {
+	case madeStray(err, n.Content[1]):
+		return nil, errMadeStray
 	case env.stray(err, n.Content[1]):
 		errs.add(err)
 		pairs, start, strayed = n.Content[1].Content, 0, true
+		value = plain("")
+	case isErrorAt(err, n.Content[1], msgSequenceNotExpected):
+		errs.add(err) // the server reads the pairs after it (dfz_lost_seq_then_macro)
 		value = plain("")
 	case err != nil:
 		return nil, err
@@ -176,6 +181,9 @@ func (env *Env) readStep(n *yaml.Node) (*yaml.Node, error) {
 				add(out, copied(key), property)
 			}
 		}
+		if madeStray(pairErr, v) {
+			return nil, errMadeStray
+		}
 		var stop bool
 		if pairs, i, stop = env.nextPairs(pairErr, v, pairs, i, &strayed); stop {
 			break
@@ -185,11 +193,23 @@ func (env *Env) readStep(n *yaml.Node) (*yaml.Node, error) {
 	if err := errs.err(); err != nil {
 		return nil, err
 	}
+	// An input given both as a property and in inputs, in any case. The
+	// server looks only when the step has no other error
+	// (cov_download_inputs, cov_download_inputs_case, cov_download_inputs_order).
+	for i := 0; i+1 < len(more.Content); i += 2 {
+		if k := more.Content[i]; childFold(inputs, k.Value) != nil {
+			errs.add(env.errorf(k, msgAlreadyDefined, k.Value))
+		}
+	}
+	if err := errs.err(); err != nil {
+		return nil, err
+	}
+	// Of inputs, the server keeps only the inputs the step has, in any case;
+	// the others, alias too, it drops (dfz_download_inputs_alias,
+	// dfz_download_inputs_extra, dfz_download_inputs_case).
 	all := kind.taskInputs(value, inputs)
 	for i := 0; i+1 < len(more.Content); i += 2 {
-		if at := indexOf(all, more.Content[i].Value); at >= 0 {
-			all.Content[at+1] = more.Content[i+1]
-		} else {
+		if containsFold(kind.inputs, more.Content[i].Value) {
 			add(all, more.Content[i], more.Content[i+1])
 		}
 	}
@@ -298,4 +318,18 @@ func (env *Env) readSettableVariables(n *yaml.Node) (*yaml.Node, error) {
 		out.Content = append(out.Content, name)
 	}
 	return out, errs.err()
+}
+
+// errMadeStray: what the server reads after a mapping that an expression gives
+// in place of a value of a step isn't known. It reads its keys as those of the
+// step, and then fails otherwise than after a mapping in the file
+// (dfz_lost_obj_property, dfz_lost_tpl_param_obj).
+var errMadeStray = notImplemented("a mapping that an expression gives in place of a value of a step")
+
+// madeStray reports whether err says that value, which an expression gave, is
+// a mapping that wasn't expected. In the steps that are read, only a value
+// that toNode made has Alias set.
+func madeStray(err error, value *yaml.Node) bool {
+	madeByExpression := value.Alias != nil
+	return madeByExpression && isErrorAt(err, value, msgMappingNotExpected)
 }

@@ -1,0 +1,3 @@
+PipelineValidationException
+/azure-pipelines.yml (Line: 4, Col: 13): Unrecognized value: 'null'. Located at position 19 within expression: 'format('x {0} y', null)'. For more help, refer to https://go.microsoft.com/fwlink/?linkid=842996
+/azure-pipelines.yml (Line: 5, Col: 13): Key not found 'missing'

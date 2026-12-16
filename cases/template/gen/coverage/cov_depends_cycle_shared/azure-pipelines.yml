@@ -1,0 +1,19 @@
+trigger: none
+pr: none
+jobs:
+  - job: a
+    dependsOn: [b, c]
+    steps:
+      - script: a
+  - job: b
+    dependsOn: d
+    steps:
+      - script: a
+  - job: c
+    dependsOn: d
+    steps:
+      - script: a
+  - job: d
+    dependsOn: a
+    steps:
+      - script: a

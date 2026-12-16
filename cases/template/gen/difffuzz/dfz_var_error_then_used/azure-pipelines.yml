@@ -1,0 +1,8 @@
+trigger: none
+pr: none
+variables:
+  v0: ${{ parameters.missing }}
+  ${{ if lt(variables.v0, 'Manual') }}:
+    vx: a
+steps:
+  - script: echo

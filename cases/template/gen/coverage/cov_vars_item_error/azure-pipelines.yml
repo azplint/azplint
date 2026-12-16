@@ -1,0 +1,6 @@
+trigger: none
+pr: none
+variables:
+  - ${{ format('{') }}
+steps:
+  - script: echo

@@ -1,0 +1,4 @@
+resources:
+  nope: 1
+steps:
+  - script: a

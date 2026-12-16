@@ -4,6 +4,7 @@ package template
 import (
 	"cmp"
 	"errors"
+	"fmt"
 	"io"
 	"maps"
 	"slices"
@@ -435,7 +436,7 @@ func (env *Env) checkParameters(section *yaml.Node) errList {
 	_, err := strict.readParameters(section)
 	var errs errList
 	errs.add(err)
-	return env.withSyntax(section, errs)
+	return env.withSyntax(parsedPart(section), errs)
 }
 
 func (env *Env) readVariables(value *yaml.Node) (*yaml.Node, errList) {
@@ -452,7 +453,7 @@ func (env *Env) readVariables(value *yaml.Node) (*yaml.Node, errList) {
 // withSyntax adds the syntax errors of the expressions in n to the errors of
 // reading it, which can have some of them.
 func (env *Env) withSyntax(n *yaml.Node, errs errList) errList {
-	syntax := env.checkSyntax(n)
+	syntax := env.checkSyntax(withoutValuesOf(n, rejectedKeys(errs)))
 	listed := map[string]bool{}
 	for _, err := range syntax {
 		listed[err.Error()] = true
@@ -463,6 +464,40 @@ func (env *Env) withSyntax(n *yaml.Node, errs errList) errList {
 		}
 	}
 	return syntax
+}
+
+// rejectedKeys are the keys that errs say are unexpected. The server reads
+// past their values without parsing them (dfz_unknown_key_parse_error).
+func rejectedKeys(errs errList) map[*yaml.Node]bool {
+	keys := map[*yaml.Node]bool{}
+	for _, err := range errs { // errList.add has flattened them
+		if e, ok := err.(*Error); ok && e.node != nil && hasMessage(err, fmt.Sprintf(msgUnexpectedValue, e.node.Value)) {
+			keys[e.node] = true
+		}
+	}
+	return keys
+}
+
+// withoutValuesOf is a copy of n with the values of keys left empty, for
+// checkSyntax only. A node of the copy has the node it was made from as its
+// Alias, for the file of its errors.
+func withoutValuesOf(n *yaml.Node, keys map[*yaml.Node]bool) *yaml.Node {
+	if len(keys) == 0 {
+		return n
+	}
+	out := newCopy(n)
+	if out.Alias == nil {
+		out.Alias = n
+	}
+	out.Content = make([]*yaml.Node, len(n.Content))
+	for i, c := range n.Content {
+		if n.Kind == yaml.MappingNode && i%2 == 1 && keys[n.Content[i-1]] {
+			out.Content[i] = plain("")
+		} else {
+			out.Content[i] = withoutValuesOf(c, keys)
+		}
+	}
+	return out
 }
 
 // finish puts the expanded pipeline together and checks it. Root steps go into

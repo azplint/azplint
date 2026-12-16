@@ -1,0 +1,8 @@
+trigger: none
+pr: none
+variables:
+  - name: v0
+    value: q
+  - ${{ variables.v0 }}
+steps:
+  - script: echo

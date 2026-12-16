@@ -1,0 +1,6 @@
+trigger: none
+pr: none
+jobs:
+  - deployment: d
+    environment: ${{ variables['Build.SourceBranchName'] }}
+    strategy: {runOnce: {deploy: {steps: [{script: a}]}}}

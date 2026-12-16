@@ -18,17 +18,17 @@ import (
 // of a stage or a job. What the server reads after a strayError depends on it:
 // of a stage or a job it isn't known (evl_lost_job_vars).
 func (env *Env) variables(n *yaml.Node, inJob bool) (*yaml.Node, error) {
-	n, err := env.evaluate(n)
-	if err != nil {
-		return nil, err
+	v, err := env.evaluate(n)
+	if err != nil { // cov_vars_error
+		return nil, env.readAsEmpty(n, err)
 	}
-	switch n.Kind {
+	switch v.Kind {
 	case yaml.MappingNode:
-		return env.variablesMapping(n, inJob)
+		return env.variablesMapping(v, inJob)
 	case yaml.SequenceNode:
-		return env.variablesList(n)
+		return env.variablesList(v)
 	}
-	return nil, env.errorf(n, msgUnexpectedValue, n.Value)
+	return nil, env.errorf(v, msgUnexpectedValue, v.Value)
 }
 
 func (env *Env) variablesMapping(n *yaml.Node, inJob bool) (*yaml.Node, error) {
@@ -53,10 +53,21 @@ func (env *Env) variablesMapping(n *yaml.Node, inJob bool) (*yaml.Node, error) {
 		if name.Value == "" {
 			return env.errorf(name, msgUnexpectedValue, "")
 		}
-		if !seen.add(name.Value) {
-			return env.errorf(name, msgAlreadyDefined, name.Value)
-		}
+		// The value is evaluated before the name is found again: its error
+		// comes first (dfz_each_parse_error).
 		v, err := env.variableValue(value)
+		if !seen.add(name.Value) {
+			if _, isStray := errors.AsType[*strayError](err); isStray {
+				return notImplemented("a mapping that isn't expected in a variable whose name is there already")
+			}
+			if isNotImplemented(err) {
+				return err
+			}
+			if hasMessage(err, msgSequenceNotExpected) {
+				err = nil // the server checks the form after the name (dfz_each_var_seq_dup)
+			}
+			return errors.Join(err, env.errorf(name, msgAlreadyDefined, name.Value))
+		}
 		stray, isStray := errors.AsType[*strayError](err)
 		if !isStray && isTextDirective(key) && isErrorAt(err, value, msgMappingNotExpected) {
 			// The value of a directive is what the server parsed.
@@ -70,6 +81,9 @@ func (env *Env) variablesMapping(n *yaml.Node, inJob bool) (*yaml.Node, error) {
 			errs.add(errors.Join(stray.err, env.checkVariableName(name)))
 			early = env.rereadVariables(stray.mapping, seen, &errs)
 			return errs.err()
+		}
+		if err != nil && !isNotImplemented(err) {
+			env.vars.Set(name.Value, expr.Str("")) // what is read after it sees it empty (dfz_var_error_then_used)
 		}
 		if err := errors.Join(err, env.checkVariableName(name)); err != nil {
 			return err
@@ -184,13 +198,32 @@ func (env *Env) keyAfterVariables(key, value *yaml.Node) error {
 
 func (env *Env) variablesList(n *yaml.Node) (*yaml.Node, error) {
 	out := sequenceNode()
+	// The server reads the list one item ahead and records a variable only
+	// when it has the next item: the ifs and eaches in between, and the next
+	// item if it is a scalar, don't see it yet (dfz_if_var_list_before,
+	// dfz_if_var_list_last, dfz_insert_var_list_before, dfz_if_var_list_gap,
+	// dfz_tpl_var_item_then_if).
+	var pending []*yaml.Node // the variables of the last item read, not recorded yet
+	recordPending := func() {
+		for _, v := range pending {
+			if value := child(v, "value"); value != nil {
+				env.vars.Set(text(v, "name"), expr.Str(value.Value))
+			}
+		}
+		pending = nil
+	}
 	err := env.eachItem(n, func(env *Env, item *yaml.Node) error {
+		if item.Kind != yaml.ScalarNode {
+			recordPending() // a mapping is the next item: its values see the variable
+		}
 		if isTemplateRef(item) {
 			items, err := env.variableTemplate(item)
 			out.Content = append(out.Content, items...)
+			pending = items
 			return err
 		}
 		evaluated, err := env.evaluate(item)
+		recordPending() // a scalar is evaluated before
 		if err != nil {
 			return err
 		}
@@ -200,14 +233,19 @@ func (env *Env) variablesList(n *yaml.Node) (*yaml.Node, error) {
 		}
 		var errs errList
 		for _, item := range items {
+			recordPending() // the one before it in a list an expression gave
 			v, err := env.variableItem(item)
 			errs.add(err)
+			if v != nil {
+				pending = []*yaml.Node{v}
+			}
 			if err == nil {
 				out.Content = append(out.Content, v)
 			}
 		}
 		return errs.err()
 	})
+	recordPending()
 	return out, err
 }
 
@@ -218,15 +256,18 @@ var itemKeys = map[string][]string{
 	"template": {"template", "parameters"},
 }
 
-// variableItem expands an item of the list: a variable or a group.
+// variableItem expands an item of the list: a variable or a group. A variable
+// whose value has an error comes with the error, with an empty value: the
+// server defines it so.
 func (env *Env) variableItem(item *yaml.Node) (*yaml.Node, error) {
 	if err := env.expectMapping(item); err != nil {
 		return nil, err
 	}
 	out := mappingNode()
 	seen := keySet{}
-	first := ""         // the first key, which says what the item is
-	var nameErr errList // reported with the first error of the values, or last
+	first := ""          // the first key, which says what the item is
+	var nameErr errList  // reported with the first error of the values, or last
+	valueFailed := false // the value has an error: the variable is still defined, empty
 	lost, err := env.walkPairs(item, func(env *Env, key, value *yaml.Node) error {
 		if first != "" && itemKeys[first] == nil {
 			return nil // the first key says nothing: the server reads no more of the item
@@ -251,6 +292,7 @@ func (env *Env) variableItem(item *yaml.Node) (*yaml.Node, error) {
 			return notImplemented("a template of variables")
 		case "name", "group":
 			v, err = env.textValue(value)
+			err = env.readAsEmpty(value, err)
 			if err == nil && v.Value == "" {
 				err = env.errorf(value, msgUnexpectedValue, "")
 			}
@@ -264,11 +306,14 @@ func (env *Env) variableItem(item *yaml.Node) (*yaml.Node, error) {
 			v, err = env.variableValue(value)
 			if stray, ok := errors.AsType[*strayError](err); ok {
 				err = errors.Join(stray.err, env.rereadList(value, stray.mapping))
+			} else if err != nil && !isNotImplemented(err) {
+				valueFailed = true
 			}
 		case "readonly":
 			if v, err = env.textValue(value); err == nil {
 				v, err = env.readBoolean(v)
 			}
+			err = env.readAsEmpty(value, err)
 		}
 		if err != nil {
 			err = errors.Join(nameErr.err(), err)
@@ -285,10 +330,13 @@ func (env *Env) variableItem(item *yaml.Node) (*yaml.Node, error) {
 		err = errors.Join(err, env.fileError(env.File, &endError{"Unexpected state while attempting to read the mapping end. State:"}))
 	}
 	if err = errors.Join(err, nameErr.err()); err != nil {
+		if name := child(out, "name"); valueFailed && name != nil {
+			// What is read after it sees it empty (dfz_var_list_error_in_steps).
+			empty := pair("name", name)
+			add(empty, plain("value"), plain(""))
+			return empty, err
+		}
 		return nil, err
-	}
-	if value := child(out, "value"); value != nil {
-		env.vars.Set(text(out, "name"), expr.Str(value.Value))
 	}
 	return out, nil
 }
@@ -438,4 +486,22 @@ func checkRuntimeVariables(variables *yaml.Node) error {
 		}
 	}
 	return nil
+}
+
+// readAsEmpty adds to an error of evaluating n what the server says when it
+// then reads n as empty (dfz_var_name_array, dfz_readonly_error), for an
+// expression that doesn't parse too.
+func (env *Env) readAsEmpty(n *yaml.Node, err error) error {
+	if err == nil || isNotImplemented(err) {
+		return err
+	}
+	_, evalErr := errors.AsType[*expr.EvalError](err)
+	_, parseErr := errors.AsType[*expr.ParseError](err) // dfz_readonly_parse_error
+	if !evalErr && !parseErr {
+		return err
+	}
+	var errs errList
+	errs.add(err)
+	errs.add(env.errorf(n, msgUnexpectedValue, ""))
+	return errs.err()
 }

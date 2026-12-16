@@ -1,0 +1,5 @@
+parameters: ${{ 'a' }}
+trigger: none
+pr: none
+steps:
+  - script: echo

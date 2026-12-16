@@ -1,0 +1,2 @@
+PipelineValidationException
+Job Job: Step  specifies condition variables( which is not valid. Reason: Unclosed function: 'variables'. Located at position 1 within expression: 'variables('. For more help, refer to https://go.microsoft.com/fwlink/?linkid=842996

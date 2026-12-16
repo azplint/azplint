@@ -1,0 +1,7 @@
+PipelineValidationException
+/azure-pipelines.yml (Line: 4, Col: 14): The 'p' parameter value '[
+  "a"
+]' is not a valid value.
+/azure-pipelines.yml (Line: 4, Col: 14): The 'p' parameter value '{
+  "b": "1"
+}' is not a valid value.
