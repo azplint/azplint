@@ -29,3 +29,28 @@ changelog:
 
 release:
   prerelease: auto
+
+homebrew_casks:
+  - homepage: https://github.com/azplint/azplint
+    description: Expand and lint Azure Pipelines YAML locally
+    skip_upload: auto
+    repository:
+      owner: azplint
+      name: homebrew-tap
+      token: "{{.Env.PACKAGES_TOKEN}}"
+    hooks:
+      post:
+        install_steps: |
+          on_macos do
+            run "/usr/bin/xattr", args: ["-dr", "com.apple.quarantine", "{{.StagedPath}}/azplint"]
+          end
+
+scoops:
+  - homepage: https://github.com/azplint/azplint
+    description: Expand and lint Azure Pipelines YAML locally
+    license: MIT
+    skip_upload: auto
+    repository:
+      owner: azplint
+      name: scoop-bucket
+      token: "{{.Env.PACKAGES_TOKEN}}"
