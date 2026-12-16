@@ -135,12 +135,60 @@ func TestOpen(t *testing.T) {
 	if err != nil {
 		t.Errorf("not from the cache: %v", err)
 	}
+
+	// Offline, a ref is the commit it named when it was last read.
+	var warnings []string
+	offline := broken
+	offline.Offline = true
+	offline.Warn = func(s string) { warnings = append(warnings, s) }
+	r, err = offline.Open(template.RepositoryResource{Alias: "s", Type: "git", Name: "shared", Ref: "main"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if r.Version != mainCommit || r.Branch != "refs/heads/main" {
+		t.Errorf("offline: got %+v", r)
+	}
+	if len(warnings) != 1 || !strings.Contains(warnings[0], "at refs/heads/main is commit "+mainCommit) {
+		t.Errorf("warnings %q", warnings)
+	}
+	for ref, want := range map[string]string{
+		"never":                 "refs/heads/never was never fetched",
+		strings.Repeat("4", 40): "commit 4444444444444444444444444444444444444444 of shared was never fetched",
+	} {
+		_, err := offline.Open(template.RepositoryResource{Alias: "s", Type: "git", Name: "shared", Ref: ref})
+		if _, ok := errors.AsType[*FetchError](err); !ok || !strings.Contains(err.Error(), want) {
+			t.Errorf("offline, %s: got %v, want %q in it", ref, err, want)
+		}
+	}
 }
 
 func TestSafeName(t *testing.T) {
 	for in, want := range map[string]string{"web": "web", "..": "__", "a/b c": "a_b_c", "https://dev.azure.com/x": "https___dev.azure.com_x"} {
 		if got := safeName(in); got != want {
 			t.Errorf("safeName(%q) = %q, want %q", in, got, want)
+		}
+	}
+}
+
+// TestGitHubRepoOffline: offline, the answer is the one kept.
+func TestGitHubRepoOffline(t *testing.T) {
+	f := &Fetcher{Cache: t.TempDir(), Offline: true}
+	if _, err := f.GitHubRepo("a/kept", ""); err == nil {
+		t.Error("no error for a repository never read")
+	}
+	for name, answer := range map[string]string{"a/kept": "", "a/gone": "Not Found"} {
+		dir := filepath.Join(f.Cache, "github.com", safeName(name))
+		if err := os.MkdirAll(dir, 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(filepath.Join(dir, "answer"), []byte(answer), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	f.github = nil
+	for name, want := range map[string]string{"a/kept": "", "a/gone": "Not Found"} {
+		if got, err := f.GitHubRepo(name, ""); err != nil || got != want {
+			t.Errorf("%s: got %q, %v; want %q", name, got, err, want)
 		}
 	}
 }

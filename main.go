@@ -17,6 +17,7 @@ import (
 	"github.com/spf13/cobra"
 
 	"github.com/azplint/azplint/internal/azdo"
+	"github.com/azplint/azplint/internal/cache"
 	"github.com/azplint/azplint/internal/repos"
 	"github.com/azplint/azplint/internal/tasks"
 	"github.com/azplint/azplint/internal/template"
@@ -97,6 +98,9 @@ file defaults to azure-pipelines.yml.`,
 			if (o.org == "") != (o.project == "") {
 				return errors.New("--org and --project go together")
 			}
+			if o.offline && o.org == "" {
+				return errors.New("--offline goes with --org")
+			}
 			o.variables = withDefaults(o.variables)
 			*code = expand(o, cmd.OutOrStdout(), cmd.ErrOrStderr())
 			return nil
@@ -112,6 +116,10 @@ file defaults to azure-pipelines.yml.`,
 	flags.StringVar(&o.org, "org", "", "the organization, a `URL` such as https://dev.azure.com/name, to check\n"+
 		"against its tasks and what its project has; the token is AZURE_DEVOPS_TOKEN")
 	flags.StringVar(&o.project, "project", "", "the `name` of the pipeline's project, with --org")
+	flags.BoolVar(&o.offline, "offline", false, "with --org, ask nothing: check against what was fetched before,\n"+
+		"and read a repository at the commit its ref named then; no token needed")
+	flags.StringVar(&o.root, "root", "", "the `folder` of the pipeline's repository, where templates are read from;\n"+
+		"by default the nearest folder above the file with .git, else the file's own")
 	flags.SortFlags = false
 
 	versionCmd := &cobra.Command{
@@ -143,6 +151,8 @@ type options struct {
 	params, variables map[string]string
 	repos             map[string]string // folders, by alias
 	org, project      string
+	offline           bool
+	root              string // "" to find it
 }
 
 // withDefaults adds the variables of the server that aren't given.
@@ -191,12 +201,17 @@ func expand(o options, stdout, stderr io.Writer) int {
 		fmt.Fprintln(stderr, "azplint:", err)
 		return exitFailed
 	}
-	repoRoot, name := repository(o.file)
+	repoRoot, name, err := repository(o.file, o.root)
+	if err != nil {
+		fmt.Fprintln(stderr, "azplint:", err)
+		return exitFailed
+	}
+	warn := func(s string) { fmt.Fprintln(stderr, "warning:", s) }
 	env := &template.Env{
 		File:       name,
 		System:     o.variables,
 		Parameters: o.params,
-		WarnTask:   func(err error) { fmt.Fprintln(stderr, "warning:", err) },
+		WarnTask:   func(err error) { warn(err.Error()) },
 		Repository: &template.Repository{Files: os.DirFS(repoRoot)},
 	}
 	var fetcher *repos.Fetcher // with --org
@@ -211,7 +226,7 @@ func expand(o options, stdout, stderr io.Writer) int {
 	}
 	if o.org != "" {
 		var err error
-		if fetcher, err = fromOrganization(env, o.org, o.project, repoRoot); err != nil {
+		if fetcher, err = fromOrganization(env, o.org, o.project, repoRoot, o.offline, warn); err != nil {
 			fmt.Fprintln(stderr, "azplint:", err)
 			return exitFailed
 		}
@@ -227,17 +242,32 @@ func expand(o options, stdout, stderr io.Writer) int {
 	return exitOK
 }
 
+// userCacheDir is the directory of the user's caches; tests replace it.
+var userCacheDir = os.UserCacheDir
+
 // fromOrganization sets what env knows of the organization: its tasks, with
 // those of its extensions, what its project has, and the variables that
 // depend on it, also of the repository at root if it is the organization's.
 // It returns what fetches the repositories of the organization and GitHub.
-func fromOrganization(env *template.Env, org, project, root string) (*repos.Fetcher, error) {
+// Offline, all of it is what the cache kept, and warn is told when it was had.
+func fromOrganization(env *template.Env, org, project, root string, offline bool, warn func(string)) (*repos.Fetcher, error) {
 	org = strings.TrimSuffix(org, "/")
+	dir, err := userCacheDir()
+	if err != nil {
+		dir = os.TempDir()
+	}
+	dir = filepath.Join(dir, "azplint")
 	token := os.Getenv("AZURE_DEVOPS_TOKEN")
-	client, err := azdo.New(org, project, token)
+	var client *azdo.Client
+	if offline {
+		client, err = azdo.Offline(org, project)
+	} else {
+		client, err = azdo.New(org, project, token)
+	}
 	if err != nil {
 		return nil, err
 	}
+	client.Cache = filepath.Join(dir, "answers")
 	versions, err := client.Tasks(true)
 	if err != nil {
 		return nil, err
@@ -245,10 +275,6 @@ func fromOrganization(env *template.Env, org, project, root string) (*repos.Fetc
 	env.Organization, err = client.Organization()
 	if err != nil {
 		return nil, err
-	}
-	cache, err := os.UserCacheDir()
-	if err != nil {
-		cache = os.TempDir()
 	}
 	collection, err := client.CollectionID()
 	if err != nil {
@@ -259,7 +285,7 @@ func fromOrganization(env *template.Env, org, project, root string) (*repos.Fetc
 		"System.TeamProjectId": env.Organization.ProjectID,
 		"System.CollectionId":  collection,
 	}
-	orgURL, _ := url.Parse(org) // azdo.New has checked it
+	orgURL, _ := url.Parse(org) // azdo has checked it
 	if strings.EqualFold(orgURL.Host, "dev.azure.com") {
 		// As the server has them for such an address; other ones weren't seen.
 		for _, name := range []string{"System.CollectionUri", "System.TeamFoundationCollectionUri", "System.TaskDefinitionsUri"} {
@@ -288,11 +314,16 @@ func fromOrganization(env *template.Env, org, project, root string) (*repos.Fetc
 		}
 	}
 	env.Tasks = tasks.NewList(versions)
+	if offline {
+		warn("--offline: what the organization has is as fetched " + cache.When(client.Fetched))
+	}
 	fetcher := &repos.Fetcher{
 		Org:     org,
 		Project: env.Organization.Project,
 		Token:   token,
-		Cache:   filepath.Join(cache, "azplint"),
+		Cache:   dir,
+		Offline: offline,
+		Warn:    warn,
 	}
 	env.Organization.GitHubRepo = fetcher.GitHubRepo
 	return fetcher, nil
@@ -347,29 +378,39 @@ func repositoryName(root string, orgURL *url.URL, project string) (string, bool)
 	return name, err == nil
 }
 
-// repository returns the root of the git repository that file is in, or its
-// directory if it is in none, and the file's name as the server has it: its
-// path from that root, with a slash before it.
-func repository(file string) (root, name string) {
+// repository returns the root of the repository that file is in, and the
+// file's name as the server has it: its path from that root, with a slash
+// before it. The root is given, or else that of the git repository file is
+// in, or its directory if it is in none.
+func repository(file, given string) (root, name string, err error) {
 	abs, err := filepath.Abs(file)
 	if err != nil {
-		return filepath.Dir(file), "/" + filepath.Base(file)
+		return "", "", err
 	}
-	root = filepath.Dir(abs)
-	for dir := root; ; dir = filepath.Dir(dir) {
-		if _, err := os.Stat(filepath.Join(dir, ".git")); err == nil {
-			root = dir
-			break
-		}
-		if filepath.Dir(dir) == dir {
-			break
+	root = gitRoot(filepath.Dir(abs))
+	if given != "" {
+		if root, err = filepath.Abs(given); err != nil {
+			return "", "", err
 		}
 	}
 	rel, err := filepath.Rel(root, abs)
-	if err != nil {
-		return filepath.Dir(abs), "/" + filepath.Base(file)
+	if err != nil || !filepath.IsLocal(rel) {
+		return "", "", fmt.Errorf("%s is not in the folder %s", file, root)
 	}
-	return root, "/" + filepath.ToSlash(rel)
+	return root, "/" + filepath.ToSlash(rel), nil
+}
+
+// gitRoot returns the nearest directory from dir up that has .git, or dir if
+// none has.
+func gitRoot(dir string) string {
+	for d := dir; ; d = filepath.Dir(d) {
+		if _, err := os.Stat(filepath.Join(d, ".git")); err == nil {
+			return d
+		}
+		if filepath.Dir(d) == d {
+			return dir
+		}
+	}
 }
 
 // report prints why a file can't be expanded and returns the exit code.
