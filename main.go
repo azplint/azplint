@@ -3,7 +3,6 @@ package main
 
 import (
 	"errors"
-	"flag"
 	"fmt"
 	"io"
 	"maps"
@@ -15,31 +14,14 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/spf13/cobra"
+
 	"github.com/azplint/azplint/internal/azdo"
 	"github.com/azplint/azplint/internal/repos"
 	"github.com/azplint/azplint/internal/tasks"
 	"github.com/azplint/azplint/internal/template"
 	"github.com/azplint/azplint/internal/yamlout"
 )
-
-const usage = `usage: azplint expand [--param name=value]... [--var name=value]... [--repo alias=dir]...
-                      [--org URL --project name] [file]
-       azplint version
-
-expand prints the pipeline as Azure Pipelines expands it.
-file defaults to azure-pipelines.yml.
-
-  --param  a parameter the run is started with
-  --var    a variable of the server, such as Build.Reason=PullRequest;
-           the others are those of a run started by hand on the branch main
-  --repo   where a repository of resources is, for templates read from it
-           (file@alias): the folder of its clone, at the ref the pipeline names;
-           with --org, a repository not given is fetched with git
-  --org    the organization, such as https://dev.azure.com/name, to check
-           against its tasks and what its project has; the token is
-           AZURE_DEVOPS_TOKEN
-  --project  the project of the pipeline, with --org
-`
 
 // The exit codes.
 const (
@@ -65,54 +47,95 @@ func buildVersion() string {
 	return "(devel)"
 }
 
+// run runs azplint with args and gives the exit code.
 func run(args []string, stdout, stderr io.Writer) int {
-	for _, arg := range args {
-		if arg == "help" || arg == "-h" || arg == "--help" {
-			fmt.Fprint(stdout, usage)
-			return exitOK
-		}
-	}
-	if len(args) > 0 && (args[0] == "version" || args[0] == "--version") {
-		fmt.Fprintln(stdout, "azplint", buildVersion())
-		return exitOK
-	}
-	if len(args) == 0 || args[0] != "expand" {
-		fmt.Fprint(stderr, usage)
+	code := exitOK
+	root := newCommand(&code)
+	if len(args) == 0 {
+		fmt.Fprint(stderr, root.UsageString())
 		return exitFailed
 	}
+	root.SetArgs(args)
+	root.SetOut(stdout)
+	root.SetErr(stderr)
+	if cmd, err := root.ExecuteC(); err != nil {
+		fmt.Fprintln(stderr, "azplint:", err)
+		fmt.Fprint(stderr, cmd.UsageString())
+		return exitFailed
+	}
+	return code
+}
+
+// newCommand returns the command line of azplint. A command sets code; a
+// mistake in its use is an error.
+func newCommand(code *int) *cobra.Command {
+	root := &cobra.Command{
+		Use:           "azplint",
+		Short:         "azplint expands and lints Azure Pipelines YAML locally",
+		Version:       buildVersion(),
+		SilenceErrors: true,
+		SilenceUsage:  true,
+	}
+	root.SetVersionTemplate("azplint {{.Version}}\n")
 
 	o := options{
-		file:      "azure-pipelines.yml",
 		params:    map[string]string{},
 		variables: map[string]string{},
 		repos:     map[string]string{},
 	}
-	flags := flag.NewFlagSet("expand", flag.ContinueOnError)
-	flags.SetOutput(stderr)
-	flags.Usage = func() { fmt.Fprint(stderr, usage) }
-	flags.Func("param", "", func(s string) error { return setPair(o.params, s) })
-	flags.Func("var", "", func(s string) error { return setPair(o.variables, s) })
-	flags.Func("repo", "", func(s string) error { return setPair(o.repos, s) })
-	flags.StringVar(&o.org, "org", "", "")
-	flags.StringVar(&o.project, "project", "", "")
-	if err := flags.Parse(args[1:]); err != nil {
-		return exitFailed
+	expandCmd := &cobra.Command{
+		Use:   "expand [file]",
+		Short: "Print the pipeline as Azure Pipelines expands it",
+		Long: `expand prints the pipeline as Azure Pipelines expands it.
+file defaults to azure-pipelines.yml.`,
+		Args: cobra.MaximumNArgs(1),
+		RunE: func(cmd *cobra.Command, args []string) error {
+			o.file = "azure-pipelines.yml"
+			if len(args) == 1 {
+				o.file = args[0]
+			}
+			if (o.org == "") != (o.project == "") {
+				return errors.New("--org and --project go together")
+			}
+			o.variables = withDefaults(o.variables)
+			*code = expand(o, cmd.OutOrStdout(), cmd.ErrOrStderr())
+			return nil
+		},
 	}
-	switch flags.NArg() {
-	case 0:
-	case 1:
-		o.file = flags.Arg(0)
-	default:
-		fmt.Fprint(stderr, usage)
-		return exitFailed
+	flags := expandCmd.Flags()
+	flags.VarP(pairs{o.params, "name=value"}, "param", "p", "a parameter the run is started with")
+	flags.Var(pairs{o.variables, "name=value"}, "var", "a variable of the server, such as Build.Reason=PullRequest;\n"+
+		"the others are those of a run started by hand on the branch main")
+	flags.VarP(pairs{o.repos, "alias=dir"}, "repo", "r", "where a repository of resources is, for templates read from it\n"+
+		"(file@alias): the folder of its clone, at the ref the pipeline names;\n"+
+		"with --org, a repository not given is fetched with git")
+	flags.StringVar(&o.org, "org", "", "the organization, a `URL` such as https://dev.azure.com/name, to check\n"+
+		"against its tasks and what its project has; the token is AZURE_DEVOPS_TOKEN")
+	flags.StringVar(&o.project, "project", "", "the `name` of the pipeline's project, with --org")
+	flags.SortFlags = false
+
+	versionCmd := &cobra.Command{
+		Use:   "version",
+		Short: "Print the version of azplint",
+		Args:  cobra.NoArgs,
+		Run: func(cmd *cobra.Command, args []string) {
+			fmt.Fprintln(cmd.OutOrStdout(), "azplint", buildVersion())
+		},
 	}
-	if (o.org == "") != (o.project == "") {
-		fmt.Fprintln(stderr, "azplint: --org and --project go together")
-		return exitFailed
-	}
-	o.variables = withDefaults(o.variables)
-	return expand(o, stdout, stderr)
+	root.AddCommand(expandCmd, versionCmd)
+	return root
 }
+
+// pairs is a flag that takes name=value, again for each name. form is how
+// the help names its value.
+type pairs struct {
+	m    map[string]string
+	form string
+}
+
+func (p pairs) Set(s string) error { return setPair(p.m, s) }
+func (p pairs) Type() string       { return p.form }
+func (p pairs) String() string     { return "" }
 
 // options are what expand is given.
 type options struct {
