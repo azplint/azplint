@@ -21,6 +21,21 @@ archives:
       - README.md
       - THIRD_PARTY_NOTICES
 
+nfpms:
+  - formats: [deb, rpm, apk]
+    file_name_template: "{{.ConventionalFileName}}"
+    umask: 0o022
+    homepage: https://github.com/azplint/azplint
+    description: Expand and lint Azure Pipelines YAML locally
+    maintainer: matchbull6 <68061472+matchbull6@users.noreply.github.com>
+    license: MIT
+    contents:
+      - src: LICENSE
+        dst: /usr/share/doc/azplint/LICENSE
+      - src: THIRD_PARTY_NOTICES
+        dst: /usr/share/doc/azplint/THIRD_PARTY_NOTICES
+    mtime: "{{.CommitDate}}"
+
 checksum:
   name_template: checksums.txt
 
