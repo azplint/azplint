@@ -14,24 +14,29 @@ import (
 
 // FuzzExpand expands any file: a mistake must be an error, never a panic, and
 // what expands must print as YAML that reads back. The file is also t.yml, so
-// it can be its own template; other repositories are those of the cases. go
-// test runs the seeds; go test -fuzz=FuzzExpand ./internal/template tries new
-// files until stopped.
+// it can be its own template; the organization and its repositories are
+// those of the cases. go test runs the seeds; go test -fuzz=FuzzExpand
+// ./internal/template tries new files until stopped.
 func FuzzExpand(f *testing.F) {
 	for _, data := range casePipelines(f) {
 		f.Add(data)
 	}
-	system := SystemVariables("refs/heads/main", "")
+	system := caseSystem("refs/heads/main")
 	f.Fuzz(func(t *testing.T, data []byte) {
 		root, err := Expand(data, &Env{
 			File:           "/azure-pipelines.yml",
 			System:         system,
 			Organization:   caseOrganization,
 			OpenRepository: openCaseRepository,
-			Repository: &Repository{Files: fstest.MapFS{
-				"azure-pipelines.yml": {Data: data},
-				"t.yml":               {Data: data},
-			}},
+			Repository: &Repository{
+				Files: fstest.MapFS{
+					"azure-pipelines.yml": {Data: data},
+					"t.yml":               {Data: data},
+				},
+				URL:     caseRepository,
+				Branch:  "refs/heads/main",
+				Version: "<commit>",
+			},
 		})
 		if err != nil {
 			return
