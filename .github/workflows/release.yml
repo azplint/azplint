@@ -30,6 +30,10 @@ jobs:
           GITHUB_TOKEN: ${{ github.token }}
           PACKAGES_TOKEN: ${{ secrets.PACKAGES_TOKEN }}
           WINGET_TOKEN: ${{ secrets.WINGET_TOKEN }}
+      # Attest what was built even when publishing to a package manager
+      # failed after the release was made: a release is immutable, so it
+      # can't be attested by a later run.
       - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        if: ${{ !cancelled() && hashFiles('dist/checksums.txt') != '' }}
         with:
           subject-checksums: dist/checksums.txt
