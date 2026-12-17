@@ -21,7 +21,8 @@ func (e *Expression) Paths() []Path {
 			if p, ok := pathOf(n); ok {
 				out = append(out, p)
 			}
-			// Indexes that aren't literal hold references of their own.
+			// Indexes that aren't literal hold references of their own, and
+			// so does a call the accesses are made on: split(x, ',')[0].
 			for m := n; m != nil; {
 				switch u := m.(type) {
 				case propertyNode:
@@ -33,6 +34,9 @@ func (e *Expression) Paths() []Path {
 						walk(u.index)
 					}
 					m = u.target
+				case callNode:
+					walk(u)
+					m = nil
 				default:
 					m = nil
 				}

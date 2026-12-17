@@ -31,7 +31,7 @@ func (env *Env) expand(n *yaml.Node) (*yaml.Node, error) {
 	if err != nil {
 		v = valueNode("", n)
 	} else if v == n {
-		v = newCopy(n)
+		v = env.copyOf(n)
 	}
 	return env.made(v), err
 }
@@ -39,6 +39,17 @@ func (env *Env) expand(n *yaml.Node) (*yaml.Node, error) {
 func newCopy(n *yaml.Node) *yaml.Node {
 	c := *n
 	return &c
+}
+
+// copyOf is newCopy for a node of the result. A copy of a node that toNode
+// made from a value passed to a template keeps the way to where the value is
+// written (shared.from, Position).
+func (env *Env) copyOf(n *yaml.Node) *yaml.Node {
+	c := newCopy(n)
+	if env.shared != nil && env.shared.from[n] != nil {
+		env.shared.from[c] = n
+	}
+	return c
 }
 
 func (env *Env) expandMapping(n *yaml.Node) (*yaml.Node, error) {
@@ -58,7 +69,7 @@ func (env *Env) expandPairs(n *yaml.Node, expandValue func(env *Env, key string,
 		if err != nil {
 			return err
 		}
-		key = env.made(newCopy(key))
+		key = env.made(env.copyOf(key))
 		if !seen.add(key.Value) {
 			return env.errorf(key, msgAlreadyDefined, key.Value)
 		}
@@ -135,7 +146,7 @@ func (env *Env) evaluate(n *yaml.Node) (*yaml.Node, error) {
 	if whole {
 		n = env.place(e, n)
 	}
-	return toNode(v, n), nil
+	return env.toNode(v, n, nil), nil
 }
 
 func (env *Env) evaluateText(text string) (*expr.Expression, expr.Value, error) {
@@ -187,25 +198,45 @@ func valueNode(s string, at *yaml.Node) *yaml.Node {
 }
 
 // toNode converts a value to YAML, all of it at the place of at, which it is
-// made from (Alias).
-func toNode(v expr.Value, at *yaml.Node) *yaml.Node {
+// made from (Alias): the server names that place in the errors it finds in it.
+// src is the node the value was read from, if known (expr.Value.Node, or the
+// item of a sequence or mapping that is); it is noted in shared.from, where
+// Position finds it.
+func (env *Env) toNode(v expr.Value, at, src *yaml.Node) *yaml.Node {
+	if n := v.Node(); n != nil {
+		src = n
+	}
 	var out *yaml.Node
 	switch v.Kind() {
 	case expr.KindArray:
 		out = sequenceNode()
-		for _, item := range v.Array().Items {
-			out.Content = append(out.Content, toNode(item, at))
+		items := v.Array().Items
+		for i, item := range items {
+			var s *yaml.Node
+			if src != nil && src.Kind == yaml.SequenceNode && len(src.Content) == len(items) {
+				s = src.Content[i]
+			}
+			out.Content = append(out.Content, env.toNode(item, at, s))
 		}
 	case expr.KindObject:
 		out = mappingNode()
 		for key, value := range v.Object().All() {
-			add(out, valueNode(key, at), toNode(value, at))
+			var k, s *yaml.Node
+			if src != nil && src.Kind == yaml.MappingNode {
+				if i := indexOf(src, key); i >= 0 {
+					k, s = src.Content[i], src.Content[i+1]
+				}
+			}
+			add(out, env.toNode(expr.Str(key), at, k), env.toNode(value, at, s))
 		}
 	default:
 		s, _ := v.AsString()
 		out = valueNode(s, at)
 	}
 	out.Line, out.Column, out.Alias = at.Line, at.Column, at
+	if src != nil && env.shared != nil {
+		env.shared.from[out] = src
+	}
 	return out
 }
 

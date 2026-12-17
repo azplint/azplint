@@ -120,9 +120,9 @@ type loopVar struct {
 func (env *Env) start() {
 	if env.shared == nil {
 		env.shared = &fileState{
-			read: map[string]bool{env.File: true}, data: map[string][]byte{}, fileOf: map[*yaml.Node]string{},
+			read: map[string]bool{env.File: true}, data: map[string][]byte{}, fileOf: map[*yaml.Node]string{}, from: map[*yaml.Node]*yaml.Node{},
 			depthOf:      map[*yaml.Node]int{},
-			repositories: map[string]*yaml.Node{}, opened: map[string]*Repository{},
+			repositories: map[string]*yaml.Node{}, opened: map[string]*Repository{}, alias: map[string]string{}, resolved: map[string]fileRef{},
 			root: env.File,
 		}
 	}

@@ -14,6 +14,7 @@ func TestPaths(t *testing.T) {
 		`dependencies[variables.j].outputs['s.v']`:                   `[{dependencies []} {variables [j]}]`,
 		`dependencies.*.result`:                                      `[{dependencies []}]`,
 		`format('{0}', dependencies['A'].outputs['s.v'], variables)`: `[{dependencies [A outputs s.v]} {variables []}]`,
+		`split(dependencies.A.outputs['s.v'], ',')[0]`:               `[{dependencies [A outputs s.v]}]`,
 	} {
 		e, err := Parse(src, opts)
 		if err != nil {

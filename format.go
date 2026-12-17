@@ -1,6 +1,7 @@
 package main
 
 import (
+	"bufio"
 	"encoding/json"
 	"fmt"
 	"io"
@@ -28,8 +29,11 @@ import (
 var formats = []string{"text", "github", "azure", "json", "sarif"}
 
 // writeFormat prints the findings, named and sorted as writeFindings does, in
-// format.
-func writeFormat(w io.Writer, format string, res lint.Result) error {
+// format; other tells a file of another repository.
+func writeFormat(w io.Writer, format string, res lint.Result, other func(file string) bool) error {
+	// A write that fails is an error (Flush), not findings lost with exit
+	// code 0.
+	b := bufio.NewWriter(w)
 	switch format {
 	case "github":
 		for _, f := range collapse(res.Findings) {
@@ -39,7 +43,7 @@ func writeFormat(w io.Writer, format string, res lint.Result) error {
 				props += fmt.Sprintf(",line=%d,col=%d", f.Line, f.Col)
 			}
 			props += ",title=" + ghProperty(f.Rule)
-			fmt.Fprintf(w, "::%s %s::%s\n", f.Severity, props, ghData(withWhere(f)))
+			fmt.Fprintf(b, "::%s %s::%s\n", f.Severity, props, ghData(withWhere(f)))
 		}
 	case "azure":
 		for _, f := range collapse(res.Findings) {
@@ -54,25 +58,29 @@ func writeFormat(w io.Writer, format string, res lint.Result) error {
 			} else {
 				msg = f.File + ": " + f.Rule + ": " + msg
 			}
-			fmt.Fprintf(w, "##vso[task.logissue %s]%s\n", props, vsoData(msg))
+			fmt.Fprintf(b, "##vso[task.logissue %s]%s\n", props, vsoData(msg))
 		}
 	case "json":
-		return encode(w, struct {
+		if err := encode(b, struct {
 			Findings   []jsonFinding `json:"findings"`
 			Suppressed []jsonFinding `json:"suppressed"`
-		}{toJSON(res.Findings), toJSON(res.Suppressed)})
+		}{toJSON(res.Findings), toJSON(res.Suppressed)}); err != nil {
+			return err
+		}
 	case "sarif":
-		return encode(w, sarif(res))
+		if err := encode(b, sarif(res, other)); err != nil {
+			return err
+		}
 	default:
 		for _, f := range collapse(res.Findings) {
 			place := f.File
 			if f.Line > 0 {
 				place = fmt.Sprintf("%s:%d:%d", f.File, f.Line, f.Col)
 			}
-			fmt.Fprintf(w, "%s: %s\n", place, f)
+			fmt.Fprintf(b, "%s: %s\n", place, f)
 		}
 	}
-	return nil
+	return b.Flush()
 }
 
 // withWhere is a finding's message after its where, if it has one.
@@ -135,7 +143,7 @@ func toJSON(found []lint.Finding) []jsonFinding {
 }
 
 // sarif gives the findings as a SARIF 2.1.0 log with one run.
-func sarif(res lint.Result) any {
+func sarif(res lint.Result, other func(file string) bool) any {
 	type m = map[string]any
 	var rules []m
 	index := map[string]int{}
@@ -149,7 +157,7 @@ func sarif(res lint.Result) any {
 	}
 	results := []m{}
 	for _, f := range res.Findings {
-		loc := m{"artifactLocation": m{"uri": sarifURI(f.File)}}
+		loc := m{"artifactLocation": m{"uri": sarifURI(f.File, other(f.File))}}
 		if f.Line > 0 {
 			loc["region"] = m{"startLine": f.Line, "startColumn": f.Col}
 		}
@@ -172,10 +180,9 @@ func sarif(res lint.Result) any {
 
 // sarifURI gives a file's name as a URI reference: a path from the working
 // directory as it is, escaped; a full path as a file URI. A file of another
-// repository keeps the server's name, /path@alias, without its slash.
-func sarifURI(file string) string {
+// repository (other) keeps the server's name, /path@alias, without its slash.
+func sarifURI(file string, other bool) string {
 	esc := strings.NewReplacer("%", "%25", " ", "%20", "@", "%40", "#", "%23", "?", "%3F").Replace
-	other := strings.HasPrefix(file, "/") && strings.Contains(file, "@")
 	if !other && filepath.IsAbs(filepath.FromSlash(file)) {
 		return "file:///" + esc(strings.TrimPrefix(filepath.ToSlash(file), "/"))
 	}

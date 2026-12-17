@@ -7,6 +7,8 @@ import (
 	"strings"
 	"unicode"
 	"unicode/utf16"
+
+	"go.yaml.in/yaml/v3"
 )
 
 // Kind is the type of a Value.
@@ -73,6 +75,7 @@ type Array struct {
 	// filtered marks the result of a wildcard (.* or [*]): a property or
 	// index after it applies to each item.
 	filtered bool
+	node     *yaml.Node // the sequence it was read from (FromYAML)
 }
 
 // Object is a mapping that keeps the order of its keys.
@@ -89,6 +92,7 @@ type Object struct {
 	missing func(key string) error
 	// notCollection makes length() fail, as on variables.
 	notCollection bool
+	node          *yaml.Node // the mapping it was read from (FromYAML)
 }
 
 // NewObject returns an empty object whose keys are looked up with case, like
@@ -179,6 +183,48 @@ func Str(s string) Value           { return Value{kind: KindString, s: s} }
 func Ver(v Version) Value          { return Value{kind: KindVersion, v: v} }
 func ArrayOf(items ...Value) Value { return Value{kind: KindArray, arr: &Array{Items: items}} }
 func ObjectOf(o *Object) Value     { return Value{kind: KindObject, obj: o} }
+
+// Node gives the YAML node an array or an object was read from (FromYAML,
+// WithNode), with the place of its items; nil for any other value. Lint names
+// a place in a value passed to a template by it.
+func (v Value) Node() *yaml.Node {
+	switch {
+	case v.arr != nil:
+		return v.arr.node
+	case v.obj != nil:
+		return v.obj.node
+	}
+	return nil
+}
+
+// WithoutNodes forgets the nodes v and everything in it were read from: for a
+// value whose YAML is in no file, such as one a run is started with.
+func WithoutNodes(v Value) Value {
+	switch {
+	case v.arr != nil:
+		v.arr.node = nil
+		for _, item := range v.arr.Items {
+			WithoutNodes(item)
+		}
+	case v.obj != nil:
+		v.obj.node = nil
+		for _, item := range v.obj.vals {
+			WithoutNodes(item)
+		}
+	}
+	return v
+}
+
+// WithNode notes that v, an array or an object just made, was read from n.
+func WithNode(v Value, n *yaml.Node) Value {
+	switch {
+	case v.arr != nil:
+		v.arr.node = n
+	case v.obj != nil:
+		v.obj.node = n
+	}
+	return v
+}
 
 // collectionOf returns an array made by a function, such as split().
 func collectionOf(items ...Value) Value {

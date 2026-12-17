@@ -77,13 +77,15 @@ func (l *linter) job(j *yaml.Node, stage string) unit {
 }
 
 // legs notes the legs of a job with a strategy: a matrix's by its keys,
-// parallel's Job1 to JobN.
+// parallel's Job1 to JobN. A strategy runs legs only with a matrix of one key
+// or more, or parallel of 2 or more; an empty strategy or matrix, maxParallel
+// alone and parallel: 1 run one job, its outputs named as without a strategy
+// (runs 1047-1049).
 func (l *linter) legs(s *jobSteps, job *yaml.Node) {
 	_, st := pair(job, "strategy")
 	if st == nil {
 		return
 	}
-	s.strategy = true
 	_, m := pair(st, "matrix")
 	_, p := pair(st, "parallel")
 	switch {
@@ -91,12 +93,19 @@ func (l *linter) legs(s *jobSteps, job *yaml.Node) {
 		for i := 0; i+1 < len(m.Content); i += 2 {
 			s.legs = append(s.legs, m.Content[i].Value)
 		}
-	case m == nil && p != nil:
-		if n, err := strconv.Atoi(p.Value); err == nil && n > 0 && n <= 99 {
-			for i := 1; i <= n; i++ {
-				s.legs = append(s.legs, fmt.Sprintf("Job%d", i))
-			}
+	case m != nil:
+		s.strategy = true // from $[ ]: the legs aren't known
+	case p != nil:
+		n, err := strconv.Atoi(p.Value)
+		if err != nil || n < 1 || n > 99 {
+			s.strategy = true // from a macro, say: how many isn't known
 		}
+		for i := 1; n > 1 && i <= n && n <= 99; i++ {
+			s.legs = append(s.legs, fmt.Sprintf("Job%d", i))
+		}
+	}
+	if len(s.legs) > 0 {
+		s.strategy = true
 	}
 }
 

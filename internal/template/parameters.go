@@ -267,6 +267,8 @@ func (env *Env) givenValue(p parameter, text string) (expr.Value, error) {
 		return expr.Value{}, errors.Join(p.notValid(), err)
 	}
 	v, err := outside.convertNode(p, n)
+	// Its nodes are in no file: lint names the place where it is used.
+	v = expr.WithoutNodes(v)
 	// The errors of the other kinds are the server's already
 	// (cov_runtime_stringlist_list).
 	if err != nil && p.kind == "object" && !isNotImplemented(err) {
@@ -409,13 +411,13 @@ func untyped(n *yaml.Node) expr.Value {
 		for _, c := range n.Content {
 			items = append(items, untyped(c))
 		}
-		return expr.ArrayOf(items...)
+		return expr.WithNode(expr.ArrayOf(items...), n)
 	case yaml.MappingNode:
 		o := expr.NewObject()
 		for i := 0; i+1 < len(n.Content); i += 2 {
 			o.Set(n.Content[i].Value, untyped(n.Content[i+1]))
 		}
-		return expr.ObjectOf(o)
+		return expr.WithNode(expr.ObjectOf(o), n)
 	}
 	return expr.Str(n.Value)
 }
