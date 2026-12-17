@@ -21,6 +21,10 @@ const (
 	DownloadID = "30f35852-3f7e-4c0c-9a88-e127b4f97211"
 )
 
+// PublishID is the id of the task that the steps publish and upload become:
+// PublishPipelineArtifact.
+const PublishID = "ecdc45f6-832d-4ad9-b52b-ee49e94659be"
+
 // Version is a major version of a task.
 type Version struct {
 	ID    string `json:"id"`
@@ -99,6 +103,18 @@ func (l *List) Versions(task string) []Version {
 		return l.versions[id]
 	}
 	return l.versions[l.ids[strings.ToLower(task)]]
+}
+
+// Major returns a major version of a task, given by its name in any case or by
+// its id, or nil if there is no such version.
+func (l *List) Major(task string, major int) *Version {
+	versions := l.Versions(task)
+	for i := range versions {
+		if versions[i].Major == major {
+			return &versions[i]
+		}
+	}
+	return nil
 }
 
 // Shared reports whether more than one task has the name.

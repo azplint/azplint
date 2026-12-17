@@ -15,6 +15,7 @@ import (
 	"strings"
 
 	"github.com/spf13/cobra"
+	"go.yaml.in/yaml/v3"
 
 	"github.com/azplint/azplint/internal/azdo"
 	"github.com/azplint/azplint/internal/cache"
@@ -79,17 +80,41 @@ func newCommand(code *int) *cobra.Command {
 	}
 	root.SetVersionTemplate("azplint {{.Version}}\n")
 
+	expandCmd := pipelineCommand("expand", "Print the pipeline as Azure Pipelines expands it",
+		`expand prints the pipeline as Azure Pipelines expands it.
+file defaults to azure-pipelines.yml.`, code, expand)
+	lintCmd := pipelineCommand("lint", "Check the pipeline for what Azure Pipelines accepts but runs otherwise",
+		`lint expands the pipeline as expand does, and prints what Azure Pipelines
+accepts in it but runs otherwise than meant, such as a task input the agent
+never passes to the task. file defaults to azure-pipelines.yml.
+
+The exit code is 1 if a finding is an error; warnings alone give 0.`, code, lintFile)
+
+	versionCmd := &cobra.Command{
+		Use:   "version",
+		Short: "Print the version of azplint",
+		Args:  cobra.NoArgs,
+		Run: func(cmd *cobra.Command, args []string) {
+			fmt.Fprintln(cmd.OutOrStdout(), "azplint", buildVersion())
+		},
+	}
+	root.AddCommand(expandCmd, lintCmd, versionCmd)
+	return root
+}
+
+// pipelineCommand returns a command that reads a pipeline: expand or lint.
+// act gives the exit code.
+func pipelineCommand(name, short, long string, code *int, act func(o options, stdout, stderr io.Writer) int) *cobra.Command {
 	o := options{
 		params:    map[string]string{},
 		variables: map[string]string{},
 		repos:     map[string]string{},
 	}
-	expandCmd := &cobra.Command{
-		Use:   "expand [file]",
-		Short: "Print the pipeline as Azure Pipelines expands it",
-		Long: `expand prints the pipeline as Azure Pipelines expands it.
-file defaults to azure-pipelines.yml.`,
-		Args: cobra.MaximumNArgs(1),
+	cmd := &cobra.Command{
+		Use:   name + " [file]",
+		Short: short,
+		Long:  long,
+		Args:  cobra.MaximumNArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			o.file = "azure-pipelines.yml"
 			if len(args) == 1 {
@@ -102,11 +127,11 @@ file defaults to azure-pipelines.yml.`,
 				return errors.New("--offline goes with --org")
 			}
 			o.variables = withDefaults(o.variables)
-			*code = expand(o, cmd.OutOrStdout(), cmd.ErrOrStderr())
+			*code = act(o, cmd.OutOrStdout(), cmd.ErrOrStderr())
 			return nil
 		},
 	}
-	flags := expandCmd.Flags()
+	flags := cmd.Flags()
 	flags.VarP(pairs{o.params, "name=value"}, "param", "p", "a parameter the run is started with")
 	flags.Var(pairs{o.variables, "name=value"}, "var", "a variable of the server, such as Build.Reason=PullRequest;\n"+
 		"the others are those of a run started by hand on the branch main")
@@ -121,17 +146,7 @@ file defaults to azure-pipelines.yml.`,
 	flags.StringVar(&o.root, "root", "", "the `folder` of the pipeline's repository, where templates are read from;\n"+
 		"by default the nearest folder above the file with .git, else the file's own")
 	flags.SortFlags = false
-
-	versionCmd := &cobra.Command{
-		Use:   "version",
-		Short: "Print the version of azplint",
-		Args:  cobra.NoArgs,
-		Run: func(cmd *cobra.Command, args []string) {
-			fmt.Fprintln(cmd.OutOrStdout(), "azplint", buildVersion())
-		},
-	}
-	root.AddCommand(expandCmd, versionCmd)
-	return root
+	return cmd
 }
 
 // pairs is a flag that takes name=value, again for each name. form is how
@@ -145,7 +160,7 @@ func (p pairs) Set(s string) error { return setPair(p.m, s) }
 func (p pairs) Type() string       { return p.form }
 func (p pairs) String() string     { return "" }
 
-// options are what expand is given.
+// options are what expand and lint are given.
 type options struct {
 	file              string
 	params, variables map[string]string
@@ -196,15 +211,36 @@ func set(m map[string]string, name, value string) {
 }
 
 func expand(o options, stdout, stderr io.Writer) int {
+	got, code := expandFile(o, stderr)
+	if got == nil {
+		return code
+	}
+	if _, err := io.WriteString(stdout, yamlout.Marshal(got.pipeline)); err != nil {
+		fmt.Fprintln(stderr, "azplint:", err)
+		return exitFailed
+	}
+	return exitOK
+}
+
+// expanded is a pipeline as Azure Pipelines expands it.
+type expanded struct {
+	pipeline *yaml.Node
+	env      *template.Env // what it was expanded with
+	root     string        // the folder of the pipeline's repository
+}
+
+// expandFile expands the pipeline o names. If it can't, it says why and
+// returns nil and the exit code.
+func expandFile(o options, stderr io.Writer) (*expanded, int) {
 	data, err := os.ReadFile(o.file)
 	if err != nil {
 		fmt.Fprintln(stderr, "azplint:", err)
-		return exitFailed
+		return nil, exitFailed
 	}
 	repoRoot, name, err := repository(o.file, o.root)
 	if err != nil {
 		fmt.Fprintln(stderr, "azplint:", err)
-		return exitFailed
+		return nil, exitFailed
 	}
 	warn := func(s string) { fmt.Fprintln(stderr, "warning:", s) }
 	env := &template.Env{
@@ -228,18 +264,14 @@ func expand(o options, stdout, stderr io.Writer) int {
 		var err error
 		if fetcher, err = fromOrganization(env, o.org, o.project, repoRoot, o.offline, warn); err != nil {
 			fmt.Fprintln(stderr, "azplint:", err)
-			return exitFailed
+			return nil, exitFailed
 		}
 	}
 	pipeline, err := template.Expand(data, env)
 	if err != nil {
-		return report(o.file, err, stderr)
+		return nil, report(o.file, err, stderr)
 	}
-	if _, err := io.WriteString(stdout, yamlout.Marshal(pipeline)); err != nil {
-		fmt.Fprintln(stderr, "azplint:", err)
-		return exitFailed
-	}
-	return exitOK
+	return &expanded{pipeline: pipeline, env: env, root: repoRoot}, exitOK
 }
 
 // userCacheDir is the directory of the user's caches; tests replace it.

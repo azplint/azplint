@@ -86,24 +86,35 @@ func (env *Env) errorf(n *yaml.Node, format string, args ...any) error {
 
 // errorAt gives an error the place of n, in the file n comes from.
 func (env *Env) errorAt(n *yaml.Node, err error) error {
-	file := env.File
-	if env.shared != nil {
-		// A node of the result has the node it was made from as its Alias.
-		for from := n; from != nil; from = from.Alias {
-			if f, ok := env.shared.fileOf[from]; ok {
-				file = f
-				break
-			}
-		}
-		if !env.before {
-			env.shared.failed = true
-		}
+	if env.shared != nil && !env.before {
+		env.shared.failed = true
 	}
-	e := &Error{File: file, Line: n.Line, Col: n.Column, Err: err, node: n}
+	e := &Error{File: env.fileOf(n), Line: n.Line, Col: n.Column, Err: err, node: n}
 	if env.walk != nil {
 		e.turn = env.walk.turns
 	}
 	return e
+}
+
+// fileOf returns the file a node comes from, as the server names it.
+func (env *Env) fileOf(n *yaml.Node) string {
+	if env.shared != nil {
+		// A node of the result has the node it was made from as its Alias.
+		for from := n; from != nil; from = from.Alias {
+			if f, ok := env.shared.fileOf[from]; ok {
+				return f
+			}
+		}
+	}
+	return env.File
+}
+
+// Position returns where a node of the pipeline that Expand gave comes from:
+// the file, as the server names it (/path, or /path@alias in another
+// repository), and the line and column there, which are 0 for a node the
+// server makes, such as the stage around jobs.
+func (env *Env) Position(n *yaml.Node) (file string, line, col int) {
+	return env.fileOf(n), n.Line, n.Column
 }
 
 // ServerError is an error in the server's words, such as one that

@@ -154,10 +154,8 @@ func (env *Env) findTask(task, job, step string) (tasks.Version, error) {
 		return tasks.Version{}, serverErrorf("A task is missing. The pipeline references a task called '%s'. This usually indicates the task isn't installed, and you may be able to install it from the Marketplace: https://marketplace.visualstudio.com. (Task version %s, job '%s', step '%s'.)", name, version, job, step)
 	}
 	major, _ := strconv.Atoi(version) // checkValues has checked it
-	for _, v := range versions {
-		if v.Major == major {
-			return v, nil
-		}
+	if v := list.Major(name, major); v != nil {
+		return *v, nil
 	}
 	return tasks.Version{}, serverErrorf("A task is missing. The pipeline references a task called '%s' with version '%s'. This indicates that the specific task version can not be found. (job '%s', step '%s'.)", name, version, job, step)
 }
