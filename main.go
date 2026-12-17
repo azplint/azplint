@@ -150,6 +150,9 @@ func pipelineCommand(name, short, long string, code *int, act func(o options, st
 	flags.StringVar(&o.root, "root", "", "the `folder` of the pipeline's repository, where templates are read from;\n"+
 		"by default the nearest folder above the file with .git, else the file's own")
 	if name == "lint" {
+		o.format = "text"
+		flags.Var(choice{&o.format, formats}, "format", "how to print the findings: "+strings.Join(formats, ", ")+";\n"+
+			"github and azure annotate the run of a pull request, sarif is for code scanning")
 		flags.Var(rules{&o.disable}, "disable", "rules not to report, such as condition-status,deprecated (see Rules)")
 	}
 	flags.SortFlags = false
@@ -167,6 +170,22 @@ func rulesHelp() string {
 		"  # azplint-ignore: rule[, rule] -- reason")
 	return b.String()
 }
+
+// choice is a flag that takes one of a list of values.
+type choice struct {
+	value *string
+	of    []string
+}
+
+func (c choice) Set(s string) error {
+	if !slices.Contains(c.of, s) {
+		return fmt.Errorf("want one of %s", strings.Join(c.of, ", "))
+	}
+	*c.value = s
+	return nil
+}
+func (c choice) Type() string   { return "format" }
+func (c choice) String() string { return *c.value }
 
 // rules is a flag that takes names of lint's rules, separated by commas, again
 // and again.
@@ -205,6 +224,7 @@ type options struct {
 	offline           bool
 	root              string   // "" to find it
 	disable           []string // lint's rules not to report
+	format            string   // of lint's output
 }
 
 // withDefaults adds the variables of the server that aren't given.
