@@ -488,6 +488,19 @@ func (env *Env) record(n *yaml.Node) {
 	}
 }
 
+// Sources returns the text of the files the pipeline was read from, the
+// pipeline's own and its templates', by their names as the server gives them,
+// with what isn't UTF-8 replaced, as the server does.
+func (env *Env) Sources() map[string][]byte {
+	sources := map[string][]byte{}
+	if env.shared != nil {
+		for name, data := range env.shared.data {
+			sources[name] = validUTF8(data)
+		}
+	}
+	return sources
+}
+
 // load reads the template file ref, as a file refers to it: from the directory
 // of that file, or from the root of the repository if it starts with a slash.
 // It returns the file's path and its root.

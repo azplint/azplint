@@ -29,7 +29,7 @@ func Expand(data []byte, env *Env) (*yaml.Node, error) {
 	case err != nil:
 		return nil, err
 	}
-	return env.expandPipeline(root, secondDocument)
+	return env.expandPipeline(root, data, secondDocument)
 }
 
 // markPlain marks the plain scalars that span lines, which yaml.v3 doesn't
@@ -43,11 +43,12 @@ func markPlain(n *yaml.Node) {
 	}
 }
 
-// expandPipeline expands the root of a pipeline file and returns the pipeline
-// as the server writes it.
-func (env *Env) expandPipeline(root *yaml.Node, secondDocument bool) (*yaml.Node, error) {
+// expandPipeline expands the root of a pipeline file, whose text is data, and
+// returns the pipeline as the server writes it.
+func (env *Env) expandPipeline(root *yaml.Node, data []byte, secondDocument bool) (*yaml.Node, error) {
 	env.shared = nil // a new pipeline: start makes what its files share
 	env.start()
+	env.shared.data[env.File] = data
 	if env.shared.recordDepths(root, 0)+depthMargin > maxDepth {
 		return nil, notImplemented("a file nested close to the server's limit of object depth")
 	}

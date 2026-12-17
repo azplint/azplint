@@ -32,6 +32,9 @@ func TestRun(t *testing.T) {
 	notYAML := write("not.yml", "steps: [\n")
 	serverTask := write("server.yml", "steps:\n  - task: Delay@1\n")
 	broken := write("broken.yml", "{steps: []}\nfoo: 1\n")
+	old := write("old.yml", "steps:\n  - template: old-steps.yml\n")
+	write("old-steps.yml", "steps:\n  - upload: x\n")
+	typo := write("typo.yml", "steps:\n  - task: Bash@3\n    inputs: {targetType: inline, scrpt: echo}\n")
 	unsupported := write("nested.yml", "steps: [{template: nested.yml}]\n")
 	other := write("other.yml", "resources: {repositories: [{repository: shared, type: git, name: shared}]}\nsteps: [{template: s.yml@shared}]\n")
 	otherDir := filepath.Join(dir, "shared")
@@ -92,6 +95,15 @@ func TestRun(t *testing.T) {
 		{"root found", []string{"expand", rooted}, exitInvalid, "", "File /root.yml not found"},
 		{"root given", []string{"expand", "--root", dir, rooted}, exitOK, "script: from-the-root", ""},
 		{"file outside the root", []string{"expand", "--root", subDir, valid}, exitFailed, "", "is not in the folder"},
+		{"lint", []string{"lint", valid}, exitOK, "", ""},
+		{"lint an invalid pipeline", []string{"lint", invalid}, exitInvalid, "", "/invalid.yml (Line: 2, Col: 5): Unexpected value 'scrip'"},
+		{"lint with a parameter", []string{"lint", "-p", "P=x", expression}, exitOK, "", ""},
+		{"lint an unknown parameter", []string{"lint", "--param", "q=x", expression}, exitInvalid, "", "Unexpected parameter 'q'"},
+		{"lint what isn't expanded yet", []string{"lint", unsupported}, exitUnsupported, "", "not implemented yet"},
+		{"lint help", []string{"lint", "--help"}, exitOK, "--param", ""},
+		{"lint two files", []string{"lint", valid, invalid}, exitFailed, "", "Usage:"},
+		{"lint a template", []string{"lint", old}, exitOK, "old-steps.yml:2:5: warning: deprecated: This option is deprecated, use `publish` instead", ""},
+		{"lint a typo", []string{"lint", typo}, exitOK, "typo.yml:3:34: warning: unknown-input: job 'Job', step 1 (Bash@3): Bash@3 has no input 'scrpt'; did you mean 'script'?", ""},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {

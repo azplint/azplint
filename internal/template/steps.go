@@ -70,11 +70,11 @@ var stepKinds = map[string]stepKind{
 	"downloadBuild": {input: "alias", inputs: []string{"artifact", "path", "patterns"}, nonEmpty: true, noTask: true, moreInputs: true},
 	"getPackage":    {input: "alias", inputs: []string{"path"}, nonEmpty: true, noTask: true},
 	"publish": {
-		task: "ecdc45f6-832d-4ad9-b52b-ee49e94659be@1", input: "path", inputs: []string{"artifact"}, rename: artifactName,
+		task: tasks.PublishID + "@1", input: "path", inputs: []string{"artifact"}, rename: artifactName,
 		dropEmpty: true,
 	},
 	"upload": { // the old name of publish
-		task: "ecdc45f6-832d-4ad9-b52b-ee49e94659be@0", input: "targetPath", inputs: []string{"artifact"}, rename: artifactName,
+		task: tasks.PublishID + "@0", input: "targetPath", inputs: []string{"artifact"}, rename: artifactName,
 		dropEmpty: true,
 	},
 	"reviewApp": {task: "ReviewApp@0", input: "resourceName", dropProperties: true},
