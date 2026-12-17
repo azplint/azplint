@@ -10,8 +10,7 @@ import (
 )
 
 // unit is a stage or a job of the pipeline as the server writes it: stages,
-// their jobs, the jobs' steps; a stage's dependsOn names the stage before when
-// the pipeline didn't say.
+// their jobs, the jobs' steps.
 type unit struct {
 	name  string
 	where string // stage 'S', or stage 'S', job 'J' (job 'J' in __default)
@@ -31,11 +30,18 @@ func (l *linter) stages(root *yaml.Node) []unit {
 		return nil
 	}
 	var out []unit
+	previous := ""
 	for _, s := range list.Content {
 		st := unit{deps: dependsOn(s), node: s}
 		if _, n := pair(s, "stage"); n != nil {
 			st.name = n.Value
 		}
+		// A stage without dependsOn depends on the one before it; the server
+		// doesn't write that (pipe_job_same_in_stages).
+		if _, d := pair(s, "dependsOn"); d == nil && previous != "" {
+			st.deps = []string{previous}
+		}
+		previous = st.name
 		st.where = fmt.Sprintf("stage '%s'", st.name)
 		if _, jobs := pair(s, "jobs"); jobs != nil {
 			for _, j := range jobs.Content {
