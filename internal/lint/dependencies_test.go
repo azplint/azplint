@@ -11,8 +11,8 @@ import (
 	"github.com/azplint/azplint/internal/template"
 )
 
-// The pipelines are written as the server writes them: a stage's dependsOn
-// names the stage before when the pipeline didn't say.
+// The pipelines are written as the server writes them; a stage without
+// dependsOn depends on the one before it.
 
 func TestDependencies(t *testing.T) {
 	src := `
@@ -50,7 +50,6 @@ stages:
     - {name: anc, value: "$[ dependencies.A.outputs['s.v'] ]"}
     steps: [{task: CmdLine@2, inputs: {script: x}}]
 - stage: S2
-  dependsOn: [S1]
   jobs: [{job: B, steps: [{task: CmdLine@2, name: s, inputs: {script: x}}]}]
 - stage: C1
   dependsOn: [S2]

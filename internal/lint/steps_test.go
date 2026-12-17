@@ -65,6 +65,9 @@ stages:
     - task: CmdLine@2
       condition: and(succeeded(), eq(variables.lower, 'v'))
       inputs: {script: x}
+    - task: CmdLine@2
+      condition: True
+      inputs: {script: x}
   - job: B
     dependsOn: A
     condition: eq(variables.lower, 'v')

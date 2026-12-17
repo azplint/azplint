@@ -218,7 +218,7 @@ func (d *deployment) variables(hook string) []string {
 // before it.
 func (l *linter) conditionStatus(n *yaml.Node, where, kind, failure string) {
 	_, c := pair(n, "condition")
-	if c == nil || c.Kind != yaml.ScalarNode || strings.TrimSpace(c.Value) == "" || c.Value == "true" || c.Value == "false" {
+	if c == nil || c.Kind != yaml.ScalarNode || strings.TrimSpace(c.Value) == "" || strings.EqualFold(c.Value, "true") || strings.EqualFold(c.Value, "false") {
 		return
 	}
 	// A condition that reads a status itself (Agent.JobStatus, or a
