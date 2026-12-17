@@ -26,7 +26,8 @@ func TestWriteFindings(t *testing.T) {
 		{Rule: "deprecated", Severity: lint.Warning, Message: "phases is deprecated.", File: "/azure-pipelines.yml"},
 	}
 	var out strings.Builder
-	if err := writeFindings(&out, root, "text", lint.Result{Findings: found}); err != nil {
+	other := func(file string) bool { return file == "/steps.yml@shared" }
+	if err := writeFindings(&out, root, other, "text", lint.Result{Findings: found}); err != nil {
 		t.Fatal(err)
 	}
 	want := `/steps.yml@shared:2:7: error: unknown-input: job 'a', step 2 (Bash@3): Bash@3 has no input 'scrpt'.
@@ -45,18 +46,23 @@ templates/build.yml:12:7: error: unknown-input: job 'b', step 1 (Bash@3) (and 2 
 func TestLocalName(t *testing.T) {
 	dir := t.TempDir()
 	root := filepath.Join(dir, "repo")
-	tests := []struct{ file, want string }{
-		{"/azure-pipelines.yml", "repo/azure-pipelines.yml"},
-		{"/ci/build.yml", "repo/ci/build.yml"},
-		{"/steps.yml@shared", "/steps.yml@shared"},
+	tests := []struct {
+		file  string
+		other bool
+		want  string
+	}{
+		{"/azure-pipelines.yml", false, "repo/azure-pipelines.yml"},
+		{"/ci/build.yml", false, "repo/ci/build.yml"},
+		{"/steps.yml@shared", true, "/steps.yml@shared"},
+		{"/packages/@scope/app/ci.yml", false, "repo/packages/@scope/app/ci.yml"},
 	}
 	for _, tt := range tests {
-		if got := localName(root, dir, tt.file); got != tt.want {
+		if got := localName(root, dir, tt.file, tt.other); got != tt.want {
 			t.Errorf("localName(%q) = %q, want %q", tt.file, got, tt.want)
 		}
 	}
 	// A repository outside the working directory is named by its full path.
-	if got, want := localName(root, t.TempDir(), "/a.yml"), filepath.ToSlash(filepath.Join(root, "a.yml")); got != want {
+	if got, want := localName(root, t.TempDir(), "/a.yml", false), filepath.ToSlash(filepath.Join(root, "a.yml")); got != want {
 		t.Errorf("outside: got %q, want %q", got, want)
 	}
 }

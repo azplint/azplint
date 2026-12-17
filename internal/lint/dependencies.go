@@ -36,8 +36,8 @@ type jobSteps struct {
 	auto  []string        // lower-case task names of the steps without one
 	// A job with a strategy runs legs, and its outputs are named
 	// '<leg>.<step>.<variable>' (run 870): a matrix's legs by its keys,
-	// parallel's Job1 to JobN. legs is nil when they aren't known (a matrix
-	// from $[ ]).
+	// parallel's Job1 to JobN (see legs). legs is nil when they aren't known
+	// (a matrix from $[ ]).
 	strategy bool
 	legs     []string
 	// A deployment runs each hook as one job or more; its outputs are named

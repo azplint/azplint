@@ -2,6 +2,7 @@ package main
 
 import (
 	"encoding/json"
+	"errors"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -23,7 +24,7 @@ func TestWriteFormat(t *testing.T) {
 	}
 	write := func(format string) string {
 		var out strings.Builder
-		if err := writeFormat(&out, format, res); err != nil {
+		if err := writeFormat(&out, format, res, func(file string) bool { return file == "/steps.yml@shared" }); err != nil {
 			t.Fatal(err)
 		}
 		return out.String()
@@ -90,16 +91,40 @@ func TestWriteFormat(t *testing.T) {
 }
 
 func TestSarifURI(t *testing.T) {
-	for file, want := range map[string]string{
-		"ci/a b.yml":        "ci/a%20b.yml",
-		"/steps.yml@shared": "steps.yml%40shared",
-		"C:/x/build.yml":    "file:///C:/x/build.yml",
+	for _, tt := range []struct {
+		file  string
+		other bool
+		want  string
+	}{
+		{"ci/a b.yml", false, "ci/a%20b.yml"},
+		{"/steps.yml@shared", true, "steps.yml%40shared"},
+		{"packages/@scope/ci.yml", false, "packages/%40scope/ci.yml"},
+		// Full paths, each on its own system.
+		{"C:/x/build.yml", false, "file:///C:/x/build.yml"},
+		{"/x/@scope/ci.yml", false, "file:///x/%40scope/ci.yml"},
 	} {
-		if filepath.Separator == '/' && strings.HasPrefix(file, "C:") {
-			continue // not a full path on Linux
+		full := strings.HasPrefix(tt.want, "file:")
+		if full && !filepath.IsAbs(filepath.FromSlash(tt.file)) {
+			continue
 		}
-		if got := sarifURI(file); got != want {
-			t.Errorf("sarifURI(%q) = %q, want %q", file, got, want)
+		if got := sarifURI(tt.file, tt.other); got != tt.want {
+			t.Errorf("sarifURI(%q) = %q, want %q", tt.file, got, tt.want)
+		}
+	}
+}
+
+// failing is a writer that fails, as stdout does when its pipe is closed.
+type failing struct{}
+
+func (failing) Write([]byte) (int, error) { return 0, errors.New("closed") }
+
+// TestWriteError: a write that fails is an error in every format, so lint
+// doesn't exit 0 with its findings lost.
+func TestWriteError(t *testing.T) {
+	res := lint.Result{Findings: []lint.Finding{{Rule: "deprecated", Severity: lint.Warning, Message: "phases is deprecated.", File: "azure-pipelines.yml"}}}
+	for _, format := range formats {
+		if err := writeFormat(failing{}, format, res, func(string) bool { return false }); err == nil {
+			t.Errorf("%s: no error", format)
 		}
 	}
 }

@@ -108,8 +108,20 @@ stages:
   - job: X
     strategy: {matrix: "$[ variables.m ]"}
     steps: [{task: CmdLine@2, name: s, inputs: {script: x}}]
+  - job: E
+    strategy: {}
+    steps: [{task: CmdLine@2, name: s, inputs: {script: x}}]
+  - job: MP
+    strategy: {maxParallel: 2}
+    steps: [{task: CmdLine@2, name: s, inputs: {script: x}}]
+  - job: EM
+    strategy: {matrix: {}}
+    steps: [{task: CmdLine@2, name: s, inputs: {script: x}}]
+  - job: P1
+    strategy: {parallel: 1}
+    steps: [{task: CmdLine@2, name: s, inputs: {script: x}}]
   - job: R
-    dependsOn: [M, PL, X]
+    dependsOn: [M, PL, X, E, MP, EM, P1]
     variables:
     - {name: m1, value: "$[ dependencies.M.outputs['s.v'] ]"}
     - {name: m2, value: "$[ dependencies.M.outputs['M_leg1.s.v'] ]"}
@@ -119,6 +131,10 @@ stages:
     - {name: p1, value: "$[ dependencies.PL.outputs['Job1.s.v'] ]"}
     - {name: p2, value: "$[ dependencies.PL.outputs['Job3.s.v'] ]"}
     - {name: x1, value: "$[ dependencies.X.outputs['any.s.v'] ]"}
+    - {name: e1, value: "$[ dependencies.E.outputs['s.v'] ]"}
+    - {name: e2, value: "$[ dependencies.MP.outputs['s.v'] ]"}
+    - {name: e3, value: "$[ dependencies.EM.outputs['s.v'] ]"}
+    - {name: e4, value: "$[ dependencies.P1.outputs['s.v'] ]"}
     steps: [{task: CmdLine@2, inputs: {script: x}}]
 `
 	var got []string
@@ -305,5 +321,128 @@ func TestDependencySeverity(t *testing.T) {
 	}
 	if want := []string{"/t.yml:4 warning", "/azure-pipelines.yml:7 error"}; !slices.Equal(sev, want) {
 		t.Errorf("got %q, want %q", sev, want)
+	}
+}
+
+// TestPassedToTemplate: a finding in jobs or steps passed to a template is
+// where they are written, not at the template's ${{ }} that puts them in: in
+// the pipeline's own file it is an error and its azplint-ignore comment
+// applies. So through a template that passes them on with each, for jobs a
+// template passes to another, also one with the old form of parameters, and
+// for a template's default value. A value a run is started with is in no
+// file: its finding is where it is used.
+func TestPassedToTemplate(t *testing.T) {
+	files := fstest.MapFS{
+		"a.yml": {Data: []byte(`parameters:
+- name: jobs
+  type: jobList
+- name: steps
+  type: stepList
+  default:
+  - task: Bash@3
+    inputs: {script: x, fromDefault: 1}
+jobs:
+- template: b.yml
+  parameters:
+    jobs: ${{ parameters.jobs }}
+- job: Inner
+  steps: ${{ parameters.steps }}
+- template: b.yml
+  parameters:
+    jobs:
+    - job: Lit
+      steps:
+      - task: Bash@3
+        inputs: {script: x, literal: 1}
+- template: c.yml
+  parameters:
+    jobs:
+    - job: Old
+      steps:
+      - task: Bash@3
+        inputs: {script: x, old: 1}
+`)},
+		// The old form of parameters, a mapping.
+		"c.yml": {Data: []byte("parameters:\n  jobs: []\njobs: ${{ parameters.jobs }}\n")},
+		"b.yml": {Data: []byte(`parameters:
+- name: jobs
+  type: jobList
+jobs:
+- ${{ each j in parameters.jobs }}:
+  - ${{ j }}
+`)},
+	}
+	pipeline := `extends:
+  template: a.yml
+  parameters:
+    jobs:
+    - job: A
+      steps:
+      - script: echo
+    - job: B
+      dependsOn: A
+      condition: eq(dependencies.Bild.result, 'x')
+      steps:
+      - task: Bash@3
+        inputs: {script: x, passed: 1}
+    - job: C
+      dependsOn: A
+      # azplint-ignore: unknown-dependency
+      condition: eq(dependencies.Bild.result, 'x')
+      steps:
+      - script: echo
+`
+	env := &template.Env{
+		File:       "/azure-pipelines.yml",
+		System:     template.SystemVariables("refs/heads/main", ""),
+		Repository: &template.Repository{Files: files},
+	}
+	got, err := template.Expand([]byte(pipeline), env)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var found []string
+	for _, f := range Lint(got, Options{File: env.File, Position: env.Position, Sources: env.Sources()}).Findings {
+		found = append(found, fmt.Sprintf("%s:%d:%d %s %s", f.File, f.Line, f.Col, f.Severity, f.Rule))
+	}
+	slices.Sort(found)
+	want := []string{
+		"/a.yml:21:29 warning unknown-input",
+		"/a.yml:28:29 warning unknown-input",
+		"/a.yml:8:25 warning unknown-input",
+		"/azure-pipelines.yml:10:18 error unknown-dependency",
+		"/azure-pipelines.yml:13:29 warning unknown-input",
+	}
+	if !slices.Equal(found, want) {
+		t.Errorf("got\n%s\nwant\n%s", strings.Join(found, "\n"), strings.Join(want, "\n"))
+	}
+}
+
+// TestGivenParameterPlace: steps a run is started with are in no file, so a
+// finding in them is at the ${{ }} that puts them in the pipeline.
+func TestGivenParameterPlace(t *testing.T) {
+	pipeline := `parameters:
+- name: steps
+  type: stepList
+  default: []
+steps:
+- ${{ parameters.steps }}
+`
+	env := &template.Env{
+		File:       "/azure-pipelines.yml",
+		System:     template.SystemVariables("refs/heads/main", ""),
+		Parameters: map[string]string{"steps": "- task: Bash@3\n  inputs: {script: x, given: 1}\n"},
+		Repository: &template.Repository{Files: fstest.MapFS{}},
+	}
+	got, err := template.Expand([]byte(pipeline), env)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var found []string
+	for _, f := range Lint(got, Options{File: env.File, Position: env.Position}).Findings {
+		found = append(found, fmt.Sprintf("%s:%d %s", f.File, f.Line, f.Rule))
+	}
+	if want := []string{"/azure-pipelines.yml:6 unknown-input"}; !slices.Equal(found, want) {
+		t.Errorf("got %q, want %q", found, want)
 	}
 }

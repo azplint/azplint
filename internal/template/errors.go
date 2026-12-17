@@ -113,7 +113,19 @@ func (env *Env) fileOf(n *yaml.Node) string {
 // the file, as the server names it (/path, or /path@alias in another
 // repository), and the line and column there, which are 0 for a node the
 // server makes, such as the stage around jobs.
+//
+// A node of a value passed to a template, such as a job of a jobList, is
+// where it is written, though the server's errors in it name the template's
+// ${{ }} that puts it in (errorAt).
 func (env *Env) Position(n *yaml.Node) (file string, line, col int) {
+	if env.shared != nil {
+		// A node of the result has the node it was made from as its Alias.
+		for m := n; m != nil; m = m.Alias {
+			if src, ok := env.shared.from[m]; ok {
+				return env.Position(src)
+			}
+		}
+	}
 	return env.fileOf(n), n.Line, n.Column
 }
 

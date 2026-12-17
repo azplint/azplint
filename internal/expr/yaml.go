@@ -56,7 +56,7 @@ func fromYAML(n *yaml.Node) (Value, error) {
 			}
 			items[i] = v
 		}
-		return ArrayOf(items...), nil
+		return WithNode(ArrayOf(items...), n), nil
 	case yaml.MappingNode:
 		obj := NewObject()
 		// Keys are looked up with case but must differ in more than case:
@@ -77,7 +77,7 @@ func fromYAML(n *yaml.Node) (Value, error) {
 			}
 			obj.Set(key.Value, v)
 		}
-		return ObjectOf(obj), nil
+		return WithNode(ObjectOf(obj), n), nil
 	default:
 		if n.Tag == LiteralTag || n.Style&(yaml.SingleQuotedStyle|yaml.DoubleQuotedStyle|yaml.LiteralStyle|yaml.FoldedStyle) != 0 {
 			return Str(n.Value), nil

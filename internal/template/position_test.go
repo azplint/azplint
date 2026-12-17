@@ -41,3 +41,55 @@ func TestPosition(t *testing.T) {
 		}
 	}
 }
+
+// TestAtInPath: a pipeline in a folder with an @ in its name reads its
+// relative templates from that folder, and a template's file name says which
+// repository it is from by the alias it was read with, not by the @ in its
+// path (probed 2026-12-17).
+func TestAtInPath(t *testing.T) {
+	files := fstest.MapFS{
+		"pkg/@scope/t.yml": {Data: []byte("steps:\n- template: u.yml\n")},
+		"pkg/@scope/u.yml": {Data: []byte("steps:\n- script: echo u\n")},
+	}
+	env := &Env{
+		File:       "/pkg/@scope/entry.yml",
+		System:     SystemVariables("refs/heads/main", ""),
+		Repository: &Repository{Files: files},
+	}
+	got, err := Expand([]byte("steps:\n- template: t.yml\n"), env)
+	if err != nil {
+		t.Fatal(err)
+	}
+	step := child(child(child(got, "stages").Content[0], "jobs").Content[0], "steps").Content[0]
+	if file, line, _ := env.Position(child(child(step, "inputs"), "script")); file != "/pkg/@scope/u.yml" || line != 2 {
+		t.Errorf("the step is at %s:%d, want /pkg/@scope/u.yml:2", file, line)
+	}
+	_, err = Expand([]byte("steps:\n- template: nope.yml\n"), env)
+	if want := "/pkg/@scope/entry.yml: File /pkg/@scope/nope.yml not found in the repository."; err == nil || err.Error() != want {
+		t.Errorf("got %v, want %s", err, want)
+	}
+}
+
+// TestAtInPathPassed: a relative template passed as a step from a pipeline in
+// a folder with an @ is read from that folder, also by a template elsewhere
+// (probed 2026-12-17).
+func TestAtInPathPassed(t *testing.T) {
+	takesSteps := []byte("parameters:\n- name: steps\n  type: stepList\n  default: []\nsteps:\n- ${{ parameters.steps }}\n")
+	files := fstest.MapFS{
+		"pkg/@scope/u.yml": {Data: []byte("steps:\n- script: echo u\n")},
+		"other/p.yml":      {Data: takesSteps},
+	}
+	env := &Env{
+		File:       "/pkg/@scope/entry.yml",
+		System:     SystemVariables("refs/heads/main", ""),
+		Repository: &Repository{Files: files},
+	}
+	got, err := Expand([]byte("steps:\n- template: /other/p.yml\n  parameters:\n    steps:\n    - template: u.yml\n"), env)
+	if err != nil {
+		t.Fatal(err)
+	}
+	step := child(child(child(got, "stages").Content[0], "jobs").Content[0], "steps").Content[0]
+	if script := child(child(step, "inputs"), "script"); script == nil || script.Value != "echo u" {
+		t.Errorf("the step is %v, want the script of u.yml", step)
+	}
+}

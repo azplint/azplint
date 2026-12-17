@@ -63,6 +63,9 @@ type fileState struct {
 	read   map[string]bool       // the files read, by path
 	data   map[string][]byte     // their contents, read once
 	fileOf map[*yaml.Node]string // the file of the nodes that templates gave
+	// from: a node an expression gave, of a value read from YAML, such as
+	// the jobs passed to a template, and the node it was read from (toNode).
+	from map[*yaml.Node]*yaml.Node
 	// failed: an error was found while expanding, after which the server
 	// opens no more templates.
 	failed     bool
@@ -77,7 +80,12 @@ type fileState struct {
 	repositories map[string]*yaml.Node
 	resources    []resources // the sections they come from
 	root         string      // the pipeline's file
-	opened       map[string]*Repository
+	// alias is the alias of each file read from another repository, by its
+	// name, path@alias (fileAlias).
+	alias map[string]string
+	// resolved: the references fromHere made, taken apart.
+	resolved map[string]fileRef
+	opened   map[string]*Repository
 	// checkedUpTo: the repositories of resources[:checkedUpTo] were checked
 	// before one was opened, with the error checkErr.
 	checkedUpTo int
@@ -180,6 +188,21 @@ func (env *Env) checkTemplateValue(n *yaml.Node, section string) (*yaml.Node, er
 	return out, nil
 }
 
+// fileAlias splits the name of this file, path@alias for a file of another
+// repository, into its path and the alias. The alias is the one the file was
+// read with, not what follows an @ in the name: a path may hold an @ too. A
+// reference to a template is cut at its first @ (probed 2026-12-17:
+// "template: pkg/@scope/t.yml" is "No repository found by name scope/t.yml"),
+// but a pipeline in pkg/@scope expands, and its relative templates are read
+// from that folder.
+func (env *Env) fileAlias() (path, alias string) {
+	alias = env.Alias(env.File)
+	if alias == "" {
+		return env.File, ""
+	}
+	return strings.TrimSuffix(env.File, "@"+alias), alias
+}
+
 // fromHere is a reference to a template, made in this file, as it reads from
 // any other: a relative path is found from the file it is written in, also
 // when a template it is passed to uses it (dfz_param_template_relative).
@@ -188,16 +211,23 @@ func (env *Env) fromHere(ref string) string {
 	if hasAlias || strings.HasPrefix(refPath, "/") || hasExpression(&yaml.Node{Kind: yaml.ScalarNode, Value: ref}) {
 		return ref
 	}
-	from, fromAlias, _ := strings.Cut(env.File, "@")
+	from, fromAlias := env.fileAlias()
 	p, err := resolvePath(path.Dir(from), refPath)
 	if err != nil {
 		return ref // its error comes where it is used
 	}
+	resolved := p
 	if fromAlias != "" {
-		p += "@" + fromAlias
+		resolved += "@" + fromAlias
 	}
-	return p
+	// The path may hold an @ (fileAlias): load takes it apart as made here.
+	env.shared.resolved[resolved] = fileRef{p, fromAlias}
+	return resolved
 }
+
+// fileRef is a reference to a template that fromHere made: the path, and the
+// alias of its repository ("" for the one of the file that uses it).
+type fileRef struct{ path, alias string }
 
 // listTemplate expands the template that an item of a list of the given
 // section refers to, and returns its items, expanded and not read yet.
@@ -426,6 +456,9 @@ func (env *Env) checkTemplate(root *yaml.Node, keys []string) errList {
 // old form, a mapping, gives defaults.
 func (env *Env) templateParameters(section, passed *yaml.Node, caller *Env) error {
 	if section == nil || section.Kind == yaml.MappingNode {
+		// As below, the values' nodes are of the files they are written in.
+		env.record(section)
+		caller.record(passed)
 		values := expr.NewObjectIgnoreCase()
 		for _, pairs := range []*yaml.Node{section, passed} {
 			for i := 0; pairs != nil && i+1 < len(pairs.Content); i += 2 {
@@ -457,10 +490,14 @@ func (env *Env) templateParameters(section, passed *yaml.Node, caller *Env) erro
 	for _, p := range declared {
 		var v expr.Value
 		var err error
+		// The value is put where the parameter is used, but its nodes are
+		// of the file it is written in: Position names them so.
 		if n, ok := given[expr.FoldKey(p.name)]; ok {
 			p.defaultValue = n
+			caller.record(n)
 			v, err = caller.defaultValue(p)
 		} else if p.defaultValue != nil {
+			env.record(p.defaultValue)
 			v, err = env.defaultValue(p)
 		} else {
 			err = serverErrorf("A value for the '%s' parameter must be provided.", p.name)
@@ -488,6 +525,17 @@ func (env *Env) record(n *yaml.Node) {
 	}
 }
 
+// Alias gives the alias of the repository a file of the pipeline was read
+// from, "" for the pipeline's own. The file is named as Position names it,
+// path@alias for another repository; a path may hold an @ too, so this is how
+// to tell.
+func (env *Env) Alias(file string) string {
+	if env.shared == nil {
+		return ""
+	}
+	return env.shared.alias[file]
+}
+
 // Sources returns the text of the files the pipeline was read from, the
 // pipeline's own and its templates', by their names as the server gives them,
 // with what isn't UTF-8 replaced, as the server does.
@@ -512,8 +560,11 @@ func (env *Env) Sources() map[string][]byte {
 // secondDocument reports a second document in the file, whose error the
 // server lists after those of the first (errStreamEnd).
 func (env *Env) load(ref string) (p string, root *yaml.Node, secondDocument bool, err error) {
-	from, fromAlias, _ := strings.Cut(env.File, "@")
+	from, fromAlias := env.fileAlias()
 	refPath, alias, hasAlias := strings.Cut(ref, "@")
+	if r, ok := env.shared.resolved[ref]; ok {
+		refPath, alias, hasAlias = r.path, r.alias, r.alias != ""
+	}
 	if !hasAlias {
 		alias = fromAlias
 	} else if strings.EqualFold(alias, "self") {
@@ -527,17 +578,17 @@ func (env *Env) load(ref string) (p string, root *yaml.Node, secondDocument bool
 	if err != nil {
 		return "", nil, false, env.fileError(env.File, err)
 	}
-	repo := env.Repository
+	repo, filePath := env.Repository, p
 	if alias != "" {
 		if repo, err = env.repository(alias); err != nil {
 			return "", nil, false, err
 		}
 		p += "@" + alias
+		env.shared.alias[p] = alias
 	}
 	if !env.shared.read[p] && len(env.shared.read) >= maxFiles {
 		return "", nil, false, env.fileError(env.File, &endError{fmt.Sprintf("The maximum file count of %d has been exceeded. Reduce the number of files included by your YAML pipeline.", maxFiles)})
 	}
-	filePath, _, _ := strings.Cut(p, "@")
 	data, ok := env.shared.data[p] // read once
 	if !ok {
 		data, err = readExact(repo.Files, strings.TrimPrefix(filePath, "/"))
