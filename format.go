@@ -21,7 +21,10 @@ import (
 //   - sarif (2.1.0), for GitHub code scanning and other SARIF viewers.
 //
 // text, github and azure print a finding repeated at one place once
-// (collapse); json and sarif keep them all, and the suppressed ones too.
+// (collapse); json and sarif keep them all. json lists the suppressed ones
+// too; sarif leaves them out: GitHub code scanning opens an alert for a result
+// whatever its suppressions say (probed with kind inSource, and with status
+// accepted).
 var formats = []string{"text", "github", "azure", "json", "sarif"}
 
 // writeFormat prints the findings, named and sorted as writeFindings does, in
@@ -131,9 +134,7 @@ func toJSON(found []lint.Finding) []jsonFinding {
 	return out
 }
 
-// sarif gives the findings as a SARIF 2.1.0 log with one run. A suppressed
-// finding is a result with an inSource suppression, which GitHub code scanning
-// shows as closed.
+// sarif gives the findings as a SARIF 2.1.0 log with one run.
 func sarif(res lint.Result) any {
 	type m = map[string]any
 	var rules []m
@@ -147,7 +148,7 @@ func sarif(res lint.Result) any {
 		})
 	}
 	results := []m{}
-	add := func(f lint.Finding, suppressed bool) {
+	for _, f := range res.Findings {
 		loc := m{"artifactLocation": m{"uri": sarifURI(f.File)}}
 		if f.Line > 0 {
 			loc["region"] = m{"startLine": f.Line, "startColumn": f.Col}
@@ -159,16 +160,7 @@ func sarif(res lint.Result) any {
 			"message":   m{"text": withWhere(f)},
 			"locations": []m{{"physicalLocation": loc}},
 		}
-		if suppressed {
-			r["suppressions"] = []m{{"kind": "inSource"}}
-		}
 		results = append(results, r)
-	}
-	for _, f := range res.Findings {
-		add(f, false)
-	}
-	for _, f := range res.Suppressed {
-		add(f, true)
 	}
 	driver := m{"name": "azplint", "informationUri": "https://github.com/azplint/azplint", "version": buildVersion(), "rules": rules}
 	return m{

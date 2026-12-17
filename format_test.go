@@ -2,6 +2,7 @@ package main
 
 import (
 	"encoding/json"
+	"path/filepath"
 	"strings"
 	"testing"
 
@@ -9,8 +10,7 @@ import (
 )
 
 // TestWriteFormat: each format, the escaping of workflow and logging
-// commands, a finding without a line, and the suppressed ones in json and
-// sarif.
+// commands, a finding without a line, and the suppressed ones in json only.
 func TestWriteFormat(t *testing.T) {
 	res := lint.Result{
 		Findings: []lint.Finding{
@@ -60,11 +60,10 @@ func TestWriteFormat(t *testing.T) {
 				}
 			}
 			Results []struct {
-				RuleID       string
-				RuleIndex    int
-				Level        string
-				Suppressions []struct{ Kind string }
-				Locations    []struct {
+				RuleID    string
+				RuleIndex int
+				Level     string
+				Locations []struct {
 					PhysicalLocation struct {
 						ArtifactLocation struct{ URI string }
 					}
@@ -76,7 +75,7 @@ func TestWriteFormat(t *testing.T) {
 		t.Fatal(err)
 	}
 	run := s.Runs[0]
-	if s.Version != "2.1.0" || run.Tool.Driver.Name != "azplint" || len(run.Tool.Driver.Rules) != len(lint.Rules) || len(run.Results) != 3 {
+	if s.Version != "2.1.0" || run.Tool.Driver.Name != "azplint" || len(run.Tool.Driver.Rules) != len(lint.Rules) || len(run.Results) != 2 {
 		t.Fatalf("sarif: %+v", s)
 	}
 	for _, r := range run.Results {
@@ -85,7 +84,22 @@ func TestWriteFormat(t *testing.T) {
 		}
 	}
 	uri := func(i int) string { return run.Results[i].Locations[0].PhysicalLocation.ArtifactLocation.URI }
-	if uri(0) != "ci/a%20b.yml" || uri(2) != "steps.yml%40shared" || run.Results[1].Level != "warning" || len(run.Results[2].Suppressions) != 1 {
+	if uri(0) != "ci/a%20b.yml" || uri(1) != "azure-pipelines.yml" || run.Results[1].Level != "warning" {
 		t.Errorf("sarif results: %+v", run.Results)
+	}
+}
+
+func TestSarifURI(t *testing.T) {
+	for file, want := range map[string]string{
+		"ci/a b.yml":        "ci/a%20b.yml",
+		"/steps.yml@shared": "steps.yml%40shared",
+		"C:/x/build.yml":    "file:///C:/x/build.yml",
+	} {
+		if filepath.Separator == '/' && strings.HasPrefix(file, "C:") {
+			continue // not a full path on Linux
+		}
+		if got := sarifURI(file); got != want {
+			t.Errorf("sarifURI(%q) = %q, want %q", file, got, want)
+		}
 	}
 }
