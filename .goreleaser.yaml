@@ -69,3 +69,30 @@ scoops:
       owner: azplint
       name: scoop-bucket
       token: "{{.Env.PACKAGES_TOKEN}}"
+
+winget:
+  - name: azplint
+    package_identifier: azplint.azplint
+    publisher: azplint
+    publisher_url: https://github.com/azplint
+    short_description: Expand and lint Azure Pipelines YAML locally
+    license: MIT
+    license_url: https://github.com/azplint/azplint/blob/main/LICENSE
+    homepage: https://github.com/azplint/azplint
+    tags: [azure-pipelines, azure-devops, yaml, linter, cli]
+    release_notes_url: "https://github.com/azplint/azplint/releases/tag/{{.Tag}}"
+    skip_upload: auto
+    repository:
+      # A fork of microsoft/winget-pkgs; the manifest goes to it, and a pull
+      # request from it to microsoft/winget-pkgs, which their bots and
+      # moderators check before it is published.
+      owner: azplint
+      name: winget-pkgs
+      branch: "azplint-{{.Version}}"
+      token: "{{.Env.WINGET_TOKEN}}"
+      pull_request:
+        enabled: true
+        base:
+          owner: microsoft
+          name: winget-pkgs
+          branch: master
