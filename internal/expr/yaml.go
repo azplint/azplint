@@ -162,5 +162,5 @@ func int64Scalar(s, digits string, base int) Value {
 	if !ok || i.Cmp(maxUint64) > 0 {
 		return Str(s)
 	}
-	return Num(NumberFromInt(int64(i.Uint64())))
+	return Num(NumberFromInt(int64(i.Uint64()))) //nolint:gosec // G115: the 64-bit pattern read as signed, on purpose
 }

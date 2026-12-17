@@ -8,10 +8,11 @@ import (
 )
 
 // Write writes a file, and the directories above it, through a new file
-// beside it, so a run that reads it never sees half. It is a cache: failing
-// to write it costs --offline only, so the error is for tests.
+// beside it, so a run that reads it never sees half. The directories are
+// this user's only: the cache may hold the organization's variables. It is a
+// cache: failing to write it costs --offline only, so the error is for tests.
 func Write(path string, data []byte) error {
-	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+	if err := os.MkdirAll(filepath.Dir(path), 0o700); err != nil {
 		return err
 	}
 	f, err := os.CreateTemp(filepath.Dir(path), filepath.Base(path)+".*")
@@ -26,7 +27,7 @@ func Write(path string, data []byte) error {
 		err = os.Rename(f.Name(), path)
 	}
 	if err != nil {
-		os.Remove(f.Name())
+		_ = os.Remove(f.Name()) // the error that matters is err
 	}
 	return err
 }

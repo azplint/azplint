@@ -1,5 +1,15 @@
 version: "2"
 linters:
+  enable:
+    - gosec
+  settings:
+    gosec:
+      excludes:
+        - G204 # git is run with arguments, never through a shell
+        - G304 # reading the files a user names is what azplint is for
   exclusions:
     presets:
       - std-error-handling
+    rules:
+      - path: _test\.go
+        linters: [gosec]
