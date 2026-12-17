@@ -92,7 +92,7 @@ func TestCases(t *testing.T) {
 		}
 		n++
 		dir := strings.TrimPrefix(filepath.ToSlash(filepath.Dir(p)), "../../cases/")
-		for _, f := range Lint(&doc, Options{Position: position}) {
+		for _, f := range Lint(&doc, Options{Position: position}).Findings {
 			got = append(got, dir+": "+detail(f))
 		}
 		return nil

@@ -301,7 +301,7 @@ func TestDependencySeverity(t *testing.T) {
 		t.Fatal(err)
 	}
 	var sev []string
-	for _, f := range Lint(got, Options{File: env.File, Position: env.Position}) {
+	for _, f := range Lint(got, Options{File: env.File, Position: env.Position}).Findings {
 		sev = append(sev, fmt.Sprintf("%s:%d %s", f.File, f.Line, f.Severity))
 	}
 	if want := []string{"/t.yml:4 warning", "/azure-pipelines.yml:7 error"}; !slices.Equal(sev, want) {

@@ -11,6 +11,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"runtime/debug"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -19,6 +20,7 @@ import (
 
 	"github.com/azplint/azplint/internal/azdo"
 	"github.com/azplint/azplint/internal/cache"
+	"github.com/azplint/azplint/internal/lint"
 	"github.com/azplint/azplint/internal/repos"
 	"github.com/azplint/azplint/internal/tasks"
 	"github.com/azplint/azplint/internal/template"
@@ -88,7 +90,9 @@ file defaults to azure-pipelines.yml.`, code, expand)
 accepts in it but runs otherwise than meant, such as a task input the agent
 never passes to the task. file defaults to azure-pipelines.yml.
 
-The exit code is 1 if a finding is an error; warnings alone give 0.`, code, lintFile)
+The exit code is 1 if a finding is an error; warnings alone give 0.
+
+`+rulesHelp(), code, lintFile)
 
 	versionCmd := &cobra.Command{
 		Use:   "version",
@@ -145,9 +149,41 @@ func pipelineCommand(name, short, long string, code *int, act func(o options, st
 		"and read a repository at the commit its ref named then; no token needed")
 	flags.StringVar(&o.root, "root", "", "the `folder` of the pipeline's repository, where templates are read from;\n"+
 		"by default the nearest folder above the file with .git, else the file's own")
+	if name == "lint" {
+		flags.Var(rules{&o.disable}, "disable", "rules not to report, such as condition-status,deprecated (see Rules)")
+	}
 	flags.SortFlags = false
 	return cmd
 }
+
+// rulesHelp lists lint's rules for lint --help, and how to suppress a finding.
+func rulesHelp() string {
+	var b strings.Builder
+	b.WriteString("Rules:\n")
+	for _, r := range lint.Rules {
+		fmt.Fprintf(&b, "  %-19s %s\n", r, lint.RuleHelp[r])
+	}
+	b.WriteString("\nA comment suppresses a finding on its line, or alone on a line, on the next:\n" +
+		"  # azplint-ignore: rule[, rule] -- reason")
+	return b.String()
+}
+
+// rules is a flag that takes names of lint's rules, separated by commas, again
+// and again.
+type rules struct{ list *[]string }
+
+func (r rules) Set(s string) error {
+	for name := range strings.SplitSeq(s, ",") {
+		name = strings.TrimSpace(name)
+		if !slices.Contains(lint.Rules, name) {
+			return fmt.Errorf("%q isn't a rule (rules: %s)", name, strings.Join(lint.Rules, ", "))
+		}
+		*r.list = append(*r.list, name)
+	}
+	return nil
+}
+func (r rules) Type() string   { return "rule,..." }
+func (r rules) String() string { return "" }
 
 // pairs is a flag that takes name=value, again for each name. form is how
 // the help names its value.
@@ -167,7 +203,8 @@ type options struct {
 	repos             map[string]string // folders, by alias
 	org, project      string
 	offline           bool
-	root              string // "" to find it
+	root              string   // "" to find it
+	disable           []string // lint's rules not to report
 }
 
 // withDefaults adds the variables of the server that aren't given.

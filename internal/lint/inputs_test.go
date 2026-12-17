@@ -22,7 +22,7 @@ func lintString(t *testing.T, src string, list *tasks.List) []Finding {
 		File:     "/azure-pipelines.yml",
 		Position: func(n *yaml.Node) (string, int, int) { return "/azure-pipelines.yml", n.Line, n.Column },
 		Tasks:    list,
-	})
+	}).Findings
 }
 
 // inJob puts steps, written as a pipeline's steps:, in a job, as the server

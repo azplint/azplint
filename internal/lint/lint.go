@@ -5,6 +5,7 @@ package lint
 
 import (
 	"fmt"
+	"slices"
 
 	"go.yaml.in/yaml/v3"
 
@@ -40,6 +41,31 @@ func (f Finding) String() string {
 	return fmt.Sprintf("%s: %s: %s: %s", f.Severity, f.Rule, f.Where, f.Message)
 }
 
+// Rules are the rules lint has, as findings name them.
+var Rules = []string{"unknown-input", "input-type", "unknown-option", "unknown-dependency",
+	"env-shadowed", "readonly-variable", "condition-status", "deprecated", "ignore-comment"}
+
+// RuleHelp says in one line what each rule finds.
+var RuleHelp = map[string]string{
+	"unknown-input":      "A task input that the task doesn't declare: the agent never passes it to the task.",
+	"input-type":         "A boolean or int task input whose value isn't one.",
+	"unknown-option":     "A pick list or radio task input whose value isn't one of its options.",
+	"unknown-dependency": "A reference to an output that is always empty when the pipeline runs.",
+	"env-shadowed":       "A step's env names a variable the agent sets itself, which wins: the env value is never seen.",
+	"readonly-variable":  "A script sets a read-only variable with task.setvariable, which fails the step.",
+	"condition-status":   "A condition without a status function replaces succeeded(): it runs after a failure too.",
+	"deprecated":         "An old form the server still takes, which its schema marks deprecated (phases, queue, upload, ...).",
+	"ignore-comment":     "An azplint-ignore comment that names something that isn't a rule.",
+}
+
+// Result is what Lint found.
+type Result struct {
+	Findings []Finding
+	// Suppressed are the findings an azplint-ignore comment names. A rule
+	// Options.Disable turns off is in neither list.
+	Suppressed []Finding
+}
+
 // Options are what Lint needs besides the pipeline.
 type Options struct {
 	// File is the pipeline's own file, as the server names it (as
@@ -54,12 +80,15 @@ type Options struct {
 	// azplint, which may be older than a task.
 	Tasks *tasks.List
 	// Sources are the texts of the files the pipeline was read from, as
-	// template.Env.Sources gives them: some rules read what is written.
+	// template.Env.Sources gives them: some rules read what is written, and
+	// azplint-ignore comments are read from them.
 	Sources map[string][]byte
+	// Disable lists rules not to report.
+	Disable []string
 }
 
 // Lint checks a pipeline that template.Expand gave.
-func Lint(pipeline *yaml.Node, opts Options) []Finding {
+func Lint(pipeline *yaml.Node, opts Options) Result {
 	l := &linter{opts: opts, tasks: opts.Tasks, sure: opts.Tasks != nil}
 	if l.tasks == nil {
 		l.tasks = tasks.Builtin()
@@ -72,7 +101,12 @@ func Lint(pipeline *yaml.Node, opts Options) []Finding {
 	l.stepRules(root, stages)
 	l.dependencies(stages)
 	l.deprecated()
-	return l.findings
+	res := Result{Suppressed: l.suppress()}
+	res.Findings = l.findings
+	off := func(f Finding) bool { return slices.Contains(opts.Disable, f.Rule) }
+	res.Findings = slices.DeleteFunc(res.Findings, off)
+	res.Suppressed = slices.DeleteFunc(res.Suppressed, off)
+	return res
 }
 
 type linter struct {

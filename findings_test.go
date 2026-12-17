@@ -1,7 +1,9 @@
 package main
 
 import (
+	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 
@@ -54,5 +56,63 @@ func TestLocalName(t *testing.T) {
 	// A repository outside the working directory is named by its full path.
 	if got, want := localName(root, t.TempDir(), "/a.yml"), filepath.ToSlash(filepath.Join(root, "a.yml")); got != want {
 		t.Errorf("outside: got %q, want %q", got, want)
+	}
+}
+
+// TestLintIgnore: azplint-ignore comments, in the pipeline and in a template,
+// and --disable.
+func TestLintIgnore(t *testing.T) {
+	dir := t.TempDir()
+	files := map[string]string{
+		"azure-pipelines.yml": `variables:
+  lower: v
+steps:
+- script: a
+- script: b
+  condition: eq(variables.lower, 'v')  # azplint-ignore: condition-status -- meant
+- script: c
+  # azplint-ignore: env-shadowed, condition-status
+  # another comment
+  env: {LOWER: x}
+- script: d
+  condition: eq(variables.lower, 'w')  # azplint-ignore: conditon-status
+- template: steps.yml
+`,
+		"steps.yml": "steps:\n- script: e\n  env: {LOWER: y} # azplint-ignore: env-shadowed\n- script: f\n  env: {LOWER: z}\n",
+	}
+	for name, text := range files {
+		if err := os.WriteFile(filepath.Join(dir, name), []byte(text), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	t.Chdir(dir)
+	lint := func(args ...string) (int, []string) {
+		var stdout, stderr strings.Builder
+		code := run(append([]string{"lint", "--root", dir}, args...), &stdout, &stderr)
+		var got []string
+		for line := range strings.Lines(stdout.String()) {
+			got = append(got, strings.Join(strings.SplitN(line, ":", 6)[:5], ":"))
+		}
+		if stderr.String() != "" {
+			t.Errorf("%v: stderr %q", args, stderr.String())
+		}
+		return code, got
+	}
+	code, got := lint()
+	want := []string{
+		"azure-pipelines.yml:12:14: warning: condition-status",
+		"azure-pipelines.yml:12:40: warning: ignore-comment",
+		"steps.yml:5:9: error: env-shadowed",
+	}
+	if code != exitInvalid || !slices.Equal(got, want) {
+		t.Errorf("exit %d\n%s", code, strings.Join(got, "\n"))
+	}
+	code, got = lint("--disable", "env-shadowed", "--disable", "ignore-comment,condition-status")
+	if code != exitOK || len(got) != 0 {
+		t.Errorf("disabled: exit %d %q", code, got)
+	}
+	var stdout, stderr strings.Builder
+	if code := run([]string{"lint", "--disable", "env-shadow"}, &stdout, &stderr); code != exitFailed || !strings.Contains(stderr.String(), `"env-shadow" isn't a rule`) {
+		t.Errorf("unknown rule: exit %d %q", code, stderr.String())
 	}
 }

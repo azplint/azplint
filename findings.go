@@ -19,9 +19,10 @@ func lintFile(o options, stdout, stderr io.Writer) int {
 	if got == nil {
 		return code
 	}
-	found := lint.Lint(got.pipeline, lint.Options{File: got.env.File, Position: got.env.Position, Tasks: got.env.Tasks, Sources: got.env.Sources()})
-	writeFindings(stdout, got.root, found)
-	for _, f := range found {
+	res := lint.Lint(got.pipeline, lint.Options{File: got.env.File, Position: got.env.Position,
+		Tasks: got.env.Tasks, Sources: got.env.Sources(), Disable: o.disable})
+	writeFindings(stdout, got.root, res.Findings)
+	for _, f := range res.Findings {
 		if f.Severity == lint.Error {
 			return exitInvalid
 		}
