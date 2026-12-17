@@ -261,7 +261,7 @@ func (f *Fetcher) lsRemote(gitURL string, github bool, ref string) (branch, comm
 // fetch writes the files of a commit to files. It fetches into a new directory
 // beside it, which it renames when done, so a fetch that fails leaves nothing.
 func (f *Fetcher) fetch(gitURL string, github bool, commit, dir, files string) error {
-	if err := os.MkdirAll(dir, 0o755); err != nil {
+	if err := os.MkdirAll(dir, 0o700); err != nil { // the cache is this user's
 		return err
 	}
 	tmp, err := os.MkdirTemp(dir, "fetch-")

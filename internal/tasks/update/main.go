@@ -48,5 +48,5 @@ func update(org, token string) error {
 	if err != nil {
 		return err
 	}
-	return os.WriteFile(listFile, data, 0o644)
+	return os.WriteFile(listFile, data, 0o644) //nolint:gosec // G306: a file of the repository, readable by all
 }
