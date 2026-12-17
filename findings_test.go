@@ -26,7 +26,9 @@ func TestWriteFindings(t *testing.T) {
 		{Rule: "deprecated", Severity: lint.Warning, Message: "phases is deprecated.", File: "/azure-pipelines.yml"},
 	}
 	var out strings.Builder
-	writeFindings(&out, root, found)
+	if err := writeFindings(&out, root, "text", lint.Result{Findings: found}); err != nil {
+		t.Fatal(err)
+	}
 	want := `/steps.yml@shared:2:7: error: unknown-input: job 'a', step 2 (Bash@3): Bash@3 has no input 'scrpt'.
 azure-pipelines.yml: warning: deprecated: phases is deprecated.
 azure-pipelines.yml:3:7: error: unknown-input: job 'a', step 1 (Bash@3): Bash@3 has no input 'scrpt'.

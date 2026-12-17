@@ -103,6 +103,8 @@ func TestRun(t *testing.T) {
 		{"lint help", []string{"lint", "--help"}, exitOK, "--param", ""},
 		{"lint two files", []string{"lint", valid, invalid}, exitFailed, "", "Usage:"},
 		{"lint a template", []string{"lint", old}, exitOK, "old-steps.yml:2:5: warning: deprecated: This option is deprecated, use `publish` instead", ""},
+		{"lint github", []string{"lint", "--format", "github", typo}, exitOK, "::warning file=", ""},
+		{"lint a wrong format", []string{"lint", "--format", "xml", valid}, exitFailed, "", "want one of text, github, azure, json, sarif"},
 		{"lint a typo", []string{"lint", typo}, exitOK, "typo.yml:3:34: warning: unknown-input: job 'Job', step 1 (Bash@3): Bash@3 has no input 'scrpt'; did you mean 'script'?", ""},
 	}
 	for _, tt := range tests {

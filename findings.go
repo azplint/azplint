@@ -21,7 +21,10 @@ func lintFile(o options, stdout, stderr io.Writer) int {
 	}
 	res := lint.Lint(got.pipeline, lint.Options{File: got.env.File, Position: got.env.Position,
 		Tasks: got.env.Tasks, Sources: got.env.Sources(), Disable: o.disable})
-	writeFindings(stdout, got.root, res.Findings)
+	if err := writeFindings(stdout, got.root, o.format, res); err != nil {
+		fmt.Fprintln(stderr, "azplint:", err)
+		return exitFailed
+	}
 	for _, f := range res.Findings {
 		if f.Severity == lint.Error {
 			return exitInvalid
@@ -30,29 +33,25 @@ func lintFile(o options, stdout, stderr io.Writer) int {
 	return exitOK
 }
 
-// writeFindings prints findings, one a line, sorted by place:
+// writeFindings prints what lint found in a format (writeFormat), sorted by
+// place. A file of the pipeline's repository, whose folder is root, is named
+// by its path from the working directory, as editors, GitHub and Azure
+// Pipelines read it:
 //
 //	templates/build.yml:12:7: error: unknown-input: job 'build', step 2 (Bash@3): ...
-//
-// A file of the pipeline's repository, whose folder is root, is named by its
-// path from the working directory, as editors and GitHub's problem matchers
-// read it.
-func writeFindings(w io.Writer, root string, found []lint.Finding) {
+func writeFindings(w io.Writer, root, format string, res lint.Result) error {
 	wd, _ := os.Getwd()
-	found = slices.Clone(found)
-	for i := range found {
-		found[i].File = localName(root, wd, found[i].File)
-	}
-	slices.SortStableFunc(found, func(a, b lint.Finding) int {
-		return cmp.Or(cmp.Compare(a.File, b.File), cmp.Compare(a.Line, b.Line), cmp.Compare(a.Col, b.Col))
-	})
-	for _, f := range collapse(found) {
-		place := f.File
-		if f.Line > 0 {
-			place = fmt.Sprintf("%s:%d:%d", f.File, f.Line, f.Col)
+	local := func(found []lint.Finding) []lint.Finding {
+		found = slices.Clone(found)
+		for i := range found {
+			found[i].File = localName(root, wd, found[i].File)
 		}
-		fmt.Fprintf(w, "%s: %s\n", place, f)
+		slices.SortStableFunc(found, func(a, b lint.Finding) int {
+			return cmp.Or(cmp.Compare(a.File, b.File), cmp.Compare(a.Line, b.Line), cmp.Compare(a.Col, b.Col))
+		})
+		return found
 	}
+	return writeFormat(w, format, lint.Result{Findings: local(res.Findings), Suppressed: local(res.Suppressed)})
 }
 
 // collapse keeps one finding of a rule and message at one place, and says in
