@@ -19,12 +19,12 @@ func TestWriteFormat(t *testing.T) {
 			{Rule: "deprecated", Severity: lint.Warning, Message: "phases is deprecated.", File: "azure-pipelines.yml"},
 		},
 		Suppressed: []lint.Finding{
-			{Rule: "condition-status", Severity: lint.Warning, Message: "meant", File: "/steps.yml@shared", Line: 2, Col: 5},
+			{Rule: "condition-status", Severity: lint.Warning, Message: "meant", File: "/steps.yml@shared", Line: 2, Col: 5, Repository: "shared"},
 		},
 	}
 	write := func(format string) string {
 		var out strings.Builder
-		if err := writeFormat(&out, format, res, func(file string) bool { return file == "/steps.yml@shared" }); err != nil {
+		if err := writeFormat(&out, format, res); err != nil {
 			t.Fatal(err)
 		}
 		return out.String()
@@ -47,7 +47,7 @@ func TestWriteFormat(t *testing.T) {
 	if err := json.Unmarshal([]byte(write("json")), &j); err != nil {
 		t.Fatal(err)
 	}
-	if len(j.Findings) != 2 || len(j.Suppressed) != 1 || j.Findings[0].Column != 7 || j.Suppressed[0].Rule != "condition-status" {
+	if len(j.Findings) != 2 || len(j.Suppressed) != 1 || j.Findings[0].Column != 7 || j.Suppressed[0].Rule != "condition-status" || j.Suppressed[0].Repository != "shared" || j.Findings[0].Repository != "" {
 		t.Errorf("json: %+v", j)
 	}
 
@@ -123,7 +123,7 @@ func (failing) Write([]byte) (int, error) { return 0, errors.New("closed") }
 func TestWriteError(t *testing.T) {
 	res := lint.Result{Findings: []lint.Finding{{Rule: "deprecated", Severity: lint.Warning, Message: "phases is deprecated.", File: "azure-pipelines.yml"}}}
 	for _, format := range formats {
-		if err := writeFormat(failing{}, format, res, func(string) bool { return false }); err == nil {
+		if err := writeFormat(failing{}, format, res); err == nil {
 			t.Errorf("%s: no error", format)
 		}
 	}

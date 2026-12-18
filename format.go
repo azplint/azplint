@@ -30,8 +30,8 @@ import (
 var formats = []string{"text", "github", "azure", "json", "sarif"}
 
 // writeFormat prints the findings, named and sorted as writeFindings does, in
-// format; other tells a file of another repository.
-func writeFormat(w io.Writer, format string, res lint.Result, other func(file string) bool) error {
+// format.
+func writeFormat(w io.Writer, format string, res lint.Result) error {
 	// A write that fails is an error (Flush), not findings lost with exit
 	// code 0.
 	b := bufio.NewWriter(w)
@@ -69,7 +69,7 @@ func writeFormat(w io.Writer, format string, res lint.Result, other func(file st
 			return err
 		}
 	case "sarif":
-		if err := encode(b, sarif(res, other)); err != nil {
+		if err := encode(b, sarif(res)); err != nil {
 			return err
 		}
 	default:
@@ -126,25 +126,26 @@ func vsoProperty(s string) string {
 
 // jsonFinding is a finding in --format json.
 type jsonFinding struct {
-	File     string `json:"file"`
-	Line     int    `json:"line,omitempty"`
-	Column   int    `json:"column,omitempty"`
-	Severity string `json:"severity"`
-	Rule     string `json:"rule"`
-	Where    string `json:"where,omitempty"`
-	Message  string `json:"message"`
+	File       string `json:"file"`
+	Repository string `json:"repository,omitempty"` // the alias of another repository
+	Line       int    `json:"line,omitempty"`
+	Column     int    `json:"column,omitempty"`
+	Severity   string `json:"severity"`
+	Rule       string `json:"rule"`
+	Where      string `json:"where,omitempty"`
+	Message    string `json:"message"`
 }
 
 func toJSON(found []lint.Finding) []jsonFinding {
 	out := []jsonFinding{} // [], not null, when there are none
 	for _, f := range found {
-		out = append(out, jsonFinding{f.File, f.Line, f.Col, string(f.Severity), f.Rule, f.Where, f.Message})
+		out = append(out, jsonFinding{f.File, f.Repository, f.Line, f.Col, string(f.Severity), f.Rule, f.Where, f.Message})
 	}
 	return out
 }
 
 // sarif gives the findings as a SARIF 2.1.0 log with one run.
-func sarif(res lint.Result, other func(file string) bool) any {
+func sarif(res lint.Result) any {
 	type m = map[string]any
 	var rules []m
 	index := map[string]int{}
@@ -162,7 +163,7 @@ func sarif(res lint.Result, other func(file string) bool) any {
 	}
 	results := []m{}
 	for _, f := range res.Findings {
-		loc := m{"artifactLocation": m{"uri": sarifURI(f.File, other(f.File))}}
+		loc := m{"artifactLocation": m{"uri": sarifURI(f.File, f.Repository != "")}}
 		if f.Line > 0 {
 			loc["region"] = m{"startLine": f.Line, "startColumn": f.Col}
 		}

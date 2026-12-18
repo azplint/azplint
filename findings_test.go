@@ -18,18 +18,19 @@ func TestWriteFindings(t *testing.T) {
 	at := func(file string, line int, where string) lint.Finding {
 		return lint.Finding{Rule: "unknown-input", Severity: lint.Error, Where: where, Message: "Bash@3 has no input 'scrpt'.", File: file, Line: line, Col: 7}
 	}
+	inShared := at("/steps.yml@shared", 2, "job 'a', step 2 (Bash@3)")
+	inShared.Repository = "shared"
 	found := []lint.Finding{
 		at("/templates/build.yml", 12, "job 'b', step 1 (Bash@3)"),
 		at("/azure-pipelines.yml", 3, "job 'a', step 1 (Bash@3)"),
 		// The same place again, from a second use of the template.
 		at("/templates/build.yml", 12, "job 'c', step 1 (Bash@3)"),
 		at("/templates/build.yml", 12, "job 'd', step 1 (Bash@3)"),
-		at("/steps.yml@shared", 2, "job 'a', step 2 (Bash@3)"),
+		inShared,
 		{Rule: "deprecated", Severity: lint.Warning, Message: "phases is deprecated.", File: "/azure-pipelines.yml"},
 	}
 	var out strings.Builder
-	other := func(file string) bool { return file == "/steps.yml@shared" }
-	if err := writeFindings(&out, root, other, "text", lint.Result{Findings: found}); err != nil {
+	if err := writeFindings(&out, root, "text", lint.Result{Findings: found}); err != nil {
 		t.Fatal(err)
 	}
 	want := `/steps.yml@shared:2:7: error: unknown-input: job 'a', step 2 (Bash@3): Bash@3 has no input 'scrpt'.
