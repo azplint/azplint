@@ -141,7 +141,7 @@ $ echo $?
 1
 ```
 
-A finding is at the line and column where the YAML is written, also in a template or in jobs and steps passed to one, as a path from the working directory. A pipeline that doesn't expand gives the server's errors, as `expand` does, and no findings.
+A finding is at the line and column where the YAML is written, also in a template or in jobs and steps passed to one, as a path from the working directory. A pipeline the server would reject gives its errors, as `expand` does, and no other findings.
 
 | Rule | Finds | Level |
 |---|---|---|
@@ -177,7 +177,9 @@ A finding in a template is suppressed in the template. `--disable condition-stat
 | `json` | scripts; suppressed findings are listed too |
 | `sarif` | GitHub code scanning and other SARIF viewers; suppressed findings are left out |
 
-`text`, `github` and `azure` print a finding that a template repeats at one place once. When the pipeline doesn't expand, every format prints nothing on standard output, `json` and `sarif` too: the errors go to standard error, and the exit code says what happened.
+`text`, `github` and `azure` print a finding that a template repeats at one place once.
+
+The server's errors, for which it would reject the pipeline, go to standard error in every format. The formats other than `text` give them as findings too, of the rule `invalid-pipeline`, at their lines, so they show in the pull request, the run or code scanning (from v0.3.0). When azplint fails or can't expand the pipeline yet (exit codes 2 and 3), nothing is printed on standard output.
 
 ## Exit codes
 
@@ -232,7 +234,7 @@ steps:
     sarif_file: azplint.sarif
 ```
 
-Code scanning is free in public repositories; a private one needs GitHub Advanced Security. A suppressed finding is left out of the SARIF, because code scanning opens an alert for it whatever the suppression says. When the pipeline doesn't expand, the file is empty, and the lint step's log has the errors.
+Code scanning is free in public repositories; a private one needs GitHub Advanced Security. A suppressed finding is left out of the SARIF, because code scanning opens an alert for it whatever the suppression says. The server's errors are alerts too; when azplint fails or can't expand the pipeline yet, the file is empty, and the lint step's log says why.
 
 ## How close to the server
 

@@ -76,7 +76,7 @@ func TestWriteFormat(t *testing.T) {
 		t.Fatal(err)
 	}
 	run := s.Runs[0]
-	if s.Version != "2.1.0" || run.Tool.Driver.Name != "azplint" || len(run.Tool.Driver.Rules) != len(lint.Rules) || len(run.Results) != 2 {
+	if s.Version != "2.1.0" || run.Tool.Driver.Name != "azplint" || len(run.Tool.Driver.Rules) != len(lint.Rules)+1 || len(run.Results) != 2 {
 		t.Fatalf("sarif: %+v", s)
 	}
 	for _, r := range run.Results {

@@ -45,6 +45,11 @@ func (f Finding) String() string {
 var Rules = []string{"unknown-input", "input-type", "unknown-option", "unknown-dependency",
 	"env-shadowed", "readonly-variable", "condition-status", "deprecated", "ignore-comment"}
 
+// InvalidPipeline is the rule of a finding that is the server's error: it
+// would reject the pipeline. Lint doesn't find these, and they can't be
+// turned off, so it isn't one of Rules.
+const InvalidPipeline = "invalid-pipeline"
+
 // RuleHelp says in one line what each rule finds.
 var RuleHelp = map[string]string{
 	"unknown-input":      "A task input that the task doesn't declare: the agent never passes it to the task.",
@@ -56,6 +61,7 @@ var RuleHelp = map[string]string{
 	"condition-status":   "A condition without a status function replaces succeeded(): it runs after a failure too.",
 	"deprecated":         "An old form the server still takes, which its schema marks deprecated (phases, queue, upload, ...).",
 	"ignore-comment":     "An azplint-ignore comment that names something that isn't a rule.",
+	InvalidPipeline:      "An error for which the server rejects the pipeline, in its words.",
 }
 
 // Result is what Lint found.

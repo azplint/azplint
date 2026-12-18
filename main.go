@@ -85,12 +85,16 @@ func newCommand(code *int) *cobra.Command {
 	expandCmd := pipelineCommand("expand", "Print the pipeline as Azure Pipelines expands it",
 		`expand prints the pipeline as Azure Pipelines expands it.
 file defaults to azure-pipelines.yml.`, code, expand)
-	lintCmd := pipelineCommand("lint", "Check the pipeline for what Azure Pipelines accepts but runs otherwise",
-		`lint expands the pipeline as expand does, and prints what Azure Pipelines
-accepts in it but runs otherwise than meant, such as a task input the agent
-never passes to the task. file defaults to azure-pipelines.yml.
+	lintCmd := pipelineCommand("lint", "Check the pipeline for mistakes that pass validation but go wrong when it runs",
+		`lint expands the pipeline as expand does, and prints the mistakes that
+Azure Pipelines accepts but that go wrong when the pipeline runs, such as a
+task input the agent never passes to the task. file defaults to
+azure-pipelines.yml.
 
-The exit code is 1 if a finding is an error; warnings alone give 0.
+The exit code is 1 if a finding is an error; warnings alone give 0. A
+pipeline the server would reject gives its errors as expand does, with exit
+code 1; in the formats other than text they are findings too, of the rule
+invalid-pipeline.
 
 `+rulesHelp(), code, lintFile)
 
@@ -269,7 +273,7 @@ func set(m map[string]string, name, value string) {
 
 func expand(o options, stdout, stderr io.Writer) int {
 	got, code := expandFile(o, stderr)
-	if got == nil {
+	if code != exitOK {
 		return code
 	}
 	if _, err := io.WriteString(stdout, yamlout.Marshal(got.pipeline)); err != nil {
@@ -284,10 +288,12 @@ type expanded struct {
 	pipeline *yaml.Node
 	env      *template.Env // what it was expanded with
 	root     string        // the folder of the pipeline's repository
+	err      error         // why it didn't expand: the exit code is 1
 }
 
 // expandFile expands the pipeline o names. If it can't, it says why and
-// returns nil and the exit code.
+// returns the exit code, with what it tried if it read the file: the error
+// of expanding it is in err.
 func expandFile(o options, stderr io.Writer) (*expanded, int) {
 	data, err := os.ReadFile(o.file)
 	if err != nil {
@@ -326,7 +332,7 @@ func expandFile(o options, stderr io.Writer) (*expanded, int) {
 	}
 	pipeline, err := template.Expand(data, env)
 	if err != nil {
-		return nil, report(o.file, err, stderr)
+		return &expanded{env: env, root: repoRoot, err: err}, report(o.file, err, stderr)
 	}
 	return &expanded{pipeline: pipeline, env: env, root: repoRoot}, exitOK
 }
@@ -512,11 +518,8 @@ func report(file string, err error, stderr io.Writer) int {
 		fmt.Fprintln(stderr, err)
 		return exitUnsupported
 	}
-	if e, ok := errors.AsType[*template.YAMLError](err); ok {
-		if e.File != "" { // a template's
-			file = e.File
-		}
-		fmt.Fprintf(stderr, "%s: %v\n", file, err)
+	if _, ok := errors.AsType[*template.YAMLError](err); ok {
+		fmt.Fprintf(stderr, "%s: %v\n", yamlErrorFile(err, file), err)
 		return exitInvalid
 	}
 	fmt.Fprintln(stderr, err)

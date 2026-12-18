@@ -69,14 +69,16 @@ func TestSuppressed(t *testing.T) {
 	}
 }
 
-// TestRuleHelp: every rule has a line of help, and only rules have one.
+// TestRuleHelp: every rule, and InvalidPipeline, has a line of help, and only
+// they have one.
 func TestRuleHelp(t *testing.T) {
-	for _, r := range Rules {
+	all := append(slices.Clone(Rules), InvalidPipeline)
+	for _, r := range all {
 		if RuleHelp[r] == "" {
 			t.Errorf("%s has no help", r)
 		}
 	}
-	if len(RuleHelp) != len(Rules) {
-		t.Errorf("%d rules, %d lines of help", len(Rules), len(RuleHelp))
+	if len(RuleHelp) != len(all) {
+		t.Errorf("%d rules, %d lines of help", len(all), len(RuleHelp))
 	}
 }
