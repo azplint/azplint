@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"io"
 	"path/filepath"
+	"slices"
 	"strings"
 
 	"github.com/azplint/azplint/internal/lint"
@@ -147,12 +148,16 @@ func sarif(res lint.Result, other func(file string) bool) any {
 	type m = map[string]any
 	var rules []m
 	index := map[string]int{}
-	for i, r := range lint.Rules {
-		index[r] = i
+	for _, r := range slices.Concat(lint.Rules, []string{lint.InvalidPipeline}) {
+		level := "warning"
+		if r == lint.InvalidPipeline {
+			level = "error"
+		}
+		index[r] = len(rules)
 		rules = append(rules, m{
 			"id":                   r,
 			"shortDescription":     m{"text": lint.RuleHelp[r]},
-			"defaultConfiguration": m{"level": "warning"},
+			"defaultConfiguration": m{"level": level},
 		})
 	}
 	results := []m{}

@@ -2,6 +2,7 @@ package main
 
 import (
 	"cmp"
+	"errors"
 	"fmt"
 	"io"
 	"os"
@@ -10,17 +11,29 @@ import (
 	"strings"
 
 	"github.com/azplint/azplint/internal/lint"
+	"github.com/azplint/azplint/internal/template"
 )
 
 // lintFile expands the pipeline o names, prints what lint finds in it, and gives
 // the exit code: 1 if a finding is an error.
+//
+// A pipeline the server would reject has the server's errors, on standard
+// error as expand gives them, and no findings. In the formats other than
+// text, which a CI step or a script reads, the errors are findings too, of
+// the rule invalid-pipeline: so they show in the pull request, the run's
+// summary and code scanning.
 func lintFile(o options, stdout, stderr io.Writer) int {
 	got, code := expandFile(o, stderr)
-	if got == nil {
+	if code != exitOK && (code != exitInvalid || o.format == "text") {
 		return code
 	}
-	res := lint.Lint(got.pipeline, lint.Options{File: got.env.File, Position: got.env.Position,
-		Tasks: got.env.Tasks, Sources: got.env.Sources(), Disable: o.disable})
+	var res lint.Result
+	if got.err != nil {
+		res.Findings = expandErrors(got.err, got.env.File)
+	} else {
+		res = lint.Lint(got.pipeline, lint.Options{File: got.env.File, Position: got.env.Position,
+			Tasks: got.env.Tasks, Sources: got.env.Sources(), Disable: o.disable})
+	}
 	other := func(file string) bool { return got.env.Alias(file) != "" }
 	if err := writeFindings(stdout, got.root, other, o.format, res); err != nil {
 		fmt.Fprintln(stderr, "azplint:", err)
@@ -32,6 +45,34 @@ func lintFile(o options, stdout, stderr io.Writer) int {
 		}
 	}
 	return exitOK
+}
+
+// expandErrors gives the errors of expanding the pipeline file as findings,
+// each at its place if it has one. A syntax error has its file only: the
+// line the YAML library gives may be another than the mistake's.
+func expandErrors(err error, file string) []lint.Finding {
+	// A list of errors may hold lists: each error of them is a finding.
+	if list, ok := err.(interface{ Unwrap() []error }); ok {
+		var found []lint.Finding
+		for _, err := range list.Unwrap() {
+			found = append(found, expandErrors(err, file)...)
+		}
+		return found
+	}
+	f := lint.Finding{Rule: lint.InvalidPipeline, Severity: lint.Error, Message: err.Error(), File: yamlErrorFile(err, file)}
+	if e, ok := errors.AsType[*template.Error](err); ok && e.File != "" {
+		f.Message, f.File, f.Line, f.Col = e.Err.Error(), e.File, e.Line, e.Col
+	}
+	return []lint.Finding{f}
+}
+
+// yamlErrorFile returns the file of a syntax error in a template, else the
+// pipeline's file.
+func yamlErrorFile(err error, file string) string {
+	if e, ok := errors.AsType[*template.YAMLError](err); ok && e.File != "" {
+		return e.File
+	}
+	return file
 }
 
 // writeFindings prints what lint found in a format (writeFormat), sorted by

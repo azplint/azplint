@@ -1,6 +1,7 @@
 package main
 
 import (
+	"errors"
 	"os"
 	"path/filepath"
 	"slices"
@@ -8,6 +9,7 @@ import (
 	"testing"
 
 	"github.com/azplint/azplint/internal/lint"
+	"github.com/azplint/azplint/internal/template"
 )
 
 func TestWriteFindings(t *testing.T) {
@@ -122,5 +124,34 @@ steps:
 	var stdout, stderr strings.Builder
 	if code := run([]string{"lint", "--disable", "env-shadow"}, &stdout, &stderr); code != exitFailed || !strings.Contains(stderr.String(), `"env-shadow" isn't a rule`) {
 		t.Errorf("unknown rule: exit %d %q", code, stderr.String())
+	}
+}
+
+// TestExpandErrors: each error of a list, also of a list in it, is a finding at its place, in its
+// file; one without a place is in the pipeline's file.
+func TestExpandErrors(t *testing.T) {
+	err := errors.Join(
+		errors.Join( // a list in the list
+			&template.Error{File: "/t.yml@shared", Line: 3, Col: 5, Err: errors.New("Unexpected value 'x'")},
+			&template.Error{Line: 1, Col: 2, Err: errors.New("in a parameter")},
+		),
+		&template.YAMLError{File: "/t.yml", Err: errors.New("yaml: line 1: oops")},
+		errors.New("The pipeline must contain at least one job with no dependencies."),
+	)
+	at := func(file string, line, col int, msg string) lint.Finding {
+		return lint.Finding{Rule: lint.InvalidPipeline, Severity: lint.Error, Message: msg, File: file, Line: line, Col: col}
+	}
+	want := []lint.Finding{
+		at("/t.yml@shared", 3, 5, "Unexpected value 'x'"),
+		at("/azure-pipelines.yml", 0, 0, "(Line: 1, Col: 2): in a parameter"),
+		at("/t.yml", 0, 0, "yaml: line 1: oops"),
+		at("/azure-pipelines.yml", 0, 0, "The pipeline must contain at least one job with no dependencies."),
+	}
+	if got := expandErrors(err, "/azure-pipelines.yml"); !slices.Equal(got, want) {
+		t.Errorf("got\n%+v\nwant\n%+v", got, want)
+	}
+	one := errors.New("one")
+	if got := expandErrors(one, "/a.yml"); !slices.Equal(got, []lint.Finding{at("/a.yml", 0, 0, "one")}) {
+		t.Errorf("one error: %+v", got)
 	}
 }
