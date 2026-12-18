@@ -109,9 +109,9 @@ func (env *Env) checkSteps(job string, steps []*yaml.Node, c stepChecks) error {
 
 // checkTask checks the task of a step, if it has one, and returns it: the
 // steps downloadBuild and getPackage don't. The task must be one the server
-// knows and that runs where the job runs. An unknown one is a warning if
-// env.WarnTask is set and the tasks are the built-in ones: it may be from an
-// extension.
+// knows and that runs where the job runs. If the tasks are the built-in ones,
+// an unknown one is fine if it is one of env.ExtensionTasks, and a warning if
+// env.WarnTask is set: it may be from an extension.
 func (env *Env) checkTask(step *yaml.Node, job, name string, server bool) (tasks.Version, error) {
 	ref := text(step, "task")
 	if ref == "" {
@@ -119,6 +119,8 @@ func (env *Env) checkTask(step *yaml.Node, job, name string, server bool) (tasks
 	}
 	task, err := env.findTask(ref, job, name)
 	switch {
+	case err != nil && env.Tasks == nil && containsFold(env.ExtensionTasks, ref):
+		return task, nil
 	case err != nil && env.WarnTask != nil && env.Tasks == nil:
 		env.WarnTask(err)
 		return task, nil
