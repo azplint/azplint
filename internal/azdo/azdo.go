@@ -91,68 +91,145 @@ func isLoopback(host string) bool {
 func (c *Client) Tasks(extensions bool) ([]tasks.Version, error) {
 	a, err := c.request("/_apis/distributedtask/tasks", "")
 	if err != nil {
-		return nil, err
+		return nil, needsPools(err)
 	}
 	return tasks.FromServer(strings.NewReader(a.Body), extensions)
 }
 
-// Organization returns what the project has that the server checks a pipeline
-// against.
-func (c *Client) Organization() (*template.Organization, error) {
-	project := "/" + url.PathEscape(c.project)
-	var p struct{ ID, Name string }
-	if err := c.getJSON("/_apis/projects"+project, "", &p); err != nil {
-		return nil, err
+// needsPools says what a token with no scope for the tasks and the agent
+// pools needs: the Agent Pools scope, which azplint can't do without.
+func needsPools(err error) error {
+	if errors.Is(err, ErrNoScope) {
+		return fmt.Errorf("the token needs the Agent Pools scope: %w", err)
 	}
-	org := &template.Organization{
-		Project:      p.Name, // the name as the project has it
-		ProjectID:    p.ID,
-		Repositories: map[string][]string{},
-		Environments: map[string][]string{},
+	return err
+}
+
+// ErrNoScope is the error of a request the token has no scope for: the server
+// answers 401, with nothing in it (probed 2026-12-18). A token that isn't
+// valid gets a page to sign in.
+var ErrNoScope = errors.New("the token has no scope for it")
+
+// Organization returns what the project has that the server checks a pipeline
+// against. An empty list stays nil, unchecked: the server may leave out what
+// the user can't see. What the token has no scope for stays unknown too, and
+// unchecked says what it is, one line for each scope. The organization's
+// agent pools aren't such: the token must have their scope (Agent Pools), as
+// for Tasks.
+func (c *Client) Organization() (org *template.Organization, unchecked []string, err error) {
+	// noScope reports whether e is the token having no scope, which
+	// unchecked then says.
+	noScope := func(e error, scope, what string) bool {
+		if !errors.Is(e, ErrNoScope) {
+			return false
+		}
+		unchecked = append(unchecked, "the token has no "+scope+" scope: "+what)
+		return true
+	}
+	project := "/" + url.PathEscape(c.project)
+	org = &template.Organization{}
+	var p struct{ ID, Name string }
+	err = c.getJSON("/_apis/projects"+project, "", &p)
+	switch {
+	case noScope(err, "Project and Team", "the project's name and id aren't known"):
+	case err != nil:
+		return nil, nil, err
+	default:
+		org.Project, org.ProjectID = p.Name, p.ID // the name as the project has it
 	}
 
 	repos, err := getAll[struct {
 		Name    string
 		Project struct{ Name string }
 	}](c, "/_apis/git/repositories", "")
-	if err != nil {
-		return nil, err
-	}
-	for _, r := range repos {
-		org.Repositories[r.Project.Name] = append(org.Repositories[r.Project.Name], r.Name)
+	switch {
+	case noScope(err, "Code", "the Azure Repos repositories of resources aren't checked, and templates can't be fetched from them"):
+	case err != nil:
+		return nil, nil, err
+	default:
+		org.Repositories = map[string][]string{}
+		for _, r := range repos {
+			org.Repositories[r.Project.Name] = append(org.Repositories[r.Project.Name], r.Name)
+		}
 	}
 
 	pipelines, err := getAll[struct{ Name, Folder string }](c, project+"/_apis/pipelines", "")
-	if err != nil {
-		return nil, err
-	}
-	for _, p := range pipelines {
-		folder := strings.Trim(p.Folder, `\`)
-		if folder != "" {
-			p.Name = folder + `\` + p.Name
+	switch {
+	case noScope(err, "Build", "pipeline resources aren't checked"):
+	case err != nil:
+		return nil, nil, err
+	default:
+		for _, p := range pipelines {
+			folder := strings.Trim(p.Folder, `\`)
+			if folder != "" {
+				p.Name = folder + `\` + p.Name
+			}
+			org.Pipelines = append(org.Pipelines, p.Name)
 		}
-		org.Pipelines = append(org.Pipelines, p.Name)
 	}
 
 	connections, err := getAll[struct{ Name, Type string }](c, project+"/_apis/serviceendpoint/endpoints", "")
-	if err != nil {
-		return nil, err
-	}
-	for _, conn := range connections {
-		org.ServiceConnections = append(org.ServiceConnections, conn.Name)
-		if strings.EqualFold(conn.Type, "github") {
-			org.GitHubConnections = append(org.GitHubConnections, conn.Name)
+	switch {
+	case noScope(err, "Service Connections", "service connections aren't checked"):
+	case err != nil:
+		return nil, nil, err
+	default:
+		for _, conn := range connections {
+			org.ServiceConnections = append(org.ServiceConnections, conn.Name)
+			if strings.EqualFold(conn.Type, "github") {
+				org.GitHubConnections = append(org.GitHubConnections, conn.Name)
+			}
 		}
 	}
 
 	queues, err := getAll[struct{ Name string }](c, project+"/_apis/distributedtask/queues", "")
 	if err != nil {
-		return nil, err
+		return nil, nil, needsPools(err)
 	}
 	for _, q := range queues {
 		org.Pools = append(org.Pools, q.Name)
 	}
 
+	environments, err := c.environments(project)
+	switch {
+	case noScope(err, "Environment", "environments aren't checked"):
+	case err != nil:
+		return nil, nil, err
+	default:
+		org.Environments = environments
+	}
+
+	groups, err := getAll[struct {
+		Name      string
+		Variables map[string]struct {
+			Value    string
+			IsSecret bool
+		}
+	}](c, project+"/_apis/distributedtask/variablegroups", "")
+	switch {
+	case noScope(err, "Variable Groups", "variable groups aren't checked, and their values aren't known"):
+	case err != nil:
+		return nil, nil, err
+	default:
+		org.VariableGroups = map[string]template.VariableGroup{}
+		for _, g := range groups {
+			group := template.VariableGroup{Variables: map[string]string{}}
+			for name, v := range g.Variables {
+				if v.IsSecret {
+					group.Secrets = append(group.Secrets, name)
+				} else {
+					group.Variables[name] = v.Value
+				}
+			}
+			org.VariableGroups[g.Name] = group
+		}
+	}
+	return org, unchecked, nil
+}
+
+// environments returns the environments of the project, by name, each with
+// the names of its resources.
+func (c *Client) environments(project string) (map[string][]string, error) {
 	environments, err := getAll[struct {
 		ID   int
 		Name string
@@ -160,6 +237,7 @@ func (c *Client) Organization() (*template.Organization, error) {
 	if err != nil {
 		return nil, err
 	}
+	all := map[string][]string{}
 	for _, e := range environments {
 		var withResources struct{ Resources []struct{ Name string } }
 		path := fmt.Sprintf("%s/_apis/distributedtask/environments/%d", project, e.ID)
@@ -170,32 +248,9 @@ func (c *Client) Organization() (*template.Organization, error) {
 		for _, r := range withResources.Resources {
 			names = append(names, r.Name)
 		}
-		org.Environments[e.Name] = names
+		all[e.Name] = names
 	}
-
-	groups, err := getAll[struct {
-		Name      string
-		Variables map[string]struct {
-			Value    string
-			IsSecret bool
-		}
-	}](c, project+"/_apis/distributedtask/variablegroups", "")
-	if err != nil {
-		return nil, err
-	}
-	org.VariableGroups = map[string]template.VariableGroup{}
-	for _, g := range groups {
-		group := template.VariableGroup{Variables: map[string]string{}}
-		for name, v := range g.Variables {
-			if v.IsSecret {
-				group.Secrets = append(group.Secrets, name)
-			} else {
-				group.Variables[name] = v.Value
-			}
-		}
-		org.VariableGroups[g.Name] = group
-	}
-	return org, nil
+	return all, nil
 }
 
 // CollectionID returns the id of the organization, System.CollectionId.
@@ -297,21 +352,39 @@ func (c *Client) request(path, query string) (answer, error) {
 		return answer{}, err
 	}
 	defer resp.Body.Close()
-	if resp.StatusCode != http.StatusOK {
-		// 203 and 302 are a page to sign in.
-		return answer{}, fmt.Errorf("%s: the server answered %s: is the token valid, with the scopes it needs?", path, resp.Status)
+	switch resp.StatusCode {
+	case http.StatusOK:
+	case http.StatusUnauthorized:
+		body, _ := io.ReadAll(io.LimitReader(resp.Body, 1000))
+		if msg := strings.TrimSpace(string(body)); msg != "" {
+			// Such as a token that has expired: not a scope.
+			return answer{}, fmt.Errorf("%s: the server answered %s: %s", path, resp.Status, msg)
+		}
+		// Kept too, so that offline the same is unchecked.
+		c.keep(address, answer{NoScope: true, Time: time.Now().UTC()})
+		return answer{}, fmt.Errorf("%s: %w", path, ErrNoScope)
+	case http.StatusFound, http.StatusNonAuthoritativeInfo:
+		return answer{}, fmt.Errorf("%s: the server answered %s, a page to sign in: the token isn't valid", path, resp.Status)
+	default:
+		return answer{}, fmt.Errorf("%s: the server answered %s", path, resp.Status)
 	}
 	body, err := io.ReadAll(resp.Body)
 	if err != nil {
 		return answer{}, fmt.Errorf("%s: %w", path, err)
 	}
 	a := answer{Body: string(body), Next: resp.Header.Get("x-ms-continuationtoken"), Time: time.Now().UTC()}
-	if c.Cache != "" {
-		if data, err := json.Marshal(a); err == nil {
-			_ = cache.Write(c.cacheFile(address), data) // failing costs offline only
-		}
-	}
+	c.keep(address, a)
 	return a, nil
+}
+
+// keep keeps the answer for address in the cache, if there is one.
+func (c *Client) keep(address string, a answer) {
+	if c.Cache == "" {
+		return
+	}
+	if data, err := json.Marshal(a); err == nil {
+		_ = cache.Write(c.cacheFile(address), data) // failing costs offline only
+	}
 }
 
 // answer is an answer of the server, as the cache keeps it.
@@ -319,6 +392,8 @@ type answer struct {
 	Body string    `json:"body"`
 	Next string    `json:"next,omitempty"` // the token for the next part of a list
 	Time time.Time `json:"time"`
+	// NoScope: the server answered that the token has no scope for it.
+	NoScope bool `json:"noScope,omitempty"`
 }
 
 // cacheFile is where the cache keeps the answer for address. The address has
@@ -340,6 +415,9 @@ func (c *Client) fromCache(path, address string) (answer, error) {
 	}
 	if c.Fetched.IsZero() || a.Time.Before(c.Fetched) {
 		c.Fetched = a.Time
+	}
+	if a.NoScope {
+		return answer{}, fmt.Errorf("%s: %w", path, ErrNoScope)
 	}
 	return a, nil
 }

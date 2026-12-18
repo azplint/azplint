@@ -1,6 +1,7 @@
 package azdo
 
 import (
+	"errors"
 	"fmt"
 	"net/http"
 	"net/http/httptest"
@@ -83,9 +84,9 @@ func TestOrganization(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	got, err := c.Organization()
-	if err != nil {
-		t.Fatal(err)
+	got, unchecked, err := c.Organization()
+	if err != nil || unchecked != nil {
+		t.Fatal(err, unchecked)
 	}
 	want := &template.Organization{
 		Project: "my project", ProjectID: "id-1",
@@ -146,7 +147,7 @@ func TestRedirect(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := c.Tasks(false); err == nil || !strings.Contains(err.Error(), "is the token valid") {
+	if _, err := c.Tasks(false); err == nil || !strings.Contains(err.Error(), "the token isn't valid") {
 		t.Errorf("got %v", err)
 	}
 }
@@ -179,7 +180,7 @@ func TestOffline(t *testing.T) {
 		t.Fatal(err)
 	}
 	c.Cache = cache
-	online, err := c.Organization()
+	online, _, err := c.Organization()
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -190,7 +191,7 @@ func TestOffline(t *testing.T) {
 		t.Fatal(err)
 	}
 	off.Cache = cache
-	got, err := off.Organization()
+	got, _, err := off.Organization()
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -205,5 +206,70 @@ func TestOffline(t *testing.T) {
 	}
 	if _, err := Offline("dev.azure.com/name", "p"); err == nil {
 		t.Error("no error for an address without https://")
+	}
+}
+
+// TestNoScope: what the token has no scope for, the server answers 401 and
+// Organization leaves unknown, saying so; offline too, from the cache.
+func TestNoScope(t *testing.T) {
+	pools := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if !strings.HasSuffix(r.URL.Path, "/tasks") && !strings.HasSuffix(r.URL.Path, "/queues") {
+			w.WriteHeader(http.StatusUnauthorized) // with nothing in it, as the server does
+			return
+		}
+		fmt.Fprint(w, answers[r.URL.Path])
+	}))
+	defer pools.Close()
+	cache := t.TempDir()
+	c, err := New(pools.URL+"/org", "my project", "pools only")
+	if err != nil {
+		t.Fatal(err)
+	}
+	c.Cache = cache
+	got, unchecked, err := c.Organization()
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := &template.Organization{Pools: []string{"Default", "Azure Pipelines"}}
+	if !reflect.DeepEqual(got, want) {
+		t.Errorf("got  %+v\nwant %+v", got, want)
+	}
+	scopes := []string{"Project and Team", "Code", "Build", "Service Connections", "Environment", "Variable Groups"}
+	if len(unchecked) != len(scopes) {
+		t.Fatalf("unchecked: %q", unchecked)
+	}
+	for i, scope := range scopes {
+		if !strings.HasPrefix(unchecked[i], "the token has no "+scope+" scope: ") {
+			t.Errorf("unchecked[%d] = %q, want the scope %s", i, unchecked[i], scope)
+		}
+	}
+	pools.Close()
+
+	off, err := Offline(pools.URL+"/org", "my project")
+	if err != nil {
+		t.Fatal(err)
+	}
+	off.Cache = cache
+	offGot, offUnchecked, err := off.Organization()
+	if err != nil || !reflect.DeepEqual(offGot, want) || !reflect.DeepEqual(offUnchecked, unchecked) {
+		t.Errorf("offline: %+v %q %v", offGot, offUnchecked, err)
+	}
+}
+
+// TestExpired: a 401 with a message, such as for a token that has expired, is
+// an error with the message, not a scope the token lacks.
+func TestExpired(t *testing.T) {
+	s := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.WriteHeader(http.StatusUnauthorized)
+		fmt.Fprint(w, "Access Denied: The Personal Access Token used has expired.")
+	}))
+	defer s.Close()
+	c, err := New(s.URL+"/org", "my project", "old")
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, err = c.Tasks(false)
+	if err == nil || errors.Is(err, ErrNoScope) || !strings.Contains(err.Error(), "has expired") {
+		t.Errorf("got %v", err)
 	}
 }
