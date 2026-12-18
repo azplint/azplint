@@ -2,6 +2,7 @@
 package main
 
 import (
+	"cmp"
 	"errors"
 	"fmt"
 	"io"
@@ -397,9 +398,13 @@ func fromOrganization(env *template.Env, org, project, root string, offline bool
 	if err != nil {
 		return nil, err
 	}
-	env.Organization, err = client.Organization()
+	var unchecked []string
+	env.Organization, unchecked, err = client.Organization()
 	if err != nil {
 		return nil, err
+	}
+	for _, msg := range unchecked {
+		warn(msg)
 	}
 	collection, err := client.CollectionID()
 	if err != nil {
@@ -417,7 +422,7 @@ func fromOrganization(env *template.Env, org, project, root string, offline bool
 			known[name] = org + "/"
 		}
 	}
-	if name, ok := repositoryName(root, orgURL, env.Organization.Project); ok {
+	if name, ok := repositoryName(root, orgURL, env.Organization.Project); ok && env.Organization.Repositories != nil {
 		// If it can't be had, its variables stay unknown.
 		if r, err := client.Repository(name); err == nil {
 			known["Build.Repository.Id"] = r.ID
@@ -434,6 +439,9 @@ func fromOrganization(env *template.Env, org, project, root string, offline bool
 		}
 	}
 	for name, value := range known {
+		if value == "" { // such as the project's id, without its scope
+			continue
+		}
 		if _, ok := lookup(env.System, name); !ok { // --var wins
 			env.System[name] = value
 		}
@@ -444,7 +452,7 @@ func fromOrganization(env *template.Env, org, project, root string, offline bool
 	}
 	fetcher := &repos.Fetcher{
 		Org:     org,
-		Project: env.Organization.Project,
+		Project: cmp.Or(env.Organization.Project, project), // the name as given, without its scope
 		Token:   token,
 		Cache:   dir,
 		Offline: offline,

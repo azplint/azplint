@@ -245,6 +245,54 @@ func TestOrganization(t *testing.T) {
 	}
 }
 
+// TestPartialScopes: a token with the Agent Pools scope alone checks the
+// pools and the tasks, and says what else isn't checked; without it, nothing.
+func TestPartialScopes(t *testing.T) {
+	s := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		_, token, _ := r.BasicAuth()
+		pools := strings.HasSuffix(r.URL.Path, "/tasks") || strings.HasSuffix(r.URL.Path, "/queues")
+		if token == "code" && pools || token == "pools" && !pools && !strings.HasSuffix(r.URL.Path, "/connectionData") {
+			w.WriteHeader(http.StatusUnauthorized)
+			return
+		}
+		fmt.Fprint(w, organization[r.URL.Path])
+	}))
+	defer s.Close()
+	withCache(t)
+	dir := t.TempDir()
+	write := func(name, text string) string {
+		path := filepath.Join(dir, name)
+		if err := os.WriteFile(path, []byte(text), 0o644); err != nil {
+			t.Fatal(err)
+		}
+		return path
+	}
+	noGroup := write("nogroup.yml", "variables:\n- group: other\nsteps:\n  - script: a\n")
+	pool := write("pool.yml", "jobs:\n- job: a\n  uses: {pools: [Other]}\n  steps: [{script: echo}]\n")
+	org := s.URL + "/org"
+	tests := []struct {
+		name, token    string
+		file           string
+		code           int
+		stdout, stderr string
+	}{
+		{"groups unchecked", "pools", noGroup, exitOK, "group: other", "warning: the token has no Variable Groups scope: variable groups aren't checked"},
+		{"pools checked", "pools", pool, exitInvalid, "", "the pool 'Other'"},
+		{"no Agent Pools", "code", noGroup, exitFailed, "", "the token needs the Agent Pools scope"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Setenv("AZURE_DEVOPS_TOKEN", tt.token)
+			var stdout, stderr strings.Builder
+			if code := run([]string{"expand", "--org", org, "--project", "web", tt.file}, &stdout, &stderr); code != tt.code {
+				t.Errorf("exit code %d, want %d", code, tt.code)
+			}
+			checkOutput(t, "stdout", stdout.String(), tt.stdout)
+			checkOutput(t, "stderr", stderr.String(), tt.stderr)
+		})
+	}
+}
+
 // TestDefinition expands a pipeline of a clone of the project's repository,
 // whose remote is the organization.
 func TestDefinition(t *testing.T) {

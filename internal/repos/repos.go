@@ -323,7 +323,13 @@ func (f *Fetcher) git(dir string, github bool, args ...string) (string, error) {
 	cmd.Stdout, cmd.Stderr = &stdout, &stderr
 	if err := cmd.Run(); err != nil {
 		if _, ok := errors.AsType[*exec.ExitError](err); ok {
-			return "", &gitError{args[0], strings.TrimSpace(stderr.String())}
+			msg := strings.TrimSpace(stderr.String())
+			if !github && strings.Contains(msg, "could not read Username") {
+				// The organization asked for a sign-in, as for a token
+				// without the Code scope (probed 2026-12-18).
+				msg += " (does the token have the Code scope?)"
+			}
+			return "", &gitError{args[0], msg}
 		}
 		return "", fmt.Errorf("git: %w", err)
 	}

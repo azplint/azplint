@@ -405,7 +405,7 @@ func (env *Env) checkRepositories(res *yaml.Node) error {
 			return serverErrorf("The repository name must be specified.")
 		case endpoint == nil && kind != "git":
 			return serverErrorf("Repository %s requires an endpoint\nParameter name: endpoint", alias.Value)
-		case endpoint != nil && org != nil && (kind != "github" || !containsFold(org.GitHubConnections, endpoint.Value)):
+		case endpoint != nil && org != nil && org.ServiceConnections != nil && (kind != "github" || !containsFold(org.GitHubConnections, endpoint.Value)):
 			// The server checks the connection's type and what it holds.
 			return notImplemented("a repository of a service connection azplint doesn't know")
 		case endpoint != nil && kind == "github" && childFold(r, "ref") == nil:
@@ -575,8 +575,11 @@ func (env *Env) checkPipelineResource(p *yaml.Node) error {
 	project := child(p, "project")
 	otherProject := project != nil && org.Project != "" && !strings.EqualFold(project.Value, org.Project)
 	name := strings.TrimPrefix(source.Value, `\`)
-	if strings.Contains(name, `\`) || otherProject && org.Repositories[project.Value] != nil {
-		// A pipeline in a folder, or in another project azplint knows of.
+	// A pipeline in a folder, or in another project azplint knows of, or
+	// in a project it can't tell: without the token's scopes for them, the
+	// project's name and the other projects aren't known.
+	if strings.Contains(name, `\`) || otherProject && org.Repositories[project.Value] != nil ||
+		project != nil && org.Project == "" || otherProject && org.Repositories == nil {
 		return notImplemented("a pipeline resource in a folder or another project")
 	}
 	if otherProject || !containsFold(org.Pipelines, name) {
