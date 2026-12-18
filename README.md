@@ -230,27 +230,15 @@ To lint, with the findings shown in the run's summary at their files and lines:
 
 The step fails on azplint's exit code, not on the issues it prints: an error issue alone leaves the step green. With `continueOnError: true` it ends as "succeeded with issues".
 
-In GitHub Actions, as annotations on the pull request:
+In GitHub Actions, the [azplint action](https://github.com/azplint/action) installs a release, checks its attestation and runs it. The findings are annotations on the pull request:
 
 ```yaml
-- run: go run github.com/azplint/azplint@v0.2.0 lint --format github azure-pipelines.yml
-```
-
-Or as code scanning alerts, which stay open until fixed:
-
-```yaml
-permissions:
-  contents: read
-  security-events: write
-  actions: read        # in a private repository
-steps:
-- uses: actions/checkout@v4
-- run: go run github.com/azplint/azplint@v0.2.0 lint --format sarif azure-pipelines.yml > azplint.sarif
-  continue-on-error: true
-- uses: github/codeql-action/upload-sarif@v4
+- uses: azplint/action@v1
   with:
-    sarif_file: azplint.sarif
+    args: lint --format github azure-pipelines.yml
 ```
+
+Its README shows code scanning alerts, which stay open until fixed, the organization's checks and a pinned version.
 
 Code scanning is free in public repositories; a private one needs GitHub Advanced Security. A suppressed finding is left out of the SARIF, because code scanning opens an alert for it whatever the suppression says. The server's errors are alerts too; when azplint fails or can't expand the pipeline yet, the file is empty, and the lint step's log says why.
 
