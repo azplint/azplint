@@ -93,3 +93,25 @@ func TestAtInPathPassed(t *testing.T) {
 		t.Errorf("the step is %v, want the script of u.yml", step)
 	}
 }
+
+// TestRepositoryOf: a template of another repository is of the repository its
+// resource declares, whatever letter case the reference spells it in.
+func TestRepositoryOf(t *testing.T) {
+	env := &Env{
+		File:       "/azure-pipelines.yml",
+		System:     SystemVariables("refs/heads/main", ""),
+		Repository: &Repository{Files: fstest.MapFS{}},
+		OpenRepository: func(RepositoryResource) (*Repository, error) {
+			return &Repository{Files: fstest.MapFS{"t.yml": {Data: []byte("steps:\n- script: echo t\n")}}}, nil
+		},
+	}
+	pipeline := "resources:\n  repositories:\n  - repository: shared\n    type: git\n    name: shared\nsteps:\n- template: t.yml@SHARED\n"
+	if _, err := Expand([]byte(pipeline), env); err != nil {
+		t.Fatal(err)
+	}
+	for file, want := range map[string]string{"/t.yml@SHARED": "shared", "/azure-pipelines.yml": ""} {
+		if got := env.RepositoryOf(file); got != want {
+			t.Errorf("RepositoryOf(%s) = %q, want %q", file, got, want)
+		}
+	}
+}

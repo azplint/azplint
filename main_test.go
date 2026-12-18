@@ -44,6 +44,10 @@ func TestRun(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(otherDir, "s.yml"), []byte("steps: [{script: shared}]\n"), 0o644); err != nil {
 		t.Fatal(err)
 	}
+	if err := os.WriteFile(filepath.Join(otherDir, "old.yml"), []byte("steps: [{upload: x}]\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	otherOld := write("other-old.yml", "resources: {repositories: [{repository: shared, type: git, name: shared}]}\nsteps: [{template: old.yml@shared}]\n")
 	// A pipeline in a folder that reads a template from the root.
 	write("root.yml", "steps: [{script: from-the-root}]\n")
 	subDir := filepath.Join(dir, "sub")
@@ -110,6 +114,8 @@ func TestRun(t *testing.T) {
 		{"lint what isn't expanded yet", []string{"lint", unsupported}, exitUnsupported, "", "not implemented yet"},
 		{"lint help", []string{"lint", "--help"}, exitOK, "--param", ""},
 		{"lint two files", []string{"lint", valid, invalid}, exitFailed, "", "Usage:"},
+		{"lint a template of another repository", []string{"lint", "--format", "json", "--repo", "shared=" + otherDir, otherOld}, exitOK, `"file": "/old.yml@shared",
+      "repository": "shared",`, ""},
 		{"lint a template", []string{"lint", old}, exitOK, "old-steps.yml:2:5: warning: deprecated: This option is deprecated, use `publish` instead", ""},
 		{"lint github", []string{"lint", "--format", "github", typo}, exitOK, "::warning file=", ""},
 		{"lint a wrong format", []string{"lint", "--format", "xml", valid}, exitFailed, "", "want one of text, github, azure, json, sarif"},

@@ -32,6 +32,11 @@ type Finding struct {
 	// isn't known.
 	File      string
 	Line, Col int
+	// Repository is the alias of the repository File is in, "" for the
+	// pipeline's own: a path may hold an @ too, so File doesn't tell. Lint
+	// leaves it to the caller, which knows the repositories
+	// (template.Env.Alias).
+	Repository string
 }
 
 func (f Finding) String() string {

@@ -196,7 +196,7 @@ func (env *Env) checkTemplateValue(n *yaml.Node, section string) (*yaml.Node, er
 // but a pipeline in pkg/@scope expands, and its relative templates are read
 // from that folder.
 func (env *Env) fileAlias() (path, alias string) {
-	alias = env.Alias(env.File)
+	alias = env.aliasOf(env.File)
 	if alias == "" {
 		return env.File, ""
 	}
@@ -525,15 +525,29 @@ func (env *Env) record(n *yaml.Node) {
 	}
 }
 
-// Alias gives the alias of the repository a file of the pipeline was read
-// from, "" for the pipeline's own. The file is named as Position names it,
-// path@alias for another repository; a path may hold an @ too, so this is how
-// to tell.
-func (env *Env) Alias(file string) string {
+// aliasOf gives the alias a file of the pipeline was read with, as the
+// reference spells it, "" for a file of the pipeline's own repository. The
+// file is named as Position names it, path@alias for another repository; a
+// path may hold an @ too, so this is how to tell.
+func (env *Env) aliasOf(file string) string {
 	if env.shared == nil {
 		return ""
 	}
 	return env.shared.alias[file]
+}
+
+// RepositoryOf gives the repository a file of the pipeline was read from, by
+// its alias as resources declare it, "" for the pipeline's own. A reference
+// may spell the alias in other letter case: t.yml@SHARED reads from shared.
+func (env *Env) RepositoryOf(file string) string {
+	alias := env.aliasOf(file)
+	if alias == "" {
+		return ""
+	}
+	if item, ok := env.shared.repositories[strings.ToUpper(alias)]; ok {
+		return text(item, "repository")
+	}
+	return alias
 }
 
 // Sources returns the text of the files the pipeline was read from, the
