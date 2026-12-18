@@ -128,6 +128,24 @@ azplint expand --org https://dev.azure.com/name --project name --offline
 
 Each run with `--org` keeps what it fetched in the user's cache folder (`azplint` in `%LocalAppData%`, `~/Library/Caches` or `~/.cache`). `--offline` uses it and asks nothing: no network, no token. A repository is read at the commit its ref named when it was last fetched, and a warning says which commit and when. What was never fetched is an error that says so. The cache holds the values of the variable groups that aren't secret; secret ones the server never gives.
 
+### Configuration: `.azplint.yml`
+
+The flags a repository always needs can be kept in `.azplint.yml` in its folder (from v0.3.0):
+
+```yaml
+org: https://dev.azure.com/name   # --org
+project: name                     # --project
+variables:                        # --var
+  Build.Reason: PullRequest
+repositories:                     # --repo; a folder from this file's
+  templates: ../pipeline-templates
+tasks: [SonarQubePrepare@5]       # tasks of extensions, known without --org
+lint:
+  disable: [condition-status]     # --disable
+```
+
+A flag wins over the file: `--var` and `--repo` over their name only, and `--disable` adds to `lint.disable`. `--config` reads another file. A key the file doesn't know is an error. There is no key for the token: the file is in the repository, so the token stays in `AZURE_DEVOPS_TOKEN`. Since a pull request can change the file, its `org` must be on `dev.azure.com` or `visualstudio.com`, where the token may go; another one, such as an Azure DevOps Server, is given with `--org`. When the token isn't set, as for a pull request from a fork, the file's organization isn't checked, with a warning, and the rest of the file still counts. Without `--org`, a step of a task in `tasks` expands with no warning; its inputs aren't checked, as azplint doesn't know them.
+
 ## Lint
 
 `azplint lint` expands the pipeline as `expand` does, then looks at the result:

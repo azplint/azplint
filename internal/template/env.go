@@ -21,6 +21,10 @@ type Env struct {
 	// azplint doesn't know, and the pipeline expands all the same: the task
 	// may come from an extension.
 	WarnTask func(error)
+	// ExtensionTasks, if Tasks is nil, are tasks of extensions, as name@major
+	// (SonarQubePrepare@5): a step that names one as it is written there is
+	// taken as it is, with no warning.
+	ExtensionTasks []string
 	// Tasks are the tasks the organization has. If nil, they are those
 	// built into the server.
 	Tasks *tasks.List

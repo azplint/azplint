@@ -128,6 +128,22 @@ func pipelineCommand(name, short, long string, code *int, act func(o options, st
 			if len(args) == 1 {
 				o.file = args[0]
 			}
+			c, err := findConfig(o)
+			if err != nil {
+				// Not a mistake of the command line: no usage.
+				fmt.Fprintln(cmd.ErrOrStderr(), "azplint:", err)
+				*code = exitFailed
+				return nil
+			}
+			orgOfFile := o.org == "" && o.project == "" && c.Org != ""
+			// A new o, not =: the o of the flags stays as they gave it.
+			o := withConfig(o, c)
+			if orgOfFile && !o.offline && os.Getenv("AZURE_DEVOPS_TOKEN") == "" {
+				// As for a contributor, or a pull request from a fork,
+				// which has no secrets.
+				fmt.Fprintln(cmd.ErrOrStderr(), "warning: AZURE_DEVOPS_TOKEN isn't set: the organization of the configuration isn't checked")
+				o.org, o.project = "", ""
+			}
 			if (o.org == "") != (o.project == "") {
 				return errors.New("--org and --project go together")
 			}
@@ -153,6 +169,8 @@ func pipelineCommand(name, short, long string, code *int, act func(o options, st
 		"and read a repository at the commit its ref named then; no token needed")
 	flags.StringVar(&o.root, "root", "", "the `folder` of the pipeline's repository, where templates are read from;\n"+
 		"by default the nearest folder above the file with .git, else the file's own")
+	flags.StringVar(&o.config, "config", "", "the configuration `file`; by default "+configFile+" in the repository's folder,\n"+
+		"if it is there. Flags win over it")
 	if name == "lint" {
 		o.format = "text"
 		flags.Var(choice{&o.format, formats}, "format", "how to print the findings: "+strings.Join(formats, ", ")+";\n"+
@@ -198,13 +216,22 @@ type rules struct{ list *[]string }
 func (r rules) Set(s string) error {
 	for name := range strings.SplitSeq(s, ",") {
 		name = strings.TrimSpace(name)
-		if !slices.Contains(lint.Rules, name) {
-			return fmt.Errorf("%q isn't a rule (rules: %s)", name, strings.Join(lint.Rules, ", "))
+		if err := checkRule(name); err != nil {
+			return err
 		}
 		*r.list = append(*r.list, name)
 	}
 	return nil
 }
+
+// checkRule checks that name is one of lint's rules.
+func checkRule(name string) error {
+	if !slices.Contains(lint.Rules, name) {
+		return fmt.Errorf("%q isn't a rule (rules: %s)", name, strings.Join(lint.Rules, ", "))
+	}
+	return nil
+}
+
 func (r rules) Type() string   { return "rule,..." }
 func (r rules) String() string { return "" }
 
@@ -227,6 +254,8 @@ type options struct {
 	org, project      string
 	offline           bool
 	root              string   // "" to find it
+	config            string   // the configuration's file; "" to find it
+	tasks             []string // tasks of extensions, from the configuration
 	disable           []string // lint's rules not to report
 	format            string   // of lint's output
 }
@@ -307,11 +336,12 @@ func expandFile(o options, stderr io.Writer) (*expanded, int) {
 	}
 	warn := func(s string) { fmt.Fprintln(stderr, "warning:", s) }
 	env := &template.Env{
-		File:       name,
-		System:     o.variables,
-		Parameters: o.params,
-		WarnTask:   func(err error) { warn(err.Error()) },
-		Repository: &template.Repository{Files: os.DirFS(repoRoot)},
+		File:           name,
+		System:         o.variables,
+		Parameters:     o.params,
+		WarnTask:       func(err error) { warn(err.Error()) },
+		ExtensionTasks: o.tasks,
+		Repository:     &template.Repository{Files: os.DirFS(repoRoot)},
 	}
 	var fetcher *repos.Fetcher // with --org
 	env.OpenRepository = func(r template.RepositoryResource) (*template.Repository, error) {
