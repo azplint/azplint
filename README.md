@@ -6,15 +6,16 @@
 [![OpenSSF Best Practices](https://www.bestpractices.dev/projects/18276/badge)](https://www.bestpractices.dev/projects/18276)
 [![license](https://img.shields.io/github/license/azplint/azplint)](LICENSE)
 
-Expand Azure Pipelines YAML locally, with the errors the server would give, without pushing a commit to see what the pipeline turns into.
+See what your Azure Pipelines YAML expands into, with the same errors Azure DevOps would give, without pushing a commit. Then lint it for mistakes that pass validation but go wrong when the pipeline runs.
 
 > [!NOTE]
-> azplint is new: until 1.0, its flags and output may change. `azplint expand` is done; `azplint lint` is next.
+> azplint is new: until 1.0, its flags and output may change.
 
 - **The server's result.** Templates, parameters, variables, `${{ if }}`, `${{ each }}`, `extends`, triggers and resources are expanded as Azure Pipelines does, and an error is the server's own message, at the same line and column.
 - **Templates from other repositories.** Given as folders with `--repo`, or fetched with git with `--org`.
 - **What the organization has.** With `--org`, its tasks, pools, environments, service connections, variable groups and pipelines are checked, as the server does.
 - **Offline.** With `--offline`, what was fetched before is used, with no network and no token.
+- **Lint.** `azplint lint` finds what expands fine and still goes wrong: a task input the agent never passes, an output reference that is always empty, a condition that runs after a failure. For editors, GitHub, Azure Pipelines and code scanning.
 - **Honest about gaps.** What azplint can't expand yet ends with exit code 3 and says what is missing; it never guesses.
 
 ## Example
@@ -127,12 +128,63 @@ azplint expand --org https://dev.azure.com/name --project name --offline
 
 Each run with `--org` keeps what it fetched in the user's cache folder (`azplint` in `%LocalAppData%`, `~/Library/Caches` or `~/.cache`). `--offline` uses it and asks nothing: no network, no token. A repository is read at the commit its ref named when it was last fetched, and a warning says which commit and when. What was never fetched is an error that says so. The cache holds the values of the variable groups that aren't secret; secret ones the server never gives.
 
+## Lint
+
+`azplint lint` expands the pipeline as `expand` does, then looks at the result:
+
+```console
+$ azplint lint
+azure-pipelines.yml:10:7: warning: unknown-input: job 'build', step 1 (DotNetCoreCLI@2): DotNetCoreCLI@2 has no input 'publishTestResult'; did you mean 'publishTestResults'? The agent never passes it to the task. (DotNetCoreCLI@2, from the tasks built into azplint; if the task has changed since, lint with --org.)
+azure-pipelines.yml:13:16: warning: condition-status: job 'build', step 'publish' (CmdLine@2): Condition 'eq(variables['Build.SourceBranch'], 'refs/heads/main')' calls no status function, so it replaces the default succeeded(): the step runs even when an earlier step failed or the job was canceled. Write and(succeeded(), …) unless that is meant.
+azure-pipelines.yml:17:14: error: unknown-dependency: job 'deploy': dependencies.build.outputs['publsh.version']: job 'build' has no step named 'publsh'. It is always empty when the pipeline runs.
+$ echo $?
+1
+```
+
+A finding is at the line and column where the YAML is written, also in a template or in jobs and steps passed to one, as a path from the working directory. A pipeline that doesn't expand gives the server's errors, as `expand` does, and no findings.
+
+| Rule | Finds | Level |
+|---|---|---|
+| `unknown-input` | a task input the task doesn't declare: the agent never passes it | warning; error with `--org` |
+| `input-type` | a boolean or integer input whose value isn't one | warning; error with `--org` |
+| `unknown-option` | a pick list input whose value isn't one of its options | warning; error with `--org` |
+| `unknown-dependency` | a reference to another job's or stage's output that is always empty at run time | error; warning in a template |
+| `env-shadowed` | a step's `env` naming a variable the agent sets itself, which wins | error |
+| `readonly-variable` | a script that sets a read-only variable with `task.setvariable`, which fails the step | error |
+| `condition-status` | a condition without `succeeded()`, `failed()` or `always()`: it runs after a failure too | warning |
+| `deprecated` | an old form the server still takes: `phases`, `queue`, `upload`, … | warning |
+| `ignore-comment` | an `azplint-ignore` comment naming something that isn't a rule | warning |
+
+Without `--org`, task inputs are checked against the tasks built into azplint, which may be older than the organization's, so they are warnings.
+
+To suppress a finding, name its rule in a comment, at the end of its line or alone on the line before; text after ` -- ` is the reason:
+
+```yaml
+condition: eq(variables.deploy, 'true')  # azplint-ignore: condition-status
+# azplint-ignore: env-shadowed -- set on purpose
+env: {BUILD_SOURCEBRANCH: refs/heads/main}
+```
+
+A finding in a template is suppressed in the template. `--disable condition-status,deprecated` turns rules off for the whole run.
+
+`--format` chooses the output:
+
+| Format | For |
+|---|---|
+| `text` | people, and editors that read `file:line:col` (the default) |
+| `github` | a GitHub Actions step: each finding is an annotation on its line of the pull request |
+| `azure` | an Azure Pipelines step: each finding is an issue of the run, with its file and line |
+| `json` | scripts; suppressed findings are listed too |
+| `sarif` | GitHub code scanning and other SARIF viewers; suppressed findings are left out |
+
+`text`, `github` and `azure` print a finding that a template repeats at one place once. When the pipeline doesn't expand, every format prints nothing on standard output, `json` and `sarif` too: the errors go to standard error, and the exit code says what happened.
+
 ## Exit codes
 
 | Code | Meaning |
 |---|---|
-| 0 | The pipeline expands. |
-| 1 | The pipeline has an error: the server would reject it. |
+| 0 | The pipeline expands. `lint`: and no finding is an error; warnings alone give 0. |
+| 1 | The pipeline has an error: the server would reject it. `lint`: or a finding is an error. |
 | 2 | azplint couldn't run: a wrong flag, a file that can't be read, a token the organization refuses, git failing. |
 | 3 | azplint can't expand this pipeline yet; the message says what is missing. |
 
@@ -141,13 +193,46 @@ Each run with `--org` keeps what it fetched in the user's cache folder (`azplint
 An Azure Pipelines step that fails the build when the pipeline wouldn't expand:
 
 ```yaml
-- script: go run github.com/azplint/azplint@v0.1.0 expand azure-pipelines.yml
+- script: go run github.com/azplint/azplint@v0.2.0 expand azure-pipelines.yml
   displayName: Check the pipeline
 ```
 
 `go run` fetches that version, builds it and runs it, on Linux and Windows agents alike. Go is on Microsoft-hosted agents; when theirs is older than azplint needs, `go` fetches a newer one first, so the step takes a minute or two. Any failure fails the step, 3 too: a pipeline azplint can't expand yet stops the build until azplint can. `go run` itself exits with 1 whatever azplint returned; azplint's own code is in the log as `exit status N`.
 
 Pin the version, as above, so a new release doesn't change a build by itself.
+
+To lint, with the findings shown in the run's summary at their files and lines:
+
+```yaml
+- script: go run github.com/azplint/azplint@v0.2.0 lint --format azure azure-pipelines.yml
+  displayName: Lint the pipeline
+```
+
+The step fails on azplint's exit code, not on the issues it prints: an error issue alone leaves the step green. With `continueOnError: true` it ends as "succeeded with issues".
+
+In GitHub Actions, as annotations on the pull request:
+
+```yaml
+- run: go run github.com/azplint/azplint@v0.2.0 lint --format github azure-pipelines.yml
+```
+
+Or as code scanning alerts, which stay open until fixed:
+
+```yaml
+permissions:
+  contents: read
+  security-events: write
+  actions: read        # in a private repository
+steps:
+- uses: actions/checkout@v4
+- run: go run github.com/azplint/azplint@v0.2.0 lint --format sarif azure-pipelines.yml > azplint.sarif
+  continue-on-error: true
+- uses: github/codeql-action/upload-sarif@v4
+  with:
+    sarif_file: azplint.sarif
+```
+
+Code scanning is free in public repositories; a private one needs GitHub Advanced Security. A suppressed finding is left out of the SARIF, because code scanning opens an alert for it whatever the suppression says. When the pipeline doesn't expand, the file is empty, and the lint step's log has the errors.
 
 ## How close to the server
 
