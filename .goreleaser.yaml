@@ -36,8 +36,26 @@ nfpms:
         dst: /usr/share/doc/azplint/THIRD_PARTY_NOTICES
     mtime: "{{.CommitDate}}"
 
+dockers_v2:
+  - images: [ghcr.io/azplint/azplint]
+    tags:
+      - "{{ .Version }}"
+      - "{{ if not (or .Prerelease .IsSnapshot) }}latest{{ end }}"
+    extra_files: [LICENSE, THIRD_PARTY_NOTICES]
+    labels:
+      org.opencontainers.image.source: https://github.com/azplint/azplint
+    annotations:
+      "index,manifest:org.opencontainers.image.source": https://github.com/azplint/azplint
+      "index,manifest:org.opencontainers.image.description": Expand and lint Azure Pipelines YAML locally
+      "index,manifest:org.opencontainers.image.licenses": MIT
+      "index,manifest:org.opencontainers.image.version": "{{ .Version }}"
+      "index,manifest:org.opencontainers.image.revision": "{{ .FullCommit }}"
+
 checksum:
   name_template: checksums.txt
+
+docker_digest:
+  name_template: digests.txt
 
 changelog:
   use: github-native
@@ -83,9 +101,6 @@ winget:
     release_notes_url: "https://github.com/azplint/azplint/releases/tag/{{.Tag}}"
     skip_upload: auto
     repository:
-      # A fork of microsoft/winget-pkgs; the manifest goes to it, and a pull
-      # request from it to microsoft/winget-pkgs, which their bots and
-      # moderators check before it is published.
       owner: azplint
       name: winget-pkgs
       branch: "azplint-{{.Version}}"

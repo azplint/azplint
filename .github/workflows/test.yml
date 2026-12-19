@@ -56,4 +56,4 @@ jobs:
         with:
           version: v2.20.6
           install-only: true
-      - run: goreleaser check && goreleaser release --snapshot --clean
+      - run: goreleaser check && goreleaser release --snapshot --clean --skip=docker
