@@ -6,6 +6,7 @@ import (
 	"slices"
 	"strings"
 	"unicode/utf16"
+	"unicode/utf8"
 
 	"go.yaml.in/yaml/v3"
 
@@ -38,9 +39,13 @@ func (l *linter) runNumber(root *yaml.Node) {
 	text := macroRE.ReplaceAllString(format, "")
 	// The server counts UTF-16 units, as .NET does.
 	length := len(utf16.Encode([]rune(text)))
+	counted := ""
+	if length != utf8.RuneCountInString(text) {
+		counted = ", as the server counts them (an emoji is two)"
+	}
 	if format == text && length == 255 {
 		l.add(name, Finding{Rule: "run-number", Severity: Error,
-			Message: "The run number is 255 characters long: the server doesn't queue the run at all. 254 is the longest it takes."})
+			Message: "The run number is 255 characters long" + counted + ": the server doesn't queue the run at all. 254 is the longest it takes."})
 		return
 	}
 	why := ""
@@ -49,7 +54,7 @@ func (l *linter) runNumber(root *yaml.Node) {
 	} else if strings.HasSuffix(format, ".") {
 		why = "ends with '.'"
 	} else if length > 255 || format != text && length == 255 { // a macro makes it longer
-		why = fmt.Sprintf("is longer than the 254 characters the server takes (%d without its macros)", length)
+		why = fmt.Sprintf("is longer than the 254 characters the server takes (%d without its macros%s)", length, counted)
 	}
 	if why != "" {
 		l.add(name, Finding{Rule: "run-number", Severity: Warning, Message: fmt.Sprintf(

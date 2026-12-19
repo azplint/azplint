@@ -33,6 +33,8 @@ type Client struct {
 	token   string
 	http    *http.Client // nil if offline
 
+	validToken *bool // known once tokenValid asked
+
 	// Cache, if set, is the directory the answers are kept in.
 	Cache string
 	// NoCache: every answer is asked for. Otherwise the task list is taken
@@ -273,10 +275,14 @@ func (c *Client) environments(project string) (map[string][]string, error) {
 	return all, nil
 }
 
+// connectionData answers every valid token, whatever its scopes, so an empty
+// 401 there means the token isn't valid (probed 2026-12-20).
+const connectionData = "/_apis/connectionData"
+
 // CollectionID returns the id of the organization, System.CollectionId.
 func (c *Client) CollectionID() (string, error) {
 	var data struct{ InstanceID string }
-	err := c.getJSON("/_apis/connectionData", "api-version=7.1-preview", &data) // only in preview
+	err := c.getJSON(connectionData, "api-version=7.1-preview", &data) // only in preview
 	return data.InstanceID, err
 }
 
@@ -422,15 +428,21 @@ func (c *Client) ask(path, address string) (answer, error) {
 	case http.StatusOK:
 	case http.StatusUnauthorized:
 		body, _ := io.ReadAll(io.LimitReader(resp.Body, 1000))
-		if msg := strings.TrimSpace(string(body)); msg != "" {
-			// Such as a token that has expired: not a scope.
+		if msg := strings.TrimSpace(string(body)); msg != "" { // such as of a token that has expired
 			return answer{}, &cannotAsk{fmt.Errorf("%s: the server answered %s: %s", path, resp.Status, msg)}
+		}
+		valid, err := c.tokenValid(path)
+		if err != nil {
+			return answer{}, err
+		}
+		if !valid {
+			return answer{}, &cannotAsk{fmt.Errorf("%s: the server answered %s: %w", path, resp.Status, errTokenNotValid)}
 		}
 		// Kept too, so that from the cache the same is unchecked.
 		c.keep(address, answer{NoScope: true, Time: time.Now().UTC()})
 		return answer{}, fmt.Errorf("%s: %w", path, ErrNoScope)
 	case http.StatusFound, http.StatusNonAuthoritativeInfo:
-		return answer{}, &cannotAsk{fmt.Errorf("%s: the server answered %s, a page to sign in: the token isn't valid", path, resp.Status)}
+		return answer{}, &cannotAsk{fmt.Errorf("%s: the server answered %s, a page to sign in: %w", path, resp.Status, errTokenNotValid)}
 	default:
 		if resp.StatusCode == http.StatusProxyAuthRequired || resp.StatusCode >= 500 {
 			return answer{}, &cannotAsk{fmt.Errorf("%s: the server answered %s", path, resp.Status)}
@@ -442,6 +454,26 @@ func (c *Client) ask(path, address string) (answer, error) {
 		return answer{}, &cannotAsk{fmt.Errorf("%s: %w", path, err)}
 	}
 	return answer{Body: string(body), Next: resp.Header.Get("x-ms-continuationtoken"), Time: time.Now().UTC(), address: address}, nil
+}
+
+var errTokenNotValid = errors.New("the token isn't valid")
+
+// tokenValid reports whether the token is valid, after an empty 401 for path:
+// such a 401 is also what a valid token without the scope for path gets.
+// connectionData is asked once; the error is a failure to ask it.
+func (c *Client) tokenValid(path string) (bool, error) {
+	if path == connectionData {
+		return false, nil
+	}
+	if c.validToken == nil {
+		_, err := c.ask(connectionData, c.address(connectionData, "api-version=7.1-preview"))
+		if err != nil && !errors.Is(err, errTokenNotValid) {
+			return false, err
+		}
+		valid := err == nil
+		c.validToken = &valid
+	}
+	return *c.validToken, nil
 }
 
 // keep keeps the answer for address in the cache, if there is one.
