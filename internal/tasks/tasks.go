@@ -117,6 +117,22 @@ func (l *List) Major(task string, major int) *Version {
 	return nil
 }
 
+// Newest returns the newest version of old's task above it that isn't
+// deprecated and runs in every kind of job old runs in, a renamed one too,
+// or nil if there is none.
+func (l *List) Newest(old Version) *Version {
+	var newest *Version
+	versions := l.Versions(old.ID)
+	for i := range versions {
+		v := &versions[i]
+		fits := (v.Agent || !old.Agent) && (v.Server || !old.Server)
+		if fits && !v.Deprecated && v.Major > old.Major && (newest == nil || v.Major > newest.Major) {
+			newest = v
+		}
+	}
+	return newest
+}
+
 // Shared reports whether more than one task has the name.
 func (l *List) Shared(name string) bool {
 	id, ok := l.ids[strings.ToLower(name)]

@@ -3,6 +3,7 @@ package tasks
 import (
 	"bytes"
 	"slices"
+	"strconv"
 	"testing"
 )
 
@@ -28,6 +29,35 @@ func TestVersions(t *testing.T) {
 		if got := majors(name); got != nil {
 			t.Errorf("Versions(%q) = %v, want none", name, got)
 		}
+	}
+}
+
+func TestNewest(t *testing.T) {
+	const id = "6c731c3c-3c68-459a-a5c9-bde6e6595b5b"
+	const server = "a3a857d8-85b5-4961-b2dd-ca0559fa244c"
+	list := NewList([]Version{
+		{ID: id, Name: "Old", Major: 1, Agent: true, Deprecated: true},
+		{ID: id, Name: "New", Major: 3, Agent: true},
+		{ID: id, Name: "New", Major: 2, Agent: true},
+		{ID: id, Name: "New", Major: 4, Agent: true, Deprecated: true},
+		{ID: server, Name: "Gate", Major: 1, Server: true, Deprecated: true},
+		{ID: server, Name: "Gate", Major: 2, Agent: true},
+	})
+	newest := func(id string, major int) string {
+		v := list.Newest(*list.Major(id, major))
+		if v == nil {
+			return ""
+		}
+		return v.Name + "@" + strconv.Itoa(v.Major)
+	}
+	if got := newest(id, 1); got != "New@3" {
+		t.Errorf("after Old@1: %q, want New@3", got)
+	}
+	if got := newest(id, 3); got != "" {
+		t.Errorf("after New@3: %q, want none", got)
+	}
+	if got := newest(server, 1); got != "" {
+		t.Errorf("after Gate@1, which runs on the server: %q, want none", got)
 	}
 }
 

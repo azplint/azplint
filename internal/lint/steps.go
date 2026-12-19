@@ -5,9 +5,12 @@ import (
 	"maps"
 	"regexp"
 	"slices"
+	"strconv"
 	"strings"
 
 	"go.yaml.in/yaml/v3"
+
+	"github.com/azplint/azplint/internal/tasks"
 )
 
 // The rules from how the agent runs steps (agent runs 979-995):
@@ -127,6 +130,7 @@ func (l *linter) jobRules(j unit, vars []variable, readonly map[string]string) {
 			n++
 			where := stepWhere(j.name, n, step)
 			l.inputs(step, where)
+			l.deprecatedTask(step, where)
 			if i > 0 {
 				l.conditionStatus(step, where, "step", "an earlier step failed or the job was canceled")
 			}
@@ -379,4 +383,19 @@ func (l *linter) readonlyVariable(step *yaml.Node, where string, readonly map[st
 				m[1], why, m[1])})
 		}
 	}
+}
+
+// task gives the task of a step and its definition, or nil when the step isn't
+// a task or azplint doesn't know it (expand said so).
+func (l *linter) task(step *yaml.Node) (*yaml.Node, *tasks.Version) {
+	_, task := pair(step, "task")
+	if task == nil {
+		return nil, nil
+	}
+	name, major, _ := strings.Cut(task.Value, "@")
+	m, err := strconv.Atoi(major)
+	if err != nil {
+		return task, nil
+	}
+	return task, l.tasks.Major(name, m)
 }
