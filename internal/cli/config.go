@@ -32,6 +32,12 @@ const configFile = ".azplint.yml"
 //	tasks: [SonarQubePrepare@5]          # tasks of extensions, known without --org
 //	lint:
 //	  disable: [condition-status]        # as --disable
+//	pipelines:                           # what lint lints with no file given
+//	  - azure-pipelines.yml              # a file from the configuration's folder
+//	  - file: deploy/release.yml
+//	    name: prod                       # needed for a file listed twice
+//	    parameters: {environment: prod}  # as --param, of any type
+//	    variables: {Build.Reason: Manual}
 //
 // The token isn't in it: the file is in the repository.
 type config struct {
@@ -43,6 +49,84 @@ type config struct {
 	Lint         struct {
 		Disable []string `yaml:"disable"`
 	} `yaml:"lint"`
+	Pipelines []pipeline `yaml:"pipelines"`
+}
+
+// pipeline is a pipeline of the configuration, with what it is run with.
+type pipeline struct {
+	File       string               `yaml:"file"`
+	Name       string               `yaml:"name"`
+	Parameters map[string]yaml.Node `yaml:"parameters"`
+	Variables  map[string]string    `yaml:"variables"`
+}
+
+// params are the parameters as --param gives them: an object or a list as
+// its YAML text, as written, its aliases resolved.
+func (p *pipeline) params() map[string]string {
+	m := map[string]string{}
+	for name, value := range p.Parameters {
+		n := resolved(&value)
+		if n.Kind == yaml.ScalarNode {
+			m[name] = n.Value
+			continue
+		}
+		text, _ := yaml.Marshal(n)
+		m[name] = string(text)
+	}
+	return m
+}
+
+// resolved is n with each alias in it replaced by what it names.
+func resolved(n *yaml.Node) *yaml.Node {
+	for n.Kind == yaml.AliasNode {
+		n = n.Alias
+	}
+	out := *n
+	out.Anchor = ""
+	out.Content = nil
+	for _, c := range n.Content {
+		out.Content = append(out.Content, resolved(c))
+	}
+	return &out
+}
+
+// UnmarshalYAML reads a pipeline as its file alone, or as a mapping.
+func (p *pipeline) UnmarshalYAML(n *yaml.Node) error {
+	if n.Kind == yaml.ScalarNode {
+		p.File = n.Value
+		return nil
+	}
+	// Node.Decode doesn't refuse unknown keys.
+	if n.Kind == yaml.MappingNode {
+		for i := 0; i < len(n.Content); i += 2 {
+			if key := n.Content[i]; !slices.Contains([]string{"file", "name", "parameters", "variables"}, key.Value) {
+				return fmt.Errorf("line %d: unknown key %s", key.Line, key.Value)
+			}
+		}
+	}
+	type plain pipeline // without this method
+	return n.Decode((*plain)(p))
+}
+
+// find returns the pipelines of the configuration whose file is file.
+func (c *config) find(file string) []*pipeline {
+	var found []*pipeline
+	for i := range c.Pipelines {
+		if samePath(c.Pipelines[i].File, file) {
+			found = append(found, &c.Pipelines[i])
+		}
+	}
+	return found
+}
+
+// samePath reports whether two paths name one file that is there.
+func samePath(a, b string) bool {
+	sa, err := os.Stat(a)
+	if err != nil {
+		return false
+	}
+	sb, err := os.Stat(b)
+	return err == nil && os.SameFile(sa, sb)
 }
 
 // taskRef is a task as tasks names it: a name and a major version.
@@ -52,12 +136,12 @@ var taskRef = regexp.MustCompile(`^[A-Za-z0-9_.-]+@[0-9]+$`)
 var unknownField = regexp.MustCompile(`field (\S+) not found in type .*`)
 
 // findConfig reads the configuration of the options: --config, or else
-// configFile in the repository's folder, if it is there.
-func findConfig(o options) (*config, error) {
+// configFile in the folder of file's repository, if it is there.
+func findConfig(o options, file string) (*config, error) {
 	if o.config != "" {
 		return loadConfig(o.config, true)
 	}
-	root, _, err := repository(o.file, o.root)
+	root, _, err := repository(file, o.root)
 	if err != nil {
 		return &config{}, nil // expandFile says why
 	}
@@ -78,10 +162,21 @@ func loadConfig(path string, required bool) (*config, error) {
 	if err != nil {
 		return nil, fmt.Errorf("%s: %w", path, err)
 	}
-	for alias, dir := range c.Repositories {
-		if !filepath.IsAbs(dir) {
-			c.Repositories[alias] = filepath.Join(filepath.Dir(path), filepath.FromSlash(dir))
+	fromFile := func(p string) string {
+		if filepath.IsAbs(p) {
+			return p
 		}
+		abs, _ := filepath.Abs(filepath.Join(filepath.Dir(path), filepath.FromSlash(p)))
+		return abs
+	}
+	for alias, dir := range c.Repositories {
+		c.Repositories[alias] = fromFile(dir)
+	}
+	for i := range c.Pipelines {
+		c.Pipelines[i].File = fromFile(c.Pipelines[i].File)
+	}
+	if err := checkNames(c.Pipelines); err != nil {
+		return nil, fmt.Errorf("%s: %w", path, err)
 	}
 	return c, nil
 }
@@ -123,6 +218,11 @@ func parseConfig(data []byte) (*config, error) {
 			return nil, fmt.Errorf("tasks: want name@major, such as SonarQubePrepare@5, got %q", task)
 		}
 	}
+	for _, p := range c.Pipelines {
+		if p.File == "" {
+			return nil, errors.New("pipelines: a pipeline without its file")
+		}
+	}
 	return c, nil
 }
 
@@ -141,6 +241,40 @@ func azureHost(org string) bool {
 func azureHostname(host string) bool {
 	host = strings.ToLower(host)
 	return host == "dev.azure.com" || strings.HasSuffix(host, ".visualstudio.com")
+}
+
+// checkNames checks that a file listed twice has a name each time, and that
+// no two pipelines have one name: output names a pipeline by it.
+func checkNames(list []pipeline) error {
+	names := map[string]bool{}
+	for i, p := range list {
+		if p.Name != "" {
+			if names[p.Name] {
+				return fmt.Errorf("pipelines: two are named %s", p.Name)
+			}
+			names[p.Name] = true
+		}
+		for _, q := range list[i+1:] {
+			if strings.EqualFold(p.File, q.File) && (p.Name == "" || q.Name == "") {
+				return fmt.Errorf("pipelines: %s is listed twice: give each a name", filepath.Base(p.File))
+			}
+		}
+	}
+	return nil
+}
+
+// withPipeline returns base, the options of every pipeline, for the pipeline
+// file: with the parameters and variables p of the configuration gives it, if
+// it is one, under those of the flags, which flags has.
+func withPipeline(base, flags options, c *config, file string, p *pipeline) options {
+	base.file = file
+	if p != nil {
+		base.name = p.Name
+		base.params = merged(p.params(), flags.params)
+		base.variables = merged(merged(c.Variables, p.Variables), flags.variables)
+	}
+	base.variables = withDefaults(base.variables)
+	return base
 }
 
 // withConfig returns the options with what the configuration gives for what

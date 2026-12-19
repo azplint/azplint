@@ -114,7 +114,12 @@ func TestRun(t *testing.T) {
 		{"lint an unknown parameter", []string{"lint", "--param", "q=x", expression}, exitInvalid, "", "Unexpected parameter 'q'"},
 		{"lint what isn't expanded yet", []string{"lint", unsupported}, exitUnsupported, "", "not implemented yet"},
 		{"lint help", []string{"lint", "--help"}, exitOK, "--param", ""},
-		{"lint two files", []string{"lint", valid, invalid}, exitFailed, "", "Usage:"},
+		{"lint two files", []string{"lint", valid, invalid}, exitInvalid, "", "invalid.yml: /invalid.yml (Line: 2, Col: 5): Unexpected value 'scrip'"},
+		{"lint two files, findings together", []string{"lint", typo, old}, exitOK, "old-steps.yml:2:5: warning: deprecated", ""},
+		{"lint two files, json", []string{"lint", "--format", "json", typo, invalid}, exitInvalid, `"rule": "invalid-pipeline"`, "Unexpected value"},
+		{"lint two files, the highest exit code", []string{"lint", typo, unsupported}, exitUnsupported, "typo.yml:3:", "not implemented yet"},
+		{"lint two files, an error over not implemented", []string{"lint", invalid, unsupported}, exitInvalid, "", "not implemented yet"},
+		{"expand two files", []string{"expand", valid, invalid}, exitFailed, "", "Usage:"},
 		{"lint a template of another repository", []string{"lint", "--format", "json", "--repo", "shared=" + otherDir, otherOld}, exitOK, `"file": "/old.yml@shared",
       "repository": "shared",`, ""},
 		{"lint a template", []string{"lint", old}, exitOK, "old-steps.yml:2:5: warning: deprecated: This option is deprecated, use `publish` instead", ""},
@@ -430,6 +435,40 @@ func TestAzureRemote(t *testing.T) {
 	} {
 		if got := azureRemote(remote); got != want {
 			t.Errorf("azureRemote(%q) = %v, want %v", remote, got, want)
+		}
+	}
+}
+
+// TestOrganizationOnce: the pipelines of one run ask the organization once.
+func TestOrganizationOnce(t *testing.T) {
+	asked := map[string]int{}
+	s := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		asked[r.URL.Path]++
+		answer, ok := organization[r.URL.Path]
+		if !ok {
+			w.WriteHeader(http.StatusNotFound)
+			return
+		}
+		fmt.Fprint(w, answer)
+	}))
+	defer s.Close()
+	t.Setenv("AZURE_DEVOPS_TOKEN", "secret")
+	withCache(t)
+	dir := t.TempDir()
+	var files []string
+	for _, name := range []string{"a.yml", "b.yml"} {
+		files = append(files, writeFile(t, dir, name, "steps:\n  - task: FromExtension@1\n"))
+	}
+	var stdout, stderr strings.Builder
+	if code := run(append([]string{"lint", "--org", s.URL + "/org", "--project", "web"}, files...), &stdout, &stderr); code != exitOK {
+		t.Fatalf("exit code %d: %s", code, stderr.String())
+	}
+	if len(asked) == 0 {
+		t.Fatal("the organization wasn't asked")
+	}
+	for path, n := range asked {
+		if n != 1 {
+			t.Errorf("%s asked %d times", path, n)
 		}
 	}
 }

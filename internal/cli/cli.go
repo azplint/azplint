@@ -89,19 +89,22 @@ func newCommand(code *int) *cobra.Command {
 
 	expandCmd := pipelineCommand("expand", "Print the pipeline as Azure Pipelines expands it",
 		`expand prints the pipeline as Azure Pipelines expands it.
-file defaults to azure-pipelines.yml.`, code, expand)
+file defaults to azure-pipelines.yml.`, false, code, func(list []options, stdout, stderr io.Writer) int {
+			return expand(list[0], stdout, stderr)
+		})
 	lintCmd := pipelineCommand("lint", "Check the pipeline for mistakes that pass validation but go wrong when it runs",
 		`lint expands the pipeline as expand does, and prints the mistakes that
 Azure Pipelines accepts but that go wrong when the pipeline runs, such as a
-task input the agent never passes to the task. file defaults to
-azure-pipelines.yml.
+task input the agent never passes to the task. With no file it lints the
+pipelines of the configuration, or else azure-pipelines.yml.
 
 The exit code is 1 if a finding is an error; warnings alone give 0. A
 pipeline the server would reject gives its errors as expand does, with exit
 code 1; in the formats other than text they are findings too, of the rule
-invalid-pipeline.
+invalid-pipeline. Of several pipelines, the exit code is the worst:
+2, then 1, then 3.
 
-`+rulesHelp(), code, lintFile)
+`+rulesHelp(), true, code, lintFiles)
 
 	versionCmd := &cobra.Command{
 		Use:   "version",
@@ -115,9 +118,9 @@ invalid-pipeline.
 	return root
 }
 
-// pipelineCommand returns a command that reads a pipeline: expand or lint.
-// act gives the exit code.
-func pipelineCommand(name, short, long string, code *int, act func(o options, stdout, stderr io.Writer) int) *cobra.Command {
+// pipelineCommand returns a command that reads one pipeline, or several:
+// those given, or else the configuration's. act gives the exit code.
+func pipelineCommand(name, short, long string, several bool, code *int, act func(list []options, stdout, stderr io.Writer) int) *cobra.Command {
 	o := options{
 		params:    map[string]string{},
 		variables: map[string]string{},
@@ -129,11 +132,44 @@ func pipelineCommand(name, short, long string, code *int, act func(o options, st
 		Long:  long,
 		Args:  cobra.MaximumNArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
-			o.file = "azure-pipelines.yml"
-			if len(args) == 1 {
-				o.file = args[0]
+			files := args
+			if len(files) == 0 {
+				files = []string{"azure-pipelines.yml"}
 			}
-			c, err := findConfig(o)
+			c, err := findConfig(o, files[0])
+			// The files to read, each with its pipeline of the
+			// configuration, nil if none: a file listed twice is read twice.
+			var read []string
+			var of []*pipeline
+			if err == nil {
+				if len(o.pipelines) > 0 {
+					read, of, err = byName(c, o.pipelines, args, several)
+				} else if several && len(args) == 0 && len(c.Pipelines) > 0 {
+					for i := range c.Pipelines {
+						read, of = append(read, c.Pipelines[i].File), append(of, &c.Pipelines[i])
+					}
+				} else {
+					for _, file := range files {
+						found := c.find(file)
+						switch {
+						case len(found) == 0:
+							read, of = append(read, file), append(of, nil)
+						case several:
+							for _, p := range found {
+								read, of = append(read, file), append(of, p)
+							}
+						default:
+							if len(found) > 1 {
+								fmt.Fprintf(cmd.ErrOrStderr(), "warning: %s is listed %d times in the configuration: it expands as %s\n", file, len(found), found[0].Name)
+							}
+							read, of = append(read, file), append(of, found[0])
+						}
+					}
+				}
+				if err == nil {
+					err = oneRepository(read, o.root)
+				}
+			}
 			if err != nil {
 				// Not a mistake of the command line: no usage.
 				fmt.Fprintln(cmd.ErrOrStderr(), "azplint:", err)
@@ -142,26 +178,37 @@ func pipelineCommand(name, short, long string, code *int, act func(o options, st
 			}
 			orgOfFile := o.org == "" && o.project == "" && c.Org != ""
 			// A new o, not =: the o of the flags stays as they gave it.
-			o := withConfig(o, c)
+			base := withConfig(o, c)
 			if orgOfFile && os.Getenv("AZURE_DEVOPS_TOKEN") == "" {
 				// As for a contributor, or a pull request from a fork,
 				// which has no secrets.
 				fmt.Fprintln(cmd.ErrOrStderr(), "warning: AZURE_DEVOPS_TOKEN isn't set: the organization of the configuration isn't checked")
-				o.org, o.project = "", ""
+				base.org, base.project = "", ""
 			}
-			if (o.org == "") != (o.project == "") {
+			if (base.org == "") != (base.project == "") {
 				return errors.New("--org and --project go together")
 			}
-			if o.noCache && o.org == "" {
+			if base.noCache && base.org == "" {
 				if orgOfFile {
 					return errors.New("--no-cache needs AZURE_DEVOPS_TOKEN")
 				}
 				return errors.New("--no-cache goes with --org")
 			}
-			o.variables = withDefaults(o.variables)
-			*code = act(o, cmd.OutOrStdout(), cmd.ErrOrStderr())
+			if len(read) > 1 && len(o.params) > 0 {
+				// A pipeline that doesn't declare one would fail.
+				return errors.New("--param goes with one pipeline: give those of each in the configuration's pipelines")
+			}
+			var list []options
+			for i, file := range read {
+				list = append(list, withPipeline(base, o, c, file, of[i]))
+			}
+			*code = act(list, cmd.OutOrStdout(), cmd.ErrOrStderr())
 			return nil
 		},
+	}
+	if several {
+		cmd.Use = name + " [file...]"
+		cmd.Args = cobra.ArbitraryArgs
 	}
 	flags := cmd.Flags()
 	flags.VarP(pairs{o.params, "name=value"}, "param", "p", "a parameter the run is started with")
@@ -180,6 +227,11 @@ func pipelineCommand(name, short, long string, code *int, act func(o options, st
 		"by default the nearest folder above the file with .git, else the file's own")
 	flags.StringVar(&o.config, "config", "", "the configuration `file`; by default "+configFile+" in the repository's folder,\n"+
 		"if it is there. Flags win over it")
+	what := "the pipeline of the configuration to read, by its name, in place of a file"
+	if several {
+		what = "pipelines of the configuration to lint, by their names, in place of files"
+	}
+	flags.StringSliceVar(&o.pipelines, "pipeline", nil, what)
 	if name == "lint" {
 		o.format = "text"
 		flags.Var(choice{&o.format, formats}, "format", "how to print the findings: "+strings.Join(formats, ", ")+";\n"+
@@ -267,6 +319,35 @@ type options struct {
 	tasks             []string // tasks of extensions, from the configuration
 	disable           []string // lint's rules not to report
 	format            string   // of lint's output
+	name              string   // of the configuration's pipeline, if it has one
+	pipelines         []string // --pipeline: those of the configuration, by name
+}
+
+// byName returns the files of the configuration's pipelines that names name,
+// each with its pipeline. Files aren't given with them, and expand reads one.
+func byName(c *config, names, files []string, several bool) ([]string, []*pipeline, error) {
+	switch {
+	case len(files) > 0:
+		return nil, nil, errors.New("--pipeline names the pipelines in place of files: give one or the other")
+	case !several && len(names) > 1:
+		return nil, nil, errors.New("--pipeline: expand reads one pipeline")
+	}
+	var read []string
+	var of []*pipeline
+	for _, name := range names {
+		i := slices.IndexFunc(c.Pipelines, func(p pipeline) bool { return p.Name == name })
+		if i < 0 {
+			var known []string
+			for _, p := range c.Pipelines {
+				if p.Name != "" {
+					known = append(known, p.Name)
+				}
+			}
+			return nil, nil, fmt.Errorf("--pipeline: the configuration has no pipeline named %s (named: %s)", name, cmp.Or(strings.Join(known, ", "), "none"))
+		}
+		read, of = append(read, c.Pipelines[i].File), append(of, &c.Pipelines[i])
+	}
+	return read, of, nil
 }
 
 // withDefaults adds the variables of the server that aren't given.
@@ -310,7 +391,12 @@ func set(m map[string]string, name, value string) {
 }
 
 func expand(o options, stdout, stderr io.Writer) int {
-	got, code := expandFile(o, stderr)
+	g, err := connect(o, stderr)
+	if err != nil {
+		fmt.Fprintln(stderr, "azplint:", err)
+		return exitFailed
+	}
+	got, code := expandFile(o, g, stderr)
 	if code != exitOK {
 		return code
 	}
@@ -329,10 +415,11 @@ type expanded struct {
 	err      error         // why it didn't expand: the exit code is 1
 }
 
-// expandFile expands the pipeline o names. If it can't, it says why and
-// returns the exit code, with what it tried if it read the file: the error
-// of expanding it is in err.
-func expandFile(o options, stderr io.Writer) (*expanded, int) {
+// expandFile expands the pipeline o names, with what g knows of the
+// organization if g isn't nil. If it can't, it says why and returns the exit
+// code, with what it tried if it read the file: the error of expanding it is
+// in err.
+func expandFile(o options, g *orgState, stderr io.Writer) (*expanded, int) {
 	data, err := os.ReadFile(o.file)
 	if err != nil {
 		fmt.Fprintln(stderr, "azplint:", err)
@@ -362,12 +449,9 @@ func expandFile(o options, stderr io.Writer) (*expanded, int) {
 		}
 		return fetcher.Open(r)
 	}
-	if o.org != "" {
-		var err error
-		if fetcher, err = fromOrganization(env, o.org, o.project, repoRoot, o.noCache, warn); err != nil {
-			fmt.Fprintln(stderr, "azplint:", err)
-			return nil, exitFailed
-		}
+	if g != nil {
+		g.setUp(env, repoRoot, warn)
+		fetcher = g.fetcher
 	}
 	pipeline, err := template.Expand(data, env)
 	if err != nil {
@@ -379,14 +463,37 @@ func expandFile(o options, stderr io.Writer) (*expanded, int) {
 // userCacheDir is the directory of the user's caches; tests replace it.
 var userCacheDir = os.UserCacheDir
 
-// fromOrganization sets what env knows of the organization: its tasks, with
-// those of its extensions, what its project has, and the variables that
-// depend on it, also of the repository at root if it is the organization's.
-// It returns what fetches the repositories of the organization and GitHub.
-// What can't be asked for is what the cache kept, unless noCache, and warn is
-// told why and when it was had.
-func fromOrganization(env *template.Env, org, project, root string, noCache bool, warn func(string)) (*repos.Fetcher, error) {
-	org = strings.TrimSuffix(org, "/")
+// orgState is what is known of the organization and its project, for
+// every pipeline of a run.
+type orgState struct {
+	client  *azdo.Client
+	url     *url.URL
+	known   *template.Organization
+	tasks   *tasks.List
+	system  map[string]string // the variables that depend on it
+	fetcher *repos.Fetcher    // of its repositories and GitHub's
+	warn    func(string)      // of the pipeline being expanded
+	// The repository at a root, with its pipelines; nil if not known.
+	repos map[string]*orgRepository
+}
+
+// orgRepository is a repository of the project, with its pipelines.
+type orgRepository struct {
+	azdo.GitRepository
+	definitions []azdo.Definition
+}
+
+// connect asks the organization of o, if o has one, for its tasks, with those
+// of its extensions, and for what its project has. What can't be asked for
+// is what the cache kept, unless o.noCache, and a warning says why and when
+// it was had.
+func connect(o options, stderr io.Writer) (*orgState, error) {
+	if o.org == "" {
+		return nil, nil
+	}
+	org, project, noCache := strings.TrimSuffix(o.org, "/"), o.project, o.noCache
+	g := &orgState{warn: func(s string) { fmt.Fprintln(stderr, "warning:", s) }, repos: map[string]*orgRepository{}}
+	warn := func(s string) { g.warn(s) }
 	dir, err := userCacheDir()
 	if err != nil {
 		dir = os.TempDir()
@@ -408,8 +515,7 @@ func fromOrganization(env *template.Env, org, project, root string, noCache bool
 	if err != nil {
 		return nil, err
 	}
-	var unchecked []string
-	env.Organization, unchecked, err = client.Organization()
+	known, unchecked, err := client.Organization()
 	if err != nil {
 		return nil, err
 	}
@@ -420,47 +526,24 @@ func fromOrganization(env *template.Env, org, project, root string, noCache bool
 	if err != nil {
 		return nil, err
 	}
-	known := map[string]string{
-		"System.TeamProject":   env.Organization.Project,
-		"System.TeamProjectId": env.Organization.ProjectID,
+	g.client, g.known = client, known
+	g.url, _ = url.Parse(org) // azdo has checked it
+	g.system = map[string]string{
+		"System.TeamProject":   known.Project,
+		"System.TeamProjectId": known.ProjectID,
 		"System.CollectionId":  collection,
 	}
-	orgURL, _ := url.Parse(org) // azdo has checked it
-	if strings.EqualFold(orgURL.Host, "dev.azure.com") {
+	if strings.EqualFold(g.url.Host, "dev.azure.com") {
 		// As the server has them for such an address; other ones weren't seen.
 		for _, name := range []string{"System.CollectionUri", "System.TeamFoundationCollectionUri", "System.TaskDefinitionsUri"} {
-			known[name] = org + "/"
+			g.system[name] = org + "/"
 		}
 	}
-	if name, ok := repositoryName(root, orgURL, env.Organization.Project); ok && env.Organization.Repositories != nil {
-		// If it can't be had, its variables stay unknown.
-		if r, err := client.Repository(name); err == nil {
-			known["Build.Repository.Id"] = r.ID
-			known["Build.Repository.Name"] = r.Name
-			known["Build.Repository.Uri"] = r.WebURL
-			if d, ok := definition(client, r.ID, env.File); ok {
-				known["System.DefinitionId"] = strconv.Itoa(d.ID)
-				known["Build.DefinitionName"] = d.Name
-				known["Build.DefinitionVersion"] = strconv.Itoa(d.Revision)
-				if d.Path == `\` { // the value in a folder wasn't seen
-					known["Build.DefinitionFolderPath"] = d.Path
-				}
-			}
-		}
-	}
-	for name, value := range known {
-		if value == "" { // such as the project's id, without its scope
-			continue
-		}
-		if _, ok := lookup(env.System, name); !ok { // --var wins
-			env.System[name] = value
-		}
-	}
-	env.Tasks = tasks.NewList(versions)
+	g.tasks = tasks.NewList(versions)
 	if kept && client.Unreachable == nil {
 		// For a task not in the list, such as of an extension installed
 		// since; a list of the last minutes is taken as it is.
-		env.Tasks.Fresh = func() []tasks.Version {
+		g.tasks.Fresh = func() []tasks.Version {
 			versions, _, err := client.Tasks(true, 10*time.Minute)
 			if client.Unreachable != nil {
 				warn(fmt.Sprintf("the organization couldn't be asked again for its tasks (%v)", client.Unreachable))
@@ -474,26 +557,75 @@ func fromOrganization(env *template.Env, org, project, root string, noCache bool
 	if client.Unreachable != nil && !client.Fetched.IsZero() {
 		warn(fmt.Sprintf("the organization couldn't be asked (%v): what it has is as fetched %s", client.Unreachable, cache.When(client.Fetched)))
 	}
-	fetcher := &repos.Fetcher{
+	g.fetcher = &repos.Fetcher{
 		Org:     org,
-		Project: cmp.Or(env.Organization.Project, project), // the name as given, without its scope
+		Project: cmp.Or(known.Project, project), // the name as given, without its scope
 		Token:   token,
 		Cache:   dir,
 		NoCache: noCache,
 		Warn:    warn,
 		OrgDown: client.Unreachable,
 	}
-	env.Organization.GitHubRepo = fetcher.GitHubRepo
-	return fetcher, nil
+	known.GitHubRepo = g.fetcher.GitHubRepo
+	return g, nil
 }
 
-// definition returns the pipeline of the project whose file is file, such as
-// /azure-pipelines.yml, in the repository with id, if there is one only.
-func definition(client *azdo.Client, id, file string) (azdo.Definition, bool) {
-	all, err := client.Definitions(id)
-	if err != nil {
-		return azdo.Definition{}, false
+// repository returns the repository at root if it is the organization's and
+// can be had, asked for once; else nil, and its variables stay unknown.
+func (g *orgState) repository(root string) *orgRepository {
+	if r, ok := g.repos[root]; ok {
+		return r
 	}
+	g.repos[root] = nil
+	name, ok := repositoryName(root, g.url, g.known.Project)
+	if !ok || g.known.Repositories == nil {
+		return nil
+	}
+	found, err := g.client.Repository(name)
+	if err != nil {
+		return nil
+	}
+	r := &orgRepository{GitRepository: found}
+	r.definitions, _ = g.client.Definitions(found.ID)
+	g.repos[root] = r
+	return r
+}
+
+// setUp sets what env knows of the organization, and the variables that
+// depend on it, also of the repository at root if it is the organization's,
+// and of the pipeline of env's file. warn is told of what comes up as it
+// expands.
+func (g *orgState) setUp(env *template.Env, root string, warn func(string)) {
+	g.warn = warn
+	env.Organization = g.known
+	env.Tasks = g.tasks
+	system := maps.Clone(g.system)
+	if r := g.repository(root); r != nil {
+		system["Build.Repository.Id"] = r.ID
+		system["Build.Repository.Name"] = r.Name
+		system["Build.Repository.Uri"] = r.WebURL
+		if d, ok := definition(r.definitions, env.File); ok {
+			system["System.DefinitionId"] = strconv.Itoa(d.ID)
+			system["Build.DefinitionName"] = d.Name
+			system["Build.DefinitionVersion"] = strconv.Itoa(d.Revision)
+			if d.Path == `\` { // the value in a folder wasn't seen
+				system["Build.DefinitionFolderPath"] = d.Path
+			}
+		}
+	}
+	for name, value := range system {
+		if value == "" { // such as the project's id, without its scope
+			continue
+		}
+		if _, ok := lookup(env.System, name); !ok { // --var wins
+			env.System[name] = value
+		}
+	}
+}
+
+// definition returns the pipeline of all whose file is file, such as
+// /azure-pipelines.yml, if there is one only.
+func definition(all []azdo.Definition, file string) (azdo.Definition, bool) {
 	var found azdo.Definition
 	count := 0
 	for _, d := range all {
@@ -577,6 +709,32 @@ func repository(file, given string) (root, name string, err error) {
 		return "", "", fmt.Errorf("%s is not in the folder %s", file, root)
 	}
 	return root, "/" + filepath.ToSlash(rel), nil
+}
+
+// oneRepository checks that the files are in one git repository, or all in
+// none: the configuration and the organization's answers are the first's.
+func oneRepository(files []string, given string) error {
+	first, _, err := repository(files[0], given)
+	if err != nil {
+		return nil // expandFile says why
+	}
+	for _, file := range files[1:] {
+		root, _, err := repository(file, given)
+		if err != nil {
+			continue
+		}
+		inOne, inNone := isRepository(first) && isRepository(root) && samePath(root, first), !isRepository(first) && !isRepository(root)
+		if !inOne && !inNone {
+			return fmt.Errorf("%s and %s are in two repositories: lint each in its own run", files[0], file)
+		}
+	}
+	return nil
+}
+
+// isRepository reports whether dir is a git repository's folder.
+func isRepository(dir string) bool {
+	_, err := os.Stat(filepath.Join(dir, ".git"))
+	return err == nil
 }
 
 // gitRoot returns the nearest directory from dir up that has .git, or dir if
