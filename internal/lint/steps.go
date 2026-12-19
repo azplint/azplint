@@ -131,6 +131,10 @@ func (l *linter) jobRules(j unit, vars []variable, readonly map[string]string) {
 				l.conditionStatus(step, where, "step", "an earlier step failed or the job was canceled")
 			}
 			l.envShadowed(step, where, env)
+			l.envMacro(step, where)
+			if _, c := pair(step, "condition"); c != nil && c.Kind == yaml.ScalarNode && strings.TrimSpace(c.Value) != "" {
+				l.dotted(c, where)
+			}
 			l.readonlyVariable(step, where, readonly)
 		}
 	}

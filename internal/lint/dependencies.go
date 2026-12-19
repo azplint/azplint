@@ -218,6 +218,9 @@ func (l *linter) references(v *yaml.Node, self unit, stage *unit, stages []unit,
 	if err != nil {
 		return // expand reported it
 	}
+	l.dottedPaths(e, func(msg string) {
+		l.add(v, Finding{Rule: "dotted-variable", Severity: Error, Where: self.where, Message: msg})
+	})
 	severity := Error
 	if file, _, _ := l.opts.Position(v); file != l.opts.File {
 		severity = Warning

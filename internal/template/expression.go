@@ -270,3 +270,30 @@ func asFormat(parts []part) string {
 	}
 	return "format('" + format.String() + "'" + args.String() + ")"
 }
+
+// Expressions gives the ${{ }} expressions written in s, the text of a key or
+// a value as a file has it: for if and elseif the condition, for each the
+// list. Text the server can't split gives none.
+func Expressions(s string) []string {
+	parts, err := split(s)
+	if err != nil {
+		return nil
+	}
+	var out []string
+	for _, p := range parts {
+		if !p.isExpression {
+			continue
+		}
+		d, err := parseDirective(p.text)
+		switch {
+		case err != nil:
+		case d == nil:
+			out = append(out, p.text)
+		case d.name == "if" || d.name == "elseif":
+			out = append(out, d.params[0])
+		case d.name == "each":
+			out = append(out, d.params[2])
+		}
+	}
+	return out
+}

@@ -5,6 +5,7 @@ package lint
 
 import (
 	"fmt"
+	"maps"
 	"slices"
 
 	"go.yaml.in/yaml/v3"
@@ -48,7 +49,8 @@ func (f Finding) String() string {
 
 // Rules are the rules lint has, as findings name them.
 var Rules = []string{"unknown-input", "input-type", "unknown-option", "unknown-dependency",
-	"env-shadowed", "readonly-variable", "condition-status", "deprecated", "ignore-comment"}
+	"env-shadowed", "readonly-variable", "condition-status", "deprecated", "ignore-comment",
+	"run-number", "dotted-variable", "env-macro", "pr-azure-repos"}
 
 // InvalidPipeline is the rule of a finding that is the server's error: it
 // would reject the pipeline. Lint doesn't find these, and they can't be
@@ -66,6 +68,10 @@ var RuleHelp = map[string]string{
 	"condition-status":   "A condition without a status function replaces succeeded(): it runs after a failure too.",
 	"deprecated":         "An old form the server still takes, which its schema marks deprecated (phases, queue, upload, ...).",
 	"ignore-comment":     "An azplint-ignore comment that names something that isn't a rule.",
+	"run-number":         "A run number (name:) the server can't use: it numbers the run by the date instead, or doesn't queue it.",
+	"dotted-variable":    "variables.a.b, property syntax through a dot in a variable's name, which is always empty.",
+	"env-macro":          "A macro in the name of a step's env: the step gets no such variable.",
+	"pr-azure-repos":     "pr: in a repository on Azure Repos, where it starts no run: a branch policy does.",
 	InvalidPipeline:      "An error for which the server rejects the pipeline, in its words.",
 }
 
@@ -96,11 +102,15 @@ type Options struct {
 	Sources map[string][]byte
 	// Disable lists rules not to report.
 	Disable []string
+	// AzureRepos reports whether the pipeline's repository is on Azure
+	// Repos, as its git remote says; false if that isn't known. It is called
+	// only for a pipeline with pr:. Nil is false.
+	AzureRepos func() bool
 }
 
 // Lint checks a pipeline that template.Expand gave.
 func Lint(pipeline *yaml.Node, opts Options) Result {
-	l := &linter{opts: opts, tasks: opts.Tasks, sure: opts.Tasks != nil}
+	l := &linter{opts: opts, tasks: opts.Tasks, sure: opts.Tasks != nil, sources: readSources(opts.Sources)}
 	if l.tasks == nil {
 		l.tasks = tasks.Builtin()
 	}
@@ -110,6 +120,12 @@ func Lint(pipeline *yaml.Node, opts Options) Result {
 	}
 	stages := l.stages(root)
 	l.stepRules(root, stages)
+	l.runNumber(root)
+	for _, v := range runtimeValues(root) {
+		l.dotted(v, "")
+	}
+	l.dottedInTemplates()
+	l.prTrigger(root)
 	l.dependencies(stages)
 	l.deprecated()
 	res := Result{Suppressed: l.suppress()}
@@ -125,6 +141,26 @@ type linter struct {
 	tasks    *tasks.List
 	sure     bool // the tasks are the organization's
 	findings []Finding
+	sources  []source
+}
+
+// source is a file the pipeline was read from, as it is written.
+type source struct {
+	file string
+	root *yaml.Node // the document's content
+}
+
+// readSources parses the files, in the order of their names; one that isn't
+// YAML is left out.
+func readSources(texts map[string][]byte) []source {
+	var out []source
+	for _, file := range slices.Sorted(maps.Keys(texts)) {
+		var doc yaml.Node
+		if yaml.Unmarshal(texts[file], &doc) == nil && len(doc.Content) > 0 {
+			out = append(out, source{file: file, root: doc.Content[0]})
+		}
+	}
+	return out
 }
 
 // add adds a finding at the place of n.

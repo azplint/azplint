@@ -386,3 +386,21 @@ func withCache(t *testing.T) {
 	userCacheDir = func() (string, error) { return dir, nil }
 	t.Cleanup(func() { userCacheDir = old })
 }
+
+func TestAzureRemote(t *testing.T) {
+	for remote, want := range map[string]bool{
+		"https://dev.azure.com/org/project/_git/repo":      true,
+		"https://org@dev.azure.com/org/project/_git/repo":  true,
+		"git@ssh.dev.azure.com:v3/org/project/repo":        true,
+		"https://org.visualstudio.com/project/_git/repo":   true,
+		"org@vs-ssh.visualstudio.com:v3/org/project/repo":  true,
+		"https://github.com/org/repo.git":                  false,
+		"git@github.com:org/repo.git":                      false,
+		"https://tfs.example.com/tfs/collection/_git/repo": false,
+		"": false,
+	} {
+		if got := azureRemote(remote); got != want {
+			t.Errorf("azureRemote(%q) = %v, want %v", remote, got, want)
+		}
+	}
+}

@@ -133,7 +133,13 @@ func azureHost(org string) bool {
 	if err != nil || u.Scheme != "https" {
 		return false
 	}
-	host := strings.ToLower(u.Host)
+	return azureHostname(u.Host)
+}
+
+// azureHostname reports whether host is Azure DevOps Services':
+// dev.azure.com or name.visualstudio.com.
+func azureHostname(host string) bool {
+	host = strings.ToLower(host)
 	return host == "dev.azure.com" || strings.HasSuffix(host, ".visualstudio.com")
 }
 
