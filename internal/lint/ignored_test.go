@@ -47,7 +47,13 @@ func TestRunNumber(t *testing.T) {
 		{strings.Repeat("a", 250) + "$(Rev:r)", ""}, // the macro's length isn't known
 		{strings.Repeat("a", 256) + "$(Rev:r)", "warning"},
 		{strings.Repeat("a", 255) + "$(Rev:r)", "warning"},
-		{strings.Repeat("😀", 127) + "a", "error"}, // 255 UTF-16 units
+		// The server counts UTF-16 units (runs 1069-1071): an emoji is two,
+		// é is one.
+		{strings.Repeat("😀", 127), ""},
+		{strings.Repeat("😀", 127) + "a", "error"},
+		{strings.Repeat("😀", 128), "warning"},
+		{strings.Repeat("é", 254), ""},
+		{strings.Repeat("é", 255), "error"},
 	} {
 		got := ignoredFindings(t, fmt.Sprintf("name: %q\nsteps: []\n", tc.name), nil, false)
 		want := []string(nil)

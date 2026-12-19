@@ -20,6 +20,7 @@ var answers = map[string]string{
 		{"id": "a", "name": "Builtin", "version": {"major": 1}, "runsOn": ["Agent"]},
 		{"id": "b", "name": "FromExtension", "version": {"major": 2}, "runsOn": ["Agent"], "contributionIdentifier": "x.y"}]}`,
 	"/org/_apis/projects/my project":                       `{"id": "id-1", "name": "my project"}`,
+	"/org/_apis/connectionData":                            `{"instanceId": "c-1"}`,
 	"/org/_apis/git/repositories":                          `{"value": [{"name": "app", "project": {"name": "my project"}}]}`,
 	"/org/_apis/git/repositories?2":                        `{"value": [{"name": "lib", "project": {"name": "other"}}]}`,
 	"/org/my project/_apis/pipelines":                      `{"value": [{"name": "ci", "folder": "\\"}, {"name": "nightly", "folder": "\\tools"}]}`,
@@ -43,7 +44,11 @@ func handler(t *testing.T) http.Handler {
 			w.WriteHeader(http.StatusNonAuthoritativeInfo) // as the server does
 			return
 		}
-		if r.URL.Query().Get("api-version") != "7.1" {
+		want := "7.1"
+		if strings.HasSuffix(r.URL.Path, "/connectionData") {
+			want = "7.1-preview" // only in preview
+		}
+		if r.URL.Query().Get("api-version") != want {
 			t.Errorf("%s: no api-version", r.URL)
 		}
 		key := r.URL.Path
@@ -256,7 +261,7 @@ func TestCacheFallback(t *testing.T) {
 // Organization leaves unknown, saying so; offline too, from the cache.
 func TestNoScope(t *testing.T) {
 	pools := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if !strings.HasSuffix(r.URL.Path, "/tasks") && !strings.HasSuffix(r.URL.Path, "/queues") {
+		if !strings.HasSuffix(r.URL.Path, "/tasks") && !strings.HasSuffix(r.URL.Path, "/queues") && !strings.HasSuffix(r.URL.Path, "/connectionData") { // every valid token reads connectionData
 			w.WriteHeader(http.StatusUnauthorized) // with nothing in it, as the server does
 			return
 		}
@@ -320,16 +325,7 @@ func TestExpired(t *testing.T) {
 // TestDownAnswers: a proxy or the service down is no answer of the
 // organization: what the cache kept is used, but a 404 is an answer.
 func TestDownAnswers(t *testing.T) {
-	up := handler(t)
-	status := 0 // the answer to every request, or 0 for those of up
-	s := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if status != 0 {
-			w.WriteHeader(status)
-			return
-		}
-		up.ServeHTTP(w, r)
-	}))
-	defer s.Close()
+	s, status := switchable(t)
 	cache := t.TempDir()
 	if _, _, err := cachedClient(t, s.URL, cache).Tasks(false, 0); err != nil {
 		t.Fatal(err)
@@ -343,7 +339,7 @@ func TestDownAnswers(t *testing.T) {
 		{http.StatusProxyAuthRequired, true},
 		{http.StatusNotFound, false},
 	} {
-		status = tt.status
+		*status = tt.status
 		c := cachedClient(t, s.URL, cache)
 		_, _, err := c.Tasks(false, 0)
 		if got := err == nil && c.Unreachable != nil; got != tt.fallback {
@@ -392,4 +388,57 @@ func cachedClient(t *testing.T, server, cache string) *Client {
 	}
 	c.Cache = cache
 	return c
+}
+
+// TestTokenNotValid: a token that isn't valid gets an empty 401 everywhere, as
+// a missing scope does; connectionData tells them apart.
+func TestTokenNotValid(t *testing.T) {
+	s, status := switchable(t)
+	cache := t.TempDir()
+	c := cachedClient(t, s.URL, cache)
+	if _, err := c.CollectionID(); err != nil {
+		t.Fatal(err)
+	}
+	if _, _, err := c.Tasks(false, 0); err != nil {
+		t.Fatal(err)
+	}
+	*status = http.StatusUnauthorized
+	c = cachedClient(t, s.URL, cache)
+	if _, _, err := c.Tasks(false, 0); err != nil || c.Unreachable == nil || !strings.Contains(c.Unreachable.Error(), "the token isn't valid") {
+		t.Errorf("tasks: %v, unreachable %v", err, c.Unreachable)
+	}
+}
+
+// switchable is the organization of handler, or, while *status isn't 0, one
+// that answers every request with that status.
+func switchable(t *testing.T) (*httptest.Server, *int) {
+	up := handler(t)
+	status := new(int)
+	s := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if *status != 0 {
+			w.WriteHeader(*status)
+			return
+		}
+		up.ServeHTTP(w, r)
+	}))
+	t.Cleanup(s.Close)
+	return s, status
+}
+
+// TestTokenCheckDown: when connectionData can't be asked after an empty 401,
+// the token isn't taken for one that isn't valid.
+func TestTokenCheckDown(t *testing.T) {
+	s := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if strings.HasSuffix(r.URL.Path, "/connectionData") {
+			w.WriteHeader(http.StatusServiceUnavailable)
+			return
+		}
+		w.WriteHeader(http.StatusUnauthorized)
+	}))
+	defer s.Close()
+	c := cachedClient(t, s.URL, t.TempDir())
+	_, _, err := c.Tasks(false, 0)
+	if err == nil || strings.Contains(err.Error(), "isn't valid") || c.Unreachable == nil || !strings.Contains(c.Unreachable.Error(), "503") {
+		t.Errorf("error %v, unreachable %v", err, c.Unreachable)
+	}
 }
