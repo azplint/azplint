@@ -1,7 +1,9 @@
 package lint
 
 import (
+	"fmt"
 	"strings"
+	"time"
 
 	"go.yaml.in/yaml/v3"
 )
@@ -135,4 +137,36 @@ func firstKey(n *yaml.Node) *yaml.Node {
 		return nil
 	}
 	return n.Content[0]
+}
+
+// The rule deprecated-task: a version of a task that the task API marks
+// deprecated, with the newest version that isn't. Past the version's retired
+// date, a run gives the job an error that names the date, yet the task still
+// runs (runs 1066-1067); the server says so of some retired versions only,
+// so the rule goes by the API.
+
+// now is the clock retired dates are compared to.
+var now = time.Now
+
+// deprecatedTask checks a step. where names it.
+func (l *linter) deprecatedTask(step *yaml.Node, where string) {
+	task, def := l.task(step)
+	if def == nil || !def.Deprecated {
+		return
+	}
+	var msg string
+	switch {
+	case def.Retired == "":
+		msg = task.Value + " is deprecated"
+	case def.Retired <= now().Format(time.DateOnly):
+		msg = fmt.Sprintf("%s was retired on %s: it still runs, but may stop", task.Value, def.Retired)
+	default:
+		msg = fmt.Sprintf("%s is deprecated, and retires on %s", task.Value, def.Retired)
+	}
+	if newest := l.tasks.Newest(*def); newest != nil {
+		msg += fmt.Sprintf(". Use %s@%d.", newest.Name, newest.Major)
+	} else {
+		msg += ", and has no newer version."
+	}
+	l.add(task, Finding{Rule: "deprecated-task", Severity: Warning, Where: where, Message: msg})
 }

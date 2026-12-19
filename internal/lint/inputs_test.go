@@ -194,7 +194,10 @@ func TestLooseOptions(t *testing.T) {
 		"- task: Maven@3\n  inputs: {jdkVersionOption: jdk17}\n"
 	var got []string
 	for _, f := range lintString(t, inJob(src), nil) {
-		_, input, _ := strings.Cut(f.Message, "input '")
+		_, input, ok := strings.Cut(f.Message, "input '")
+		if !ok {
+			continue // another rule's, such as deprecated-task on Maven@3
+		}
 		input, _, _ = strings.Cut(input, "'")
 		got = append(got, f.Rule+" "+f.Where[strings.Index(f.Where, "step"):]+" "+input)
 	}

@@ -29,16 +29,10 @@ import (
 
 // inputs checks the inputs of a step that is a task. where names the step.
 func (l *linter) inputs(step *yaml.Node, where string) {
-	_, task := pair(step, "task")
 	_, inputs := pair(step, "inputs")
-	if task == nil || inputs == nil || inputs.Kind != yaml.MappingNode {
+	task, def := l.task(step)
+	if def == nil || inputs == nil || inputs.Kind != yaml.MappingNode {
 		return
-	}
-	name, major, _ := strings.Cut(task.Value, "@")
-	m, err := strconv.Atoi(major)
-	def := l.tasks.Major(name, m)
-	if err != nil || def == nil {
-		return // azplint doesn't know the task, and expand said so
 	}
 	switch def.ID {
 	case tasks.CheckoutID, tasks.DownloadID, tasks.PublishID:

@@ -174,6 +174,7 @@ A finding is at the line and column where the YAML is written, also in a templat
 | `readonly-variable` | a script that sets a read-only variable with `task.setvariable`, which fails the step | error |
 | `condition-status` | a condition without `succeeded()`, `failed()` or `always()`: it runs after a failure too | warning |
 | `deprecated` | an old form the server still takes: `phases`, `queue`, `upload`, … | warning |
+| `deprecated-task` | a version of a task its maker marks deprecated, such as `CmdLine@1`, with the newest version that isn't; past its retired date a run marks the job with an error, though the task still runs (from v0.3.0) | warning |
 | `run-number` | a run number (`name:`) with `"/:<>\|?@*` outside its macros, a `.` at the end, or too long: the run is numbered by the date instead; at exactly 255 characters it isn't queued at all (from v0.3.0) | warning; error at 255 |
 | `dotted-variable` | `variables.Build.SourceBranch`, property syntax through a dot in a variable's name, which is always empty; `variables['Build.SourceBranch']` works (from v0.3.0) | error |
 | `env-macro` | a macro in the name of a step's `env`: the step gets no such variable (from v0.3.0) | error |

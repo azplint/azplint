@@ -49,7 +49,7 @@ func (f Finding) String() string {
 
 // Rules are the rules lint has, as findings name them.
 var Rules = []string{"unknown-input", "input-type", "unknown-option", "unknown-dependency",
-	"env-shadowed", "readonly-variable", "condition-status", "deprecated", "ignore-comment",
+	"env-shadowed", "readonly-variable", "condition-status", "deprecated", "deprecated-task", "ignore-comment",
 	"run-number", "dotted-variable", "env-macro", "pr-azure-repos"}
 
 // InvalidPipeline is the rule of a finding that is the server's error: it
@@ -67,6 +67,7 @@ var RuleHelp = map[string]string{
 	"readonly-variable":  "A script sets a read-only variable with task.setvariable, which fails the step.",
 	"condition-status":   "A condition without a status function replaces succeeded(): it runs after a failure too.",
 	"deprecated":         "An old form the server still takes, which its schema marks deprecated (phases, queue, upload, ...).",
+	"deprecated-task":    "A version of a task that its maker marks deprecated or retired, with the newest that isn't.",
 	"ignore-comment":     "An azplint-ignore comment that names something that isn't a rule.",
 	"run-number":         "A run number (name:) the server can't use: it numbers the run by the date instead, or doesn't queue it.",
 	"dotted-variable":    "variables.a.b, property syntax through a dot in a variable's name, which is always empty.",
