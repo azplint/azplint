@@ -14,7 +14,7 @@ func TestDeprecated(t *testing.T) {
 		"/new.yml":             []byte("resources:\n  repositories:\n  - repository: r\n    type: git\n    name: r\n    checkoutOptions: {clean: true}\njobs:\n- job: a\n  pool: q\n  steps:\n  - publish: x\n"),
 		"/not-yaml.yml":        []byte("steps: [\n"),
 	}
-	l := &linter{opts: Options{Sources: sources}}
+	l := &linter{opts: Options{Sources: sources}, sources: readSources(sources)}
 	l.deprecated()
 	var got []string
 	for _, f := range l.findings {

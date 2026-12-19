@@ -32,7 +32,7 @@ func lintFile(o options, stdout, stderr io.Writer) int {
 		res.Findings = expandErrors(got.err, got.env.File)
 	} else {
 		res = lint.Lint(got.pipeline, lint.Options{File: got.env.File, Position: got.env.Position,
-			Tasks: got.env.Tasks, Sources: got.env.Sources(), Disable: o.disable})
+			Tasks: got.env.Tasks, Sources: got.env.Sources(), Disable: o.disable, AzureRepos: func() bool { return azureRemote(originURL(got.root)) }})
 	}
 	for _, found := range [][]lint.Finding{res.Findings, res.Suppressed} {
 		for i := range found {

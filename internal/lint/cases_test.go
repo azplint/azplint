@@ -67,6 +67,19 @@ func TestCases(t *testing.T) {
 		"template/gen/steps-root/root_pwsh_prop_03: warning errorActionPreference=x",
 		"template/gen/steps-root/root_pwsh_prop_05: warning ignoreLASTEXITCODE=x",
 		"template/gen/steps-root/root_script_prop_02: warning failOnStderr=x",
+		"template/gen/pipeline/pipe_docs_name_at: run-number warning",
+		"template/gen/pipeline/pipe_docs_name_backslash: run-number warning",
+		"template/gen/pipeline/pipe_docs_name_colon: run-number warning",
+		"template/gen/pipeline/pipe_docs_name_dot_end: run-number warning",
+		"template/gen/pipeline/pipe_docs_name_dquote: run-number warning",
+		"template/gen/pipeline/pipe_docs_name_gt: run-number warning",
+		"template/gen/pipeline/pipe_docs_name_len255: run-number error",
+		"template/gen/pipeline/pipe_docs_name_len256: run-number warning",
+		"template/gen/pipeline/pipe_docs_name_lt: run-number warning",
+		"template/gen/pipeline/pipe_docs_name_pipe: run-number warning",
+		"template/gen/pipeline/pipe_docs_name_question: run-number warning",
+		"template/gen/pipeline/pipe_docs_name_slash: run-number warning",
+		"template/gen/pipeline/pipe_docs_name_star: run-number warning",
 		"template/gen/tasks/task_in_bool_one: warning failOnStderr=1",
 		"template/gen/tasks/task_in_bool_yes: warning failOnStderr=yes",
 		"template/gen/tasks/task_in_int_bad: warning ParallelCount=lots",
@@ -126,6 +139,9 @@ func detail(f Finding) string {
 		}
 		value, _, _ := strings.Cut(rest, "'")
 		return string(f.Severity) + " " + name + "=" + value
+	}
+	if f.Rule == "run-number" {
+		return f.Rule + " " + string(f.Severity)
 	}
 	detail, _, _ := strings.Cut(f.Message, ":")
 	return detail

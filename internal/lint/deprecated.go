@@ -1,8 +1,6 @@
 package lint
 
 import (
-	"maps"
-	"slices"
 	"strings"
 
 	"go.yaml.in/yaml/v3"
@@ -35,14 +33,10 @@ const (
 
 // deprecated checks the files the pipeline was read from.
 func (l *linter) deprecated() {
-	for _, file := range slices.Sorted(maps.Keys(l.opts.Sources)) {
-		var doc yaml.Node
-		if yaml.Unmarshal(l.opts.Sources[file], &doc) != nil || len(doc.Content) == 0 {
-			continue
-		}
-		if root := doc.Content[0]; root.Kind == yaml.MappingNode {
-			d := deprecations{l: l, file: file}
-			d.root(root)
+	for _, src := range l.sources {
+		if src.root.Kind == yaml.MappingNode {
+			d := deprecations{l: l, file: src.file}
+			d.root(src.root)
 		}
 	}
 }

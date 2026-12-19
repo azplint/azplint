@@ -487,11 +487,10 @@ func definition(client *azdo.Client, id, file string) (azdo.Definition, bool) {
 // https, such as https://dev.azure.com/org/project/_git/name, or by ssh, such
 // as git@ssh.dev.azure.com:v3/org/project/name.
 func repositoryName(root string, orgURL *url.URL, project string) (string, bool) {
-	out, err := exec.Command("git", "-C", root, "remote", "get-url", "origin").Output()
-	if err != nil {
+	remote := originURL(root)
+	if remote == "" {
 		return "", false
 	}
-	remote := strings.TrimSpace(string(out))
 	if after, ok := strings.CutPrefix(remote, "git@ssh.dev.azure.com:v3/"); ok {
 		// The same by https.
 		org, path, _ := strings.Cut(after, "/")
@@ -509,6 +508,28 @@ func repositoryName(root string, orgURL *url.URL, project string) (string, bool)
 	}
 	name, err := url.PathUnescape(parts[2])
 	return name, err == nil
+}
+
+// originURL returns the URL of git's remote origin of the repository at root,
+// or "" if it has none.
+func originURL(root string) string {
+	out, err := exec.Command("git", "-C", root, "remote", "get-url", "origin").Output()
+	if err != nil {
+		return ""
+	}
+	return strings.TrimSpace(string(out))
+}
+
+// azureRemote reports whether a git remote is on Azure Repos, by https or ssh
+// (git@ssh.dev.azure.com:v3/org/project/repo).
+func azureRemote(remote string) bool {
+	host := ""
+	if u, err := url.Parse(remote); err == nil && u.Host != "" {
+		host = u.Hostname()
+	} else if _, after, ok := strings.Cut(remote, "@"); ok {
+		host, _, _ = strings.Cut(after, ":") // scp-like
+	}
+	return strings.EqualFold(host, "ssh.dev.azure.com") || azureHostname(host)
 }
 
 // repository returns the root of the repository that file is in, and the
