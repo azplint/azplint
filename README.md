@@ -14,7 +14,7 @@ See what your Azure Pipelines YAML expands into, with the same errors Azure DevO
 - **The server's result.** Templates, parameters, variables, `${{ if }}`, `${{ each }}`, `extends`, triggers and resources are expanded as Azure Pipelines does, and an error is the server's own message, at the same line and column.
 - **Templates from other repositories.** Given as folders with `--repo`, or fetched with git with `--org`.
 - **What the organization has.** With `--org`, its tasks, pools, environments, service connections, variable groups and pipelines are checked, as the server does.
-- **Offline.** With `--offline`, what was fetched before is used, with no network and no token.
+- **Cache.** What `--org` fetched is kept: when the organization can't be asked, it is used, with a warning (from v0.3.0).
 - **Lint.** `azplint lint` finds what expands fine and still goes wrong: a task input the agent never passes, an output reference that is always empty, a condition that runs after a failure. For editors, GitHub, Azure Pipelines and code scanning.
 - **Honest about gaps.** What azplint can't expand yet ends with exit code 3 and says what is missing; it never guesses.
 
@@ -123,13 +123,16 @@ The token is read from `AZURE_DEVOPS_TOKEN` only, never from a flag, and goes to
 
 Without `--org`, a task azplint doesn't know is a warning, and the rest isn't looked up.
 
-### Offline: `--offline`
+### The cache, and `--no-cache`
 
-```sh
-azplint expand --org https://dev.azure.com/name --project name --offline
-```
+Each run with `--org` keeps what it fetched in the user's cache folder (`azplint` in `%LocalAppData%`, `~/Library/Caches` or `~/.cache`), from v0.3.0:
 
-Each run with `--org` keeps what it fetched in the user's cache folder (`azplint` in `%LocalAppData%`, `~/Library/Caches` or `~/.cache`). `--offline` uses it and asks nothing: no network, no token. A repository is read at the commit its ref named when it was last fetched, and a warning says which commit and when. What was never fetched is an error that says so. The cache holds the values of the variable groups that aren't secret; secret ones the server never gives.
+- A repository's ref is asked for on every run, and its files are fetched once for each commit: a commit's files never change.
+- The task list is taken from the cache while it is a day old at most; the tasks change seldom, and the list is large. A task that isn't in it, such as of an extension installed since, makes azplint ask for the list again.
+- The rest (pools, environments, service connections, variable groups, pipelines) is asked for on every run.
+- When the organization or git can't be asked (no network, a proxy or the service down, no token, a token that isn't valid), what was fetched before is used: a warning says why and when it was fetched, and for a repository which commit. What was never fetched is an error. An organization of the configuration file, with no token, isn't checked at all, as in a pull request from a fork.
+
+`--no-cache` asks for everything and uses nothing kept, so a failure to ask is an error; what it fetches is kept for the next run. The cache holds the values of the variable groups that aren't secret; secret ones the server never gives.
 
 ### Configuration: `.azplint.yml`
 

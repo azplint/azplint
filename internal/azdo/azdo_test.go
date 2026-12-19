@@ -33,7 +33,12 @@ var answers = map[string]string{
 }
 
 func server(t *testing.T) *httptest.Server {
-	return httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+	return httptest.NewServer(handler(t))
+}
+
+// handler answers as the organization does.
+func handler(t *testing.T) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if _, token, _ := r.BasicAuth(); token != "secret" {
 			w.WriteHeader(http.StatusNonAuthoritativeInfo) // as the server does
 			return
@@ -57,7 +62,7 @@ func server(t *testing.T) *httptest.Server {
 			return
 		}
 		fmt.Fprint(w, answer)
-	}))
+	})
 }
 
 func TestDefinitions(t *testing.T) {
@@ -111,7 +116,7 @@ func TestTasks(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, extensions := range []bool{false, true} {
-		got, err := c.Tasks(extensions)
+		got, _, err := c.Tasks(extensions, 0)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -128,7 +133,7 @@ func TestWrongToken(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := c.Tasks(false); err == nil {
+	if _, _, err := c.Tasks(false, 0); err == nil {
 		t.Error("no error")
 	}
 }
@@ -147,7 +152,7 @@ func TestRedirect(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := c.Tasks(false); err == nil || !strings.Contains(err.Error(), "the token isn't valid") {
+	if _, _, err := c.Tasks(false, 0); err == nil || !strings.Contains(err.Error(), "the token isn't valid") {
 		t.Errorf("got %v", err)
 	}
 }
@@ -201,11 +206,49 @@ func TestOffline(t *testing.T) {
 	if off.Fetched.IsZero() || time.Since(off.Fetched) > time.Minute {
 		t.Errorf("fetched %v", off.Fetched)
 	}
-	if _, err := off.Tasks(false); err == nil || !strings.Contains(err.Error(), "never fetched") {
+	if _, _, err := off.Tasks(false, 0); err == nil || !strings.Contains(err.Error(), "never fetched") {
 		t.Errorf("tasks never fetched: %v", err)
 	}
 	if _, err := Offline("dev.azure.com/name", "p"); err == nil {
 		t.Error("no error for an address without https://")
+	}
+}
+
+// TestCacheFallback: when the organization can't be asked, the answers are
+// those kept, and Unreachable says why; with NoCache, it is an error. The task
+// list is taken from the cache while a day old.
+func TestCacheFallback(t *testing.T) {
+	s := server(t)
+	cache := t.TempDir()
+	c := cachedClient(t, s.URL, cache)
+	online, _, err := c.Organization()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, _, err := c.Tasks(false, 0); err != nil {
+		t.Fatal(err)
+	}
+	s.Close()
+
+	c = cachedClient(t, s.URL, cache)
+	if _, kept, err := c.Tasks(false, time.Hour); err != nil || !kept || c.Unreachable != nil {
+		t.Errorf("tasks of a day: %v, kept %v, unreachable %v", err, kept, c.Unreachable)
+	}
+	got, _, err := c.Organization()
+	if err != nil || !reflect.DeepEqual(got, online) {
+		t.Errorf("fallback: %+v, %v", got, err)
+	}
+	if c.Unreachable == nil || c.Fetched.IsZero() {
+		t.Errorf("unreachable %v, fetched %v", c.Unreachable, c.Fetched)
+	}
+
+	c = cachedClient(t, s.URL, cache)
+	c.NoCache = true
+	if _, _, err := c.Tasks(false, time.Hour); err == nil {
+		t.Error("NoCache: tasks without an error")
+	}
+	if _, _, err := c.Organization(); err == nil {
+		t.Error("NoCache: organization without an error")
 	}
 }
 
@@ -268,8 +311,85 @@ func TestExpired(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	_, err = c.Tasks(false)
+	_, _, err = c.Tasks(false, 0)
 	if err == nil || errors.Is(err, ErrNoScope) || !strings.Contains(err.Error(), "has expired") {
 		t.Errorf("got %v", err)
 	}
+}
+
+// TestDownAnswers: a proxy or the service down is no answer of the
+// organization: what the cache kept is used, but a 404 is an answer.
+func TestDownAnswers(t *testing.T) {
+	up := handler(t)
+	status := 0 // the answer to every request, or 0 for those of up
+	s := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if status != 0 {
+			w.WriteHeader(status)
+			return
+		}
+		up.ServeHTTP(w, r)
+	}))
+	defer s.Close()
+	cache := t.TempDir()
+	if _, _, err := cachedClient(t, s.URL, cache).Tasks(false, 0); err != nil {
+		t.Fatal(err)
+	}
+	for _, tt := range []struct {
+		status   int
+		fallback bool
+	}{
+		{http.StatusBadGateway, true},
+		{http.StatusServiceUnavailable, true},
+		{http.StatusProxyAuthRequired, true},
+		{http.StatusNotFound, false},
+	} {
+		status = tt.status
+		c := cachedClient(t, s.URL, cache)
+		_, _, err := c.Tasks(false, 0)
+		if got := err == nil && c.Unreachable != nil; got != tt.fallback {
+			t.Errorf("%d: error %v, unreachable %v", tt.status, err, c.Unreachable)
+		}
+	}
+}
+
+// TestDownMidList: when the organization can't be asked for a part of a list,
+// the whole list is the cache's, not parts of two runs.
+func TestDownMidList(t *testing.T) {
+	up := handler(t)
+	down := false
+	s := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if !down {
+			up.ServeHTTP(w, r)
+			return
+		}
+		if r.URL.Query().Has("continuationToken") {
+			w.WriteHeader(http.StatusBadGateway)
+			return
+		}
+		w.Header().Set("x-ms-continuationtoken", "other") // not the one the cache has
+		fmt.Fprint(w, `{"value":[]}`)
+	}))
+	defer s.Close()
+	cache := t.TempDir()
+	want, err := cachedClient(t, s.URL, cache).Definitions("r-1")
+	if err != nil {
+		t.Fatal(err)
+	}
+	down = true
+	c := cachedClient(t, s.URL, cache)
+	got, err := c.Definitions("r-1")
+	if err != nil || !reflect.DeepEqual(got, want) || c.Unreachable == nil {
+		t.Errorf("got %+v, %v, unreachable %v; want %+v", got, err, c.Unreachable, want)
+	}
+}
+
+// cachedClient is a client of the organization of server, with the cache.
+func cachedClient(t *testing.T, server, cache string) *Client {
+	t.Helper()
+	c, err := New(server+"/org", "my project", "secret")
+	if err != nil {
+		t.Fatal(err)
+	}
+	c.Cache = cache
+	return c
 }

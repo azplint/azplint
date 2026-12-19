@@ -1,4 +1,4 @@
-// Package cache writes the files azplint keeps between runs, for --offline.
+// Package cache writes the files azplint keeps between runs.
 package cache
 
 import (
@@ -10,7 +10,8 @@ import (
 // Write writes a file, and the directories above it, through a new file
 // beside it, so a run that reads it never sees half. The directories are
 // this user's only: the cache may hold the organization's variables. It is a
-// cache: failing to write it costs --offline only, so the error is for tests.
+// cache: failing to write it costs a later run its fallback only, so the error
+// is for tests.
 func Write(path string, data []byte) error {
 	if err := os.MkdirAll(filepath.Dir(path), 0o700); err != nil {
 		return err
@@ -32,5 +33,5 @@ func Write(path string, data []byte) error {
 	return err
 }
 
-// When says when something was fetched, as the warnings of --offline do.
+// When says when something was fetched, as the warnings of a fallback do.
 func When(t time.Time) string { return t.Local().Format("2006-01-02 15:04") }

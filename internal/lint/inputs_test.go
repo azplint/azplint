@@ -223,3 +223,27 @@ func TestRunner(t *testing.T) {
 		}
 	}
 }
+
+// TestFreshInputs: before an input finding, a list that may be old is asked
+// for again, once: the task may have the input since.
+func TestFreshInputs(t *testing.T) {
+	const id = "11111111-2222-3333-4444-555555555555"
+	old := []tasks.Version{{ID: id, Name: "MyExt", Major: 1, Agent: true, Inputs: []tasks.Input{{Name: "path"}}}}
+	fresh := []tasks.Version{{ID: id, Name: "MyExt", Major: 1, Agent: true, Inputs: []tasks.Input{{Name: "path"}, {Name: "mode"}}}}
+	list := tasks.NewList(old)
+	calls := 0
+	list.Fresh = func() []tasks.Version { calls++; return fresh }
+	src := `
+steps:
+- task: MyExt@1
+  inputs: {mode: a, other: b}
+`
+	var got []string
+	for _, f := range lintString(t, inJob(src), list) {
+		got = append(got, f.Message)
+	}
+	want := []string{"MyExt@1 has no input 'other'. The agent never passes it to the task. (MyExt@1, from the organization's tasks.)"}
+	if !slices.Equal(got, want) || calls != 1 {
+		t.Errorf("got %q, Fresh called %d times", got, calls)
+	}
+}

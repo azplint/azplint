@@ -37,7 +37,7 @@ func update(org, token string) error {
 	if err != nil {
 		return err
 	}
-	versions, err := client.Tasks(false) // without those of extensions
+	versions, _, err := client.Tasks(false, 0) // without those of extensions
 	if err != nil {
 		return err
 	}
