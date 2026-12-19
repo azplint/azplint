@@ -1,5 +1,5 @@
-// Command azplint expands and lints Azure Pipelines YAML locally.
-package main
+// Package cli is azplint's command line.
+package cli
 
 import (
 	"cmp"
@@ -36,11 +36,14 @@ const (
 	exitUnsupported = 3 // azplint can't expand the pipeline yet
 )
 
-func main() { os.Exit(run(os.Args[1:], os.Stdout, os.Stderr)) }
-
-// version is set by the release build. Without it, go install gives the
-// module's version, and a build from a clone the commit's.
+// version is the release build's, given to Run.
 var version string
+
+// Run runs azplint with args, as the given version, and gives the exit code.
+func Run(v string, args []string, stdout, stderr io.Writer) int {
+	version = v
+	return run(args, stdout, stderr)
+}
 
 func buildVersion() string {
 	if version != "" {
