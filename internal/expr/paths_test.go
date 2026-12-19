@@ -25,3 +25,24 @@ func TestPaths(t *testing.T) {
 		}
 	}
 }
+
+func TestAccessedCalls(t *testing.T) {
+	opts := ParseOptions{NamedValues: []string{"dependencies", "variables"}, Functions: ConditionFunctions}
+	for src, want := range map[string]string{
+		`succeeded().x`:                          `[succeeded]`,
+		`always()[0]`:                            `[always]`,
+		`and(succeeded(), failed()['a'].b)`:      `[failed]`,
+		`not(eq(succeededOrFailed().x, ''))`:     `[succeededOrFailed]`,
+		`split(variables.a, ',')[0]`:             `[split]`,
+		`dependencies[canceled().x].result`:      `[canceled]`,
+		`and(succeeded(), eq(variables.a, 'b'))`: `[]`,
+	} {
+		e, err := Parse(src, opts)
+		if err != nil {
+			t.Fatalf("%s: %v", src, err)
+		}
+		if got := fmt.Sprint(e.AccessedCalls()); got != want {
+			t.Errorf("%s: %s, want %s", src, got, want)
+		}
+	}
+}

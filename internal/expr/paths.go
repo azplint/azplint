@@ -80,3 +80,35 @@ func pathOf(n node) (Path, bool) {
 		}
 	}
 }
+
+// AccessedCalls gives the names of the functions whose result an access is
+// made on, in order: succeeded in succeeded().x, always in always()[0].
+func (e *Expression) AccessedCalls() []string {
+	var out []string
+	var walk func(n node)
+	walk = func(n node) {
+		var target node
+		switch t := n.(type) {
+		case propertyNode:
+			target = t.target
+		case indexNode:
+			target = t.target
+			walk(t.index)
+		case wildcardNode:
+			target = t.target
+		case callNode:
+			for _, a := range t.args {
+				walk(a)
+			}
+			return
+		default:
+			return
+		}
+		if c, ok := target.(callNode); ok && c.fn != nil {
+			out = append(out, c.fn.name)
+		}
+		walk(target)
+	}
+	walk(e.root)
+	return out
+}
