@@ -2,6 +2,7 @@ package cli
 
 import (
 	"errors"
+	"io"
 	"os"
 	"path/filepath"
 	"slices"
@@ -30,7 +31,7 @@ func TestWriteFindings(t *testing.T) {
 		{Rule: "deprecated", Severity: lint.Warning, Message: "phases is deprecated.", File: "/azure-pipelines.yml"},
 	}
 	var out strings.Builder
-	if err := writeFindings(&out, root, "text", lint.Result{Findings: found}); err != nil {
+	if err := writeFindings(&out, "text", lint.Result{Findings: local(root, root, found)}); err != nil {
 		t.Fatal(err)
 	}
 	want := `/steps.yml@shared:2:7: error: unknown-input: job 'a', step 2 (Bash@3): Bash@3 has no input 'scrpt'.
@@ -154,5 +155,29 @@ func TestExpandErrors(t *testing.T) {
 	one := errors.New("one")
 	if got := expandErrors(one, "/a.yml"); !slices.Equal(got, []lint.Finding{at("/a.yml", 0, 0, "one")}) {
 		t.Errorf("one error: %+v", got)
+	}
+}
+
+func TestPrefixed(t *testing.T) {
+	var out strings.Builder
+	w := &prefixed{w: &out, prefix: "a.yml: "}
+	for _, s := range []string{"one\ntw", "o\n", "three\n"} {
+		if _, err := io.WriteString(w, s); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if want := "a.yml: one\na.yml: two\na.yml: three\n"; out.String() != want {
+		t.Errorf("got %q, want %q", out.String(), want)
+	}
+}
+
+// TestCollapsePipelines: a finding of two pipelines at one place is shown for
+// each.
+func TestCollapsePipelines(t *testing.T) {
+	f := lint.Finding{Rule: "unknown-input", Severity: lint.Warning, Message: "m", File: "t.yml", Line: 1, Col: 1}
+	prod, dev := f, f
+	prod.Pipeline, dev.Pipeline = "prod", "dev"
+	if got := collapse([]lint.Finding{prod, dev, dev}); len(got) != 2 || got[1].Where != " (and 1 more)" {
+		t.Errorf("got %+v", got)
 	}
 }

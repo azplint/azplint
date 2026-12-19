@@ -51,8 +51,9 @@ type Fetcher struct {
 	// place of its own (tests).
 	GitURL func(r template.RepositoryResource) string
 
-	github map[string]string // GitHubRepo's answers, by name in lower case
-	down   map[bool]error    // why git couldn't reach GitHub (true) or Org: not asked again
+	github map[string]string    // GitHubRepo's answers, by name in lower case
+	refs   map[string]refAnswer // ls-remote's answers, by URL and ref: asked once a run
+	down   map[bool]error       // why git couldn't reach GitHub (true) or Org: not asked again
 }
 
 // FetchError is a failure to get the files of a repository, such as git's:
@@ -251,6 +252,25 @@ func refName(ref string) string {
 // lsRemote returns the branch and the commit that ref names: "" is the default
 // branch, and a tag is its commit. An unknown ref gives the commit "".
 func (f *Fetcher) lsRemote(gitURL string, github bool, ref string) (branch, commit string, err error) {
+	key := gitURL + " " + ref
+	if a, ok := f.refs[key]; ok {
+		return a.branch, a.commit, a.err
+	}
+	branch, commit, err = f.askRef(gitURL, github, ref)
+	if f.refs == nil {
+		f.refs = map[string]refAnswer{}
+	}
+	f.refs[key] = refAnswer{branch, commit, err}
+	return branch, commit, err
+}
+
+// refAnswer is what ls-remote said of a ref.
+type refAnswer struct {
+	branch, commit string
+	err            error
+}
+
+func (f *Fetcher) askRef(gitURL string, github bool, ref string) (branch, commit string, err error) {
 	args := []string{"ls-remote", gitURL, ref}
 	if ref == "" {
 		args = []string{"ls-remote", "--symref", gitURL, "HEAD"}

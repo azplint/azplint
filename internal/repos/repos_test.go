@@ -137,6 +137,15 @@ func TestOpen(t *testing.T) {
 		t.Errorf("not from the cache: %v", err)
 	}
 
+	// A ref is asked for once a run: without git, it is the same commit.
+	t.Run("asked once", func(t *testing.T) {
+		t.Setenv("PATH", "")
+		r, err := f.Open(template.RepositoryResource{Alias: "s", Type: "git", Name: "shared", Ref: "main"})
+		if err != nil || r.Version != mainCommit {
+			t.Errorf("got %+v, %v", r, err)
+		}
+	})
+
 	// A repository that isn't there is an error, though its ref was read.
 	broken.NoCache = false
 	if _, err := broken.Open(template.RepositoryResource{Alias: "s", Type: "git", Name: "shared", Ref: "main"}); err == nil {
@@ -163,6 +172,7 @@ func TestOpen(t *testing.T) {
 	warnings = nil
 	down := broken
 	down.OrgDown = errors.New("the token isn't valid")
+	down.refs = nil // not those of broken
 	down.Warn = fallback.Warn
 	if r, err := down.Open(template.RepositoryResource{Alias: "s", Type: "git", Name: "shared", Ref: "main"}); err != nil || r.Version != mainCommit {
 		t.Errorf("organization down: got %+v, %v", r, err)

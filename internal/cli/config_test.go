@@ -116,3 +116,156 @@ func TestConfig(t *testing.T) {
 		})
 	}
 }
+
+// TestConfigPipelines: lint with no file lints the pipelines of the
+// configuration, each with its parameters and variables; a file given that is
+// one of them has them too.
+func TestConfigPipelines(t *testing.T) {
+	dir := t.TempDir()
+	write := func(name, text string) string { return writeFile(t, dir, name, text) }
+	if err := os.Mkdir(filepath.Join(dir, ".git"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	otherRepo := t.TempDir()
+	if err := os.Mkdir(filepath.Join(otherRepo, ".git"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	elsewhere := writeFile(t, otherRepo, "x.yml", "steps: []\n")
+	write(configFile, "variables: {Build.Reason: Manual}\npipelines:\n- ci.yml\n- file: deploy/release.yml\n  parameters: {env: prod}\n  variables: {Build.Reason: Schedule}\n")
+	write("ci.yml", "steps:\n- upload: x\n")
+	release := write("deploy/release.yml", "parameters: [{name: env, type: string}]\n"+
+		"steps:\n- script: ${{ parameters.env }} ${{ variables['Build.Reason'] }}\n- task: Bash@3\n  inputs: {scrpt: x}\n")
+	t.Chdir(dir)
+	tests := []struct {
+		name           string
+		args           []string
+		code           int
+		stdout, stderr string
+	}{
+		{"lint them", []string{"lint"}, exitOK, "ci.yml:2:3: warning: deprecated", ""},
+		{"lint them, the second too", []string{"lint"}, exitOK, "release.yml:5:", ""},
+		{"lint one of them", []string{"lint", release}, exitOK, "release.yml:5:", ""},
+		{"expand one of them", []string{"expand", release}, exitOK, "script: prod Schedule", ""},
+		{"a flag wins", []string{"expand", "-p", "env=test", release}, exitOK, "script: test Schedule", ""},
+		{"two repositories", []string{"lint", release, elsewhere}, exitFailed, "", "are in two repositories"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			var stdout, stderr strings.Builder
+			if code := run(tt.args, &stdout, &stderr); code != tt.code {
+				t.Errorf("exit code %d, want %d", code, tt.code)
+			}
+			checkOutput(t, "stdout", stdout.String(), tt.stdout)
+			checkOutput(t, "stderr", stderr.String(), tt.stderr)
+		})
+	}
+}
+
+func TestParsePipelines(t *testing.T) {
+	c, err := parseConfig([]byte("pipelines:\n- a.yml\n- file: b.yml\n  parameters: {p: 1}\n"))
+	if err != nil || len(c.Pipelines) != 2 || c.Pipelines[0].File != "a.yml" || c.Pipelines[1].params()["p"] != "1" {
+		t.Errorf("got %+v, %v", c, err)
+	}
+	for text, want := range map[string]string{
+		"pipelines:\n- parameters: {p: 1}\n":            "a pipeline without its file",
+		"pipelines:\n- file: a.yml\n  params: {p: 1}\n": "unknown key params",
+	} {
+		if _, err := parseConfig([]byte(text)); err == nil || !strings.Contains(err.Error(), want) {
+			t.Errorf("%q: got %v, want %q", text, err, want)
+		}
+	}
+}
+
+// writeFile writes text to name in dir, making its folders, and returns its
+// path.
+func writeFile(t *testing.T, dir, name, text string) string {
+	t.Helper()
+	path := filepath.Join(dir, filepath.FromSlash(name))
+	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(path, []byte(text), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	return path
+}
+
+// TestConfigPipelinesTwice: a pipeline listed twice, each time with a name,
+// is linted with each entry's parameters, and output names it; a listed
+// pipeline of another repository is refused.
+func TestConfigPipelinesTwice(t *testing.T) {
+	dir := t.TempDir()
+	if err := os.Mkdir(filepath.Join(dir, ".git"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	p := writeFile(t, dir, "p.yml", "parameters: [{name: env, values: [a]}, {name: regions, type: object, default: []}]\n"+
+		"steps:\n- script: ${{ parameters.env }} ${{ join(',', parameters.regions) }}\n- task: Bash@3\n  inputs: {scrpt: x}\n")
+	twice := writeFile(t, dir, "twice.yml", "pipelines:\n- {file: p.yml, name: a, parameters: {env: a, regions: &r [eu, us]}}\n- {file: p.yml, name: b, parameters: {env: b, regions: *r}}\n")
+	unnamed := writeFile(t, dir, "unnamed.yml", "pipelines: [p.yml, {file: p.yml, name: b}]\n")
+	other := t.TempDir()
+	if err := os.Mkdir(filepath.Join(other, ".git"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	writeFile(t, other, "x.yml", "steps: []\n")
+	elsewhere := writeFile(t, dir, "elsewhere.yml", "pipelines: [p.yml, "+filepath.ToSlash(filepath.Join(other, "x.yml"))+"]\n")
+	noGit := t.TempDir()
+	t.Chdir(dir)
+	for _, tt := range []struct {
+		name           string
+		args           []string
+		code           int
+		stdout, stderr string
+	}{
+		{"each with its parameters", []string{"lint", "--config", twice}, exitInvalid, "", "p.yml [b]: The 'env' parameter value 'b' is not a valid value."},
+		{"findings name it", []string{"lint", "--config", twice}, exitInvalid, "warning: unknown-input: [a] job", ""},
+		{"a file given lints both", []string{"lint", "--config", twice, p}, exitInvalid, "", "'b'"},
+		{"expand takes the first", []string{"expand", "--config", twice, p}, exitOK, "script: a eu,us", "listed 2 times in the configuration: it expands as a"},
+		{"--param with two", []string{"lint", "--config", twice, "-p", "env=a"}, exitFailed, "", "--param goes with one pipeline"},
+		{"listed twice without a name", []string{"lint", "--config", unnamed}, exitFailed, "", "p.yml is listed twice: give each a name"},
+		{"two repositories", []string{"lint", "--config", elsewhere}, exitFailed, "", "are in two repositories"},
+		{"expand by name", []string{"expand", "--config", twice, "--pipeline", "b"}, exitInvalid, "", "'b' is not a valid value"},
+		{"lint by name", []string{"lint", "--config", twice, "--pipeline", "a"}, exitOK, "warning: unknown-input: [a] job", ""},
+		{"json names it", []string{"lint", "--format", "json", "--config", twice, "--pipeline", "a"}, exitOK, `"pipeline": "a"`, ""},
+		{"sarif names it", []string{"lint", "--format", "sarif", "--config", twice, "--pipeline", "a"}, exitOK, `"pipeline": "a"`, ""},
+		{"by name and a file", []string{"lint", "--config", twice, "--pipeline", "a", p}, exitFailed, "", "give one or the other"},
+		{"no such name", []string{"lint", "--config", twice, "--pipeline", "c"}, exitFailed, "", "no pipeline named c (named: a, b)"},
+		{"expand two names", []string{"expand", "--config", twice, "--pipeline", "a,b"}, exitFailed, "", "expand reads one pipeline"},
+		{"no repository", []string{"lint", writeFile(t, noGit, "a/x.yml", "steps: []\n"), writeFile(t, noGit, "b/y.yml", "steps: []\n")}, exitOK, "", ""},
+		{"in one and in none", []string{"lint", writeFile(t, noGit, "c/z.yml", "steps: []\n"), p}, exitFailed, "", "are in two repositories"},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			var stdout, stderr strings.Builder
+			if code := run(tt.args, &stdout, &stderr); code != tt.code {
+				t.Errorf("exit code %d, want %d; stderr %q", code, tt.code, stderr.String())
+			}
+			if tt.stdout != "" {
+				checkOutput(t, "stdout", stdout.String(), tt.stdout)
+			}
+			if tt.stderr != "" {
+				checkOutput(t, "stderr", stderr.String(), tt.stderr)
+			}
+			if strings.Contains(stderr.String(), filepath.Join(dir, "p.yml")+" [") {
+				t.Errorf("the prefix names the file by its whole path: %q", stderr.String())
+			}
+		})
+	}
+}
+
+// TestParams: a parameter of the configuration is given as written: the keys
+// in their order, a number as it is, aliases resolved.
+func TestParams(t *testing.T) {
+	c, err := parseConfig([]byte("pipelines:\n- file: a.yml\n  parameters:\n    stages: {zeta: a, alpha: b}\n    version: 1.10\n    n: &n 3\n    m: *n\n    list: &l [x, y]\n- file: b.yml\n  parameters: {list: *l}\n"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	got := c.Pipelines[0].params()
+	want := map[string]string{"stages": "{zeta: a, alpha: b}\n", "version": "1.10", "n": "3", "m": "3", "list": "[x, y]\n"}
+	for name, value := range want {
+		if got[name] != value {
+			t.Errorf("%s: got %q, want %q", name, got[name], value)
+		}
+	}
+	if list := c.Pipelines[1].params()["list"]; list != want["list"] {
+		t.Errorf("an alias of another pipeline's: got %q", list)
+	}
+}

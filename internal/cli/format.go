@@ -78,18 +78,23 @@ func writeFormat(w io.Writer, format string, res lint.Result) error {
 			if f.Line > 0 {
 				place = fmt.Sprintf("%s:%d:%d", f.File, f.Line, f.Col)
 			}
-			fmt.Fprintf(b, "%s: %s\n", place, f)
+			fmt.Fprintf(b, "%s: %s: %s: %s\n", place, f.Severity, f.Rule, withWhere(f))
 		}
 	}
 	return b.Flush()
 }
 
-// withWhere is a finding's message after its where, if it has one.
+// withWhere is a finding's message after its pipeline and its where, if it
+// has them: [prod] job 'deploy': ...
 func withWhere(f lint.Finding) string {
-	if f.Where == "" {
+	where := f.Where
+	if f.Pipeline != "" {
+		where = strings.TrimSpace("[" + f.Pipeline + "] " + where)
+	}
+	if where == "" {
 		return f.Message
 	}
-	return f.Where + ": " + f.Message
+	return where + ": " + f.Message
 }
 
 // encode writes v as indented JSON, with < and > as they are.
@@ -134,12 +139,13 @@ type jsonFinding struct {
 	Rule       string `json:"rule"`
 	Where      string `json:"where,omitempty"`
 	Message    string `json:"message"`
+	Pipeline   string `json:"pipeline,omitempty"` // its name in the configuration
 }
 
 func toJSON(found []lint.Finding) []jsonFinding {
 	out := []jsonFinding{} // [], not null, when there are none
 	for _, f := range found {
-		out = append(out, jsonFinding{f.File, f.Repository, f.Line, f.Col, string(f.Severity), f.Rule, f.Where, f.Message})
+		out = append(out, jsonFinding{f.File, f.Repository, f.Line, f.Col, string(f.Severity), f.Rule, f.Where, f.Message, f.Pipeline})
 	}
 	return out
 }
@@ -173,6 +179,9 @@ func sarif(res lint.Result) any {
 			"level":     string(f.Severity),
 			"message":   m{"text": withWhere(f)},
 			"locations": []m{{"physicalLocation": loc}},
+		}
+		if f.Pipeline != "" {
+			r["properties"] = m{"pipeline": f.Pipeline}
 		}
 		results = append(results, r)
 	}

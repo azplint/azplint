@@ -38,6 +38,10 @@ type Finding struct {
 	// leaves it to the caller, which knows the repositories
 	// (template.Env.Alias).
 	Repository string
+	// Pipeline is the name the configuration gives the pipeline, "" if none:
+	// one file may be linted with two sets of parameters. Lint leaves it to
+	// the caller too.
+	Pipeline string
 }
 
 func (f Finding) String() string {
