@@ -45,11 +45,13 @@ dockers_v2:
     labels:
       org.opencontainers.image.source: https://github.com/azplint/azplint
     annotations:
-      "index,manifest:org.opencontainers.image.source": https://github.com/azplint/azplint
-      "index,manifest:org.opencontainers.image.description": Expand and lint Azure Pipelines YAML locally
-      "index,manifest:org.opencontainers.image.licenses": MIT
-      "index,manifest:org.opencontainers.image.version": "{{ .Version }}"
-      "index,manifest:org.opencontainers.image.revision": "{{ .FullCommit }}"
+      "manifest:org.opencontainers.image.source": https://github.com/azplint/azplint
+      "manifest:org.opencontainers.image.description": Expand and lint Azure Pipelines YAML locally
+      "manifest:org.opencontainers.image.licenses": MIT
+      "manifest:org.opencontainers.image.version": "{{ .Version }}"
+      "manifest:org.opencontainers.image.revision": "{{ .FullCommit }}"
+      "index:org.opencontainers.image.source": "{{ if not .IsSnapshot }}https://github.com/azplint/azplint{{ end }}"
+      "index:org.opencontainers.image.description": "{{ if not .IsSnapshot }}Expand and lint Azure Pipelines YAML locally{{ end }}"
 
 checksum:
   name_template: checksums.txt
