@@ -3,6 +3,7 @@ package lint
 import (
 	"fmt"
 	"regexp"
+	"slices"
 	"strings"
 	"unicode/utf16"
 
@@ -65,9 +66,29 @@ func (l *linter) dotted(v *yaml.Node, where string) {
 		src, fns = v.Value, expr.ConditionFunctions
 	}
 	if e, err := expr.Parse(src, expr.ParseOptions{NamedValues: dependencyNames, Functions: fns}); err == nil {
-		l.dottedPaths(e, func(msg string) {
-			l.add(v, Finding{Rule: "dotted-variable", Severity: Error, Where: where, Message: msg})
-		})
+		l.exprRules(v, e, where)
+	}
+}
+
+// exprRules reports dotted-variable and status-property in e, a condition or
+// a $[ ] parsed from v.
+func (l *linter) exprRules(v *yaml.Node, e *expr.Expression, where string) {
+	l.dottedPaths(e, func(msg string) {
+		l.add(v, Finding{Rule: "dotted-variable", Severity: Error, Where: where, Message: msg})
+	})
+	statusProperty(e, func(msg string) {
+		l.add(v, Finding{Rule: "status-property", Severity: Error, Where: where, Message: msg})
+	})
+}
+
+// statusProperty reports an access made on a status function's result: it
+// is null in a run, so succeeded().x skips the job, always()[0] too (run
+// 1068). The server takes it when expanding.
+func statusProperty(e *expr.Expression, report func(msg string)) {
+	for _, name := range e.AccessedCalls() {
+		if slices.Contains(statusFunctions, name) {
+			report(fmt.Sprintf("An access after %s() is always null: the function gives true or false, which has no properties or items, so the condition doesn't follow the status. Use %s() itself.", name, name))
+		}
 	}
 }
 

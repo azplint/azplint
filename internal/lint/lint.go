@@ -50,7 +50,7 @@ func (f Finding) String() string {
 // Rules are the rules lint has, as findings name them.
 var Rules = []string{"unknown-input", "input-type", "unknown-option", "unknown-dependency",
 	"env-shadowed", "readonly-variable", "condition-status", "deprecated", "deprecated-task", "ignore-comment",
-	"run-number", "dotted-variable", "env-macro", "pr-azure-repos"}
+	"run-number", "dotted-variable", "env-macro", "pr-azure-repos", "status-property"}
 
 // InvalidPipeline is the rule of a finding that is the server's error: it
 // would reject the pipeline. Lint doesn't find these, and they can't be
@@ -73,6 +73,7 @@ var RuleHelp = map[string]string{
 	"dotted-variable":    "variables.a.b, property syntax through a dot in a variable's name, which is always empty.",
 	"env-macro":          "A macro in the name of a step's env: the step gets no such variable.",
 	"pr-azure-repos":     "pr: in a repository on Azure Repos, where it starts no run: a branch policy does.",
+	"status-property":    "succeeded().x, an access after a status function, which is always null: the job is skipped.",
 	InvalidPipeline:      "An error for which the server rejects the pipeline, in its words.",
 }
 

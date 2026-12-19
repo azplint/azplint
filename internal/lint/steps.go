@@ -78,9 +78,13 @@ type variable struct {
 	value    *yaml.Node // as expanded; nil when not known before the run
 }
 
+// statusFunctions are the functions of a condition that give a status, true
+// or false.
+var statusFunctions = []string{"always", "canceled", "failed", "succeeded", "succeededOrFailed"}
+
 var (
 	setVariableRE = regexp.MustCompile(`(?i)##vso\[task\.setvariable\s+variable=([^;\]\s]+)`)
-	statusCallRE  = regexp.MustCompile(`(?i)\b(succeeded|failed|succeededOrFailed|always|canceled)\s*\(`)
+	statusCallRE  = regexp.MustCompile(`(?i)\b(` + strings.Join(statusFunctions, "|") + `)\s*\(`)
 )
 
 // stepRules checks every stage, job and step with the rules above and with

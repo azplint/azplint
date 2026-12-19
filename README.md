@@ -179,6 +179,7 @@ A finding is at the line and column where the YAML is written, also in a templat
 | `dotted-variable` | `variables.Build.SourceBranch`, property syntax through a dot in a variable's name, which is always empty; `variables['Build.SourceBranch']` works (from v0.3.0) | error |
 | `env-macro` | a macro in the name of a step's `env`: the step gets no such variable (from v0.3.0) | error |
 | `pr-azure-repos` | `pr:` in a pipeline whose git remote is on Azure Repos, where it starts no run: a branch policy does (from v0.3.0) | warning |
+| `status-property` | `succeeded().x` or `always()[0]`, an access after a status function in a condition: it is always null when the pipeline runs, so the job or step is skipped, `always` too (from v0.3.0) | error |
 | `ignore-comment` | an `azplint-ignore` comment naming something that isn't a rule | warning |
 
 Without `--org`, task inputs are checked against the tasks built into azplint, which may be older than the organization's, so they are warnings.
