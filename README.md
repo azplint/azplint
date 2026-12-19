@@ -87,6 +87,7 @@ stages:
 | Debian, Fedora, Alpine | the `.deb`, `.rpm` or `.apk` of a [release](https://github.com/azplint/azplint/releases/latest) |
 | Anywhere | the archive of a [release](https://github.com/azplint/azplint/releases/latest): one binary, nothing else |
 | With Go | `go install github.com/azplint/azplint@latest`: the binary goes to `$(go env GOPATH)/bin`, which must be in `PATH` |
+| Docker | `docker run --rm -v "$PWD:/src" -w /src ghcr.io/azplint/azplint azplint lint`: the image has no entrypoint, so the command starts with `azplint` (from v0.3.0) |
 
 To uninstall, use the same package manager, or delete the binary. With `--org`, azplint also keeps a cache: delete the `azplint` folder in `%LocalAppData%`, `~/Library/Caches` or `~/.cache`.
 
@@ -95,6 +96,8 @@ A release is built by GitHub Actions from its tag, and can't be changed once pub
 ```sh
 gh attestation verify azplint_0.1.0_linux_amd64.tar.gz -R azplint/azplint
 ```
+
+An image is attested the same way (from v0.3.0): `gh attestation verify oci://ghcr.io/azplint/azplint:0.3.0 -R azplint/azplint`.
 
 ## Usage
 
@@ -233,6 +236,19 @@ To lint, with the findings shown in the run's summary at their files and lines:
 ```
 
 The step fails on azplint's exit code, not on the issues it prints: an error issue alone leaves the step green. With `continueOnError: true` it ends as "succeeded with issues".
+
+A container job runs azplint from its image, with no Go to fetch (from v0.3.0):
+
+```yaml
+- job: lint
+  pool:
+    vmImage: ubuntu-latest
+  container: ghcr.io/azplint/azplint:0.3.0
+  steps:
+    - script: azplint lint --format azure azure-pipelines.yml
+```
+
+The image is tagged with each version and `latest`, for Linux on amd64 and arm64. It is Debian with git, since a container job needs bash and glibc.
 
 In GitHub Actions, the [azplint action](https://github.com/azplint/action) installs a release, checks its attestation and runs it. The findings are annotations on the pull request:
 
