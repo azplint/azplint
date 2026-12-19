@@ -110,6 +110,7 @@ func TestOpen(t *testing.T) {
 	}
 	broken := *f
 	broken.GitURL = func(template.RepositoryResource) string { return filepath.Join(dir, "none") }
+	broken.NoCache = true
 	_, err = broken.Open(template.RepositoryResource{Alias: "s", Type: "git", Name: "shared", Ref: "main"})
 	if _, ok := errors.AsType[template.ServerError](err); ok || err == nil {
 		t.Errorf("got %v, want git's error", err)
@@ -136,28 +137,44 @@ func TestOpen(t *testing.T) {
 		t.Errorf("not from the cache: %v", err)
 	}
 
-	// Offline, a ref is the commit it named when it was last read.
+	// A repository that isn't there is an error, though its ref was read.
+	broken.NoCache = false
+	if _, err := broken.Open(template.RepositoryResource{Alias: "s", Type: "git", Name: "shared", Ref: "main"}); err == nil {
+		t.Error("no error for a repository that isn't there")
+	}
+
+	// When git can't reach the host, a ref is the commit it named when it
+	// was last read.
 	var warnings []string
-	offline := broken
-	offline.Offline = true
-	offline.Warn = func(s string) { warnings = append(warnings, s) }
-	r, err = offline.Open(template.RepositoryResource{Alias: "s", Type: "git", Name: "shared", Ref: "main"})
+	fallback := broken
+	fallback.GitURL = func(template.RepositoryResource) string { return "http://127.0.0.1:1/shared.git" }
+	fallback.Warn = func(s string) { warnings = append(warnings, s) }
+	r, err = fallback.Open(template.RepositoryResource{Alias: "s", Type: "git", Name: "shared", Ref: "main"})
 	if err != nil {
 		t.Fatal(err)
 	}
 	if r.Version != mainCommit || r.Branch != "refs/heads/main" {
-		t.Errorf("offline: got %+v", r)
+		t.Errorf("fallback: got %+v", r)
 	}
-	if len(warnings) != 1 || !strings.Contains(warnings[0], "at refs/heads/main is commit "+mainCommit) {
+	if len(warnings) != 1 || !strings.Contains(warnings[0], "at refs/heads/main is commit "+mainCommit) || !strings.Contains(warnings[0], "git couldn't ask") {
 		t.Errorf("warnings %q", warnings)
 	}
-	for ref, want := range map[string]string{
-		"never":                 "refs/heads/never was never fetched",
-		strings.Repeat("4", 40): "commit 4444444444444444444444444444444444444444 of shared was never fetched",
-	} {
-		_, err := offline.Open(template.RepositoryResource{Alias: "s", Type: "git", Name: "shared", Ref: ref})
-		if _, ok := errors.AsType[*FetchError](err); !ok || !strings.Contains(err.Error(), want) {
-			t.Errorf("offline, %s: got %v, want %q in it", ref, err, want)
+	// When the organization couldn't be asked, git doesn't ask it either.
+	warnings = nil
+	down := broken
+	down.OrgDown = errors.New("the token isn't valid")
+	down.Warn = fallback.Warn
+	if r, err := down.Open(template.RepositoryResource{Alias: "s", Type: "git", Name: "shared", Ref: "main"}); err != nil || r.Version != mainCommit {
+		t.Errorf("organization down: got %+v, %v", r, err)
+	}
+	if len(warnings) != 1 || !strings.Contains(warnings[0], "the token isn't valid") {
+		t.Errorf("organization down: warnings %q", warnings)
+	}
+	// A ref never read, and a commit never fetched, are git's errors.
+	for _, ref := range []string{"never", strings.Repeat("4", 40)} {
+		_, err := fallback.Open(template.RepositoryResource{Alias: "s", Type: "git", Name: "shared", Ref: ref})
+		if _, ok := errors.AsType[*FetchError](err); !ok {
+			t.Errorf("fallback, %s: got %v, want git's error", ref, err)
 		}
 	}
 }
@@ -170,9 +187,11 @@ func TestSafeName(t *testing.T) {
 	}
 }
 
-// TestGitHubRepoOffline: offline, the answer is the one kept.
-func TestGitHubRepoOffline(t *testing.T) {
-	f := &Fetcher{Cache: t.TempDir(), Offline: true}
+// TestGitHubRepoKept: when git can't ask, here for want of git, the answer is
+// the one kept, unless NoCache.
+func TestGitHubRepoKept(t *testing.T) {
+	t.Setenv("PATH", "")
+	f := &Fetcher{Cache: t.TempDir()}
 	if _, err := f.GitHubRepo("a/kept", ""); err == nil {
 		t.Error("no error for a repository never read")
 	}
@@ -189,6 +208,30 @@ func TestGitHubRepoOffline(t *testing.T) {
 	for name, want := range map[string]string{"a/kept": "", "a/gone": "Not Found"} {
 		if got, err := f.GitHubRepo(name, ""); err != nil || got != want {
 			t.Errorf("%s: got %q, %v; want %q", name, got, err, want)
+		}
+	}
+	f.github, f.NoCache = nil, true
+	if _, err := f.GitHubRepo("a/kept", ""); err == nil {
+		t.Error("NoCache: no error without git")
+	}
+}
+
+// TestCannotReach: git couldn't reach the host, as opposed to an answer about
+// the repository.
+func TestCannotReach(t *testing.T) {
+	for _, tt := range []struct {
+		err  error
+		want bool
+	}{
+		{errors.New("exec: git: not found"), true},
+		{&gitError{"ls-remote", "fatal: unable to access 'https://h/r/': Could not resolve host: h"}, true},
+		{&gitError{"ls-remote", "fatal: unable to access 'https://h/r/': The requested URL returned error: 502"}, true},
+		{&gitError{"ls-remote", "fatal: unable to access 'https://h/r/': The requested URL returned error: 407"}, true},
+		{&gitError{"ls-remote", "fatal: unable to access 'https://h/r/': The requested URL returned error: 403"}, false},
+		{&gitError{"ls-remote", "remote: Repository not found.\nfatal: repository 'https://h/r/' not found"}, false},
+	} {
+		if got := cannotReach(tt.err); got != tt.want {
+			t.Errorf("%v: %v, want %v", tt.err, got, tt.want)
 		}
 	}
 }

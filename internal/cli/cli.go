@@ -15,6 +15,7 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/spf13/cobra"
 	"go.yaml.in/yaml/v3"
@@ -142,7 +143,7 @@ func pipelineCommand(name, short, long string, code *int, act func(o options, st
 			orgOfFile := o.org == "" && o.project == "" && c.Org != ""
 			// A new o, not =: the o of the flags stays as they gave it.
 			o := withConfig(o, c)
-			if orgOfFile && !o.offline && os.Getenv("AZURE_DEVOPS_TOKEN") == "" {
+			if orgOfFile && os.Getenv("AZURE_DEVOPS_TOKEN") == "" {
 				// As for a contributor, or a pull request from a fork,
 				// which has no secrets.
 				fmt.Fprintln(cmd.ErrOrStderr(), "warning: AZURE_DEVOPS_TOKEN isn't set: the organization of the configuration isn't checked")
@@ -151,8 +152,11 @@ func pipelineCommand(name, short, long string, code *int, act func(o options, st
 			if (o.org == "") != (o.project == "") {
 				return errors.New("--org and --project go together")
 			}
-			if o.offline && o.org == "" {
-				return errors.New("--offline goes with --org")
+			if o.noCache && o.org == "" {
+				if orgOfFile {
+					return errors.New("--no-cache needs AZURE_DEVOPS_TOKEN")
+				}
+				return errors.New("--no-cache goes with --org")
 			}
 			o.variables = withDefaults(o.variables)
 			*code = act(o, cmd.OutOrStdout(), cmd.ErrOrStderr())
@@ -169,8 +173,9 @@ func pipelineCommand(name, short, long string, code *int, act func(o options, st
 	flags.StringVar(&o.org, "org", "", "the organization, a `URL` such as https://dev.azure.com/name, to check\n"+
 		"against its tasks and what its project has; the token is AZURE_DEVOPS_TOKEN")
 	flags.StringVar(&o.project, "project", "", "the `name` of the pipeline's project, with --org")
-	flags.BoolVar(&o.offline, "offline", false, "with --org, ask nothing: check against what was fetched before,\n"+
-		"and read a repository at the commit its ref named then; no token needed")
+	flags.BoolVar(&o.noCache, "no-cache", false, "with --org, ask for everything: by default the task list is\n"+
+		"taken from the cache for a day, and when the organization or git can't\n"+
+		"be asked, what was fetched before is used, with a warning")
 	flags.StringVar(&o.root, "root", "", "the `folder` of the pipeline's repository, where templates are read from;\n"+
 		"by default the nearest folder above the file with .git, else the file's own")
 	flags.StringVar(&o.config, "config", "", "the configuration `file`; by default "+configFile+" in the repository's folder,\n"+
@@ -256,7 +261,7 @@ type options struct {
 	params, variables map[string]string
 	repos             map[string]string // folders, by alias
 	org, project      string
-	offline           bool
+	noCache           bool
 	root              string   // "" to find it
 	config            string   // the configuration's file; "" to find it
 	tasks             []string // tasks of extensions, from the configuration
@@ -359,7 +364,7 @@ func expandFile(o options, stderr io.Writer) (*expanded, int) {
 	}
 	if o.org != "" {
 		var err error
-		if fetcher, err = fromOrganization(env, o.org, o.project, repoRoot, o.offline, warn); err != nil {
+		if fetcher, err = fromOrganization(env, o.org, o.project, repoRoot, o.noCache, warn); err != nil {
 			fmt.Fprintln(stderr, "azplint:", err)
 			return nil, exitFailed
 		}
@@ -378,8 +383,9 @@ var userCacheDir = os.UserCacheDir
 // those of its extensions, what its project has, and the variables that
 // depend on it, also of the repository at root if it is the organization's.
 // It returns what fetches the repositories of the organization and GitHub.
-// Offline, all of it is what the cache kept, and warn is told when it was had.
-func fromOrganization(env *template.Env, org, project, root string, offline bool, warn func(string)) (*repos.Fetcher, error) {
+// What can't be asked for is what the cache kept, unless noCache, and warn is
+// told why and when it was had.
+func fromOrganization(env *template.Env, org, project, root string, noCache bool, warn func(string)) (*repos.Fetcher, error) {
 	org = strings.TrimSuffix(org, "/")
 	dir, err := userCacheDir()
 	if err != nil {
@@ -388,7 +394,7 @@ func fromOrganization(env *template.Env, org, project, root string, offline bool
 	dir = filepath.Join(dir, "azplint")
 	token := os.Getenv("AZURE_DEVOPS_TOKEN")
 	var client *azdo.Client
-	if offline {
+	if token == "" && !noCache {
 		client, err = azdo.Offline(org, project)
 	} else {
 		client, err = azdo.New(org, project, token)
@@ -397,7 +403,8 @@ func fromOrganization(env *template.Env, org, project, root string, offline bool
 		return nil, err
 	}
 	client.Cache = filepath.Join(dir, "answers")
-	versions, err := client.Tasks(true)
+	client.NoCache = noCache
+	versions, kept, err := client.Tasks(true, 24*time.Hour) // they change seldom, and the list is large
 	if err != nil {
 		return nil, err
 	}
@@ -450,16 +457,31 @@ func fromOrganization(env *template.Env, org, project, root string, offline bool
 		}
 	}
 	env.Tasks = tasks.NewList(versions)
-	if offline {
-		warn("--offline: what the organization has is as fetched " + cache.When(client.Fetched))
+	if kept && client.Unreachable == nil {
+		// For a task not in the list, such as of an extension installed
+		// since; a list of the last minutes is taken as it is.
+		env.Tasks.Fresh = func() []tasks.Version {
+			versions, _, err := client.Tasks(true, 10*time.Minute)
+			if client.Unreachable != nil {
+				warn(fmt.Sprintf("the organization couldn't be asked again for its tasks (%v)", client.Unreachable))
+			}
+			if err != nil || client.Unreachable != nil {
+				return nil
+			}
+			return versions
+		}
+	}
+	if client.Unreachable != nil && !client.Fetched.IsZero() {
+		warn(fmt.Sprintf("the organization couldn't be asked (%v): what it has is as fetched %s", client.Unreachable, cache.When(client.Fetched)))
 	}
 	fetcher := &repos.Fetcher{
 		Org:     org,
 		Project: cmp.Or(env.Organization.Project, project), // the name as given, without its scope
 		Token:   token,
 		Cache:   dir,
-		Offline: offline,
+		NoCache: noCache,
 		Warn:    warn,
+		OrgDown: client.Unreachable,
 	}
 	env.Organization.GitHubRepo = fetcher.GitHubRepo
 	return fetcher, nil

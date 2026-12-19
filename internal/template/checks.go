@@ -4,6 +4,7 @@ import (
 	"cmp"
 	"crypto/rand"
 	"encoding/hex"
+	"errors"
 	"fmt"
 	"regexp"
 	"slices"
@@ -138,6 +139,14 @@ func (env *Env) checkTask(step *yaml.Node, job, name string, server bool) (tasks
 // findTask finds the task a step asks for. The server knows major versions
 // only: no task has the version 2.0.0.
 func (env *Env) findTask(task, job, step string) (tasks.Version, error) {
+	v, err := env.lookTask(task, job, step)
+	if _, missing := errors.AsType[ServerError](err); missing && env.Tasks != nil && env.Tasks.Refresh() {
+		return env.lookTask(task, job, step)
+	}
+	return v, err
+}
+
+func (env *Env) lookTask(task, job, step string) (tasks.Version, error) {
 	name, version, _ := strings.Cut(task, "@")
 	list := env.Tasks
 	if list == nil {

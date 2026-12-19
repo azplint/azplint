@@ -101,6 +101,7 @@ func TestConfig(t *testing.T) {
 		{"lint with it", []string{"lint", pipeline}, exitOK, "warning: deprecated", ""},
 		{"another configuration", []string{"lint", "--config", other, "--repo", "shared=" + filepath.Join(dir, "templates"), pipeline}, exitOK, "", "warning: A task is missing"},
 		{"its organization without a token", []string{"expand", "--config", withOrg, "--repo", "shared=" + filepath.Join(dir, "templates"), pipeline}, exitOK, "task: FromExtension@1", "AZURE_DEVOPS_TOKEN isn't set"},
+		{"its organization, --no-cache without a token", []string{"expand", "--config", withOrg, "--no-cache", pipeline}, exitFailed, "", "--no-cache needs AZURE_DEVOPS_TOKEN"},
 		{"no such configuration", []string{"lint", "--config", filepath.Join(dir, "none.yml"), pipeline}, exitFailed, "", "none.yml"},
 		{"a mistake in it", []string{"lint", "--config", bad, pipeline}, exitFailed, "", "bad.yml: line 1: unknown key disabled"},
 	}

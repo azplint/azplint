@@ -8,7 +8,8 @@
 // neither on the command line nor in a file.
 //
 // A ref is read again on every run, so a branch that moved is read at its new
-// commit, as the server reads it. Offline, the commit it named last is read.
+// commit, as the server reads it. When git can't ask, the commit it named last
+// is read, unless NoCache.
 package repos
 
 import (
@@ -37,16 +38,21 @@ type Fetcher struct {
 	Token   string // for Org's host
 	Cache   string // the directory the files are kept in
 
-	// Offline, the files are those of the cache, at the commit a ref named
-	// when it was last read, and Warn is told which.
-	Offline bool
+	// NoCache: a ref is always asked for. Otherwise, when git can't ask
+	// (no network, the host down), a ref is the commit it named when last
+	// read, and Warn is told which.
+	NoCache bool
 	Warn    func(string)
+	// OrgDown, if set, is why the organization couldn't be asked, such as
+	// a token that isn't valid: git doesn't ask it either.
+	OrgDown error
 
 	// GitURL, if set, gives the address git fetches a repository from, in
 	// place of its own (tests).
 	GitURL func(r template.RepositoryResource) string
 
 	github map[string]string // GitHubRepo's answers, by name in lower case
+	down   map[bool]error    // why git couldn't reach GitHub (true) or Org: not asked again
 }
 
 // FetchError is a failure to get the files of a repository, such as git's:
@@ -104,34 +110,30 @@ func (f *Fetcher) Open(r template.RepositoryResource) (*template.Repository, err
 		noCommit = noRef
 	}
 	branch, commit := ref, strings.ToLower(ref) // a commit is its own branch in messages
-	switch {
-	case isCommit(ref):
-	case f.Offline:
-		last, ok := readRefs(dir)[ref]
-		if !ok {
-			return nil, &FetchError{r.Alias, fmt.Errorf("%s at %s was never fetched: run once without --offline", r.Name, refName(ref))}
-		}
-		branch, commit = last.Branch, last.Commit
-		if f.Warn != nil {
-			f.Warn(fmt.Sprintf("--offline: repository %s (%s) at %s is commit %s, as fetched %s",
-				r.Alias, r.Name, refName(ref), commit, cache.When(last.Time)))
-		}
-	default:
+	asked := false
+	if !isCommit(ref) {
 		var err error
 		branch, commit, err = f.lsRemote(gitURL, github, ref)
-		switch {
-		case err != nil:
-			return nil, &FetchError{r.Alias, err}
-		case commit == "":
+		asked = err == nil
+		if err != nil {
+			last, kept := readRefs(dir)[ref]
+			// Not for an answer about the repository, such as that it
+			// isn't there.
+			if f.NoCache || !kept || !cannotReach(err) {
+				return nil, &FetchError{r.Alias, err}
+			}
+			branch, commit = last.Branch, last.Commit
+			if f.Warn != nil {
+				f.Warn(fmt.Sprintf("repository %s (%s) at %s is commit %s, as fetched %s: git couldn't ask (%v)",
+					r.Alias, r.Name, refName(ref), commit, cache.When(last.Time), err))
+			}
+		} else if commit == "" {
 			return nil, noRef
 		}
 	}
 
 	files := filepath.Join(dir, commit) // a commit's files never change
 	if _, statErr := os.Stat(files); statErr != nil {
-		if f.Offline {
-			return nil, &FetchError{r.Alias, fmt.Errorf("commit %s of %s was never fetched: run once without --offline", commit, r.Name)}
-		}
 		err := f.fetch(gitURL, github, commit, dir, files)
 		switch {
 		case err != nil && isCommit(ref) && notOnServer(err):
@@ -140,11 +142,24 @@ func (f *Fetcher) Open(r template.RepositoryResource) (*template.Repository, err
 			return nil, &FetchError{r.Alias, err}
 		}
 	}
-	if !isCommit(ref) && !f.Offline {
-		// Once its files are had, so offline it is a commit the cache has.
+	if asked {
+		// Once its files are had, so the commit kept is one the cache has.
 		writeRefs(dir, ref, branch, commit)
 	}
 	return &template.Repository{Files: os.DirFS(files), URL: address, Branch: branch, Version: commit, GitHub: github}, nil
+}
+
+// cannotReach reports whether git couldn't reach the host at all, such as
+// with no network, a proxy or the service down, or couldn't run: not an
+// answer about the repository.
+func cannotReach(err error) bool {
+	e, ok := errors.AsType[*gitError](err)
+	if !ok {
+		return true
+	}
+	_, status, answered := strings.Cut(e.stderr, "The requested URL returned error: ")
+	return strings.Contains(e.stderr, "unable to access") &&
+		(!answered || strings.HasPrefix(status, "5") || strings.HasPrefix(status, "407"))
 }
 
 // notOnServer reports whether git failed to fetch a commit because the
@@ -164,7 +179,7 @@ func notOnServer(err error) bool {
 // endpoint, and azplint with the user's access, which may differ.
 // The server asks it more than once; git is asked once.
 //
-// The answer is kept in the cache, for Offline.
+// The answer is kept in the cache, for when git can't ask.
 func (f *Fetcher) GitHubRepo(name, endpoint string) (string, error) {
 	key := strings.ToLower(name)
 	if answer, ok := f.github[key]; ok {
@@ -172,20 +187,21 @@ func (f *Fetcher) GitHubRepo(name, endpoint string) (string, error) {
 	}
 	kept := filepath.Join(f.Cache, "github.com", safeName(name), "answer") // empty if found
 	answer := ""
-	if f.Offline {
-		data, err := os.ReadFile(kept)
-		if err != nil {
-			return "", &FetchError{name, errors.New("never read: run once without --offline")}
+	_, err := f.git("", true, "ls-remote", "https://github.com/"+name+".git", "HEAD")
+	if err != nil && !cannotReach(err) {
+		answer, err = "Not Found", nil
+	}
+	if err == nil {
+		_ = cache.Write(kept, []byte(answer)) // failing costs a fallback only
+	} else {
+		data, readErr := os.ReadFile(kept)
+		if f.NoCache || readErr != nil {
+			return "", &FetchError{name, err}
 		}
 		answer = string(data)
-	} else {
-		_, err := f.git("", true, "ls-remote", "https://github.com/"+name+".git", "HEAD")
-		if _, ok := errors.AsType[*gitError](err); ok {
-			answer = "Not Found"
-		} else if err != nil {
-			return "", &FetchError{name, err} // such as no git
+		if f.Warn != nil {
+			f.Warn(fmt.Sprintf("repository %s on GitHub: as read before, since git couldn't ask (%v)", name, err))
 		}
-		_ = cache.Write(kept, []byte(answer)) // failing costs Offline only
 	}
 	if f.github == nil {
 		f.github = map[string]string{}
@@ -215,7 +231,7 @@ func readRefs(dir string) map[string]refEntry {
 	return refs
 }
 
-// writeRefs records what ref names now. Failing to costs Offline only.
+// writeRefs records what ref names now. Failing to costs a fallback only.
 func writeRefs(dir, ref, branch, commit string) {
 	refs := readRefs(dir)
 	refs[ref] = refEntry{Branch: branch, Commit: commit, Time: time.Now().UTC()}
@@ -293,10 +309,30 @@ func (f *Fetcher) fetch(gitURL string, github bool, commit, dir, files string) e
 }
 
 // git runs git in dir, never asking anything, and returns what it prints.
+// Once git couldn't reach a host, it isn't run for that host again.
 func (f *Fetcher) git(dir string, github bool, args ...string) (string, error) {
+	down := f.down[github]
+	if !github && down == nil {
+		down = f.OrgDown
+	}
+	if down != nil {
+		return "", down
+	}
+	out, err := f.runGit(dir, github, args...)
+	if err != nil && cannotReach(err) {
+		if f.down == nil {
+			f.down = map[bool]error{}
+		}
+		f.down[github] = err
+	}
+	return out, err
+}
+
+func (f *Fetcher) runGit(dir string, github bool, args ...string) (string, error) {
 	cmd := exec.Command("git", args...)
 	cmd.Dir = dir
-	env := append(os.Environ(), "GIT_TERMINAL_PROMPT=0", "GCM_INTERACTIVE=never")
+	// LC_ALL=C: git's messages are matched in English.
+	env := append(os.Environ(), "GIT_TERMINAL_PROMPT=0", "GCM_INTERACTIVE=never", "LC_ALL=C")
 	if os.Getenv("GIT_SSH_COMMAND") == "" {
 		env = append(env, "GIT_SSH_COMMAND=ssh -o BatchMode=yes") // ssh asks nothing either
 	}

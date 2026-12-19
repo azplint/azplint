@@ -9,6 +9,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 )
@@ -228,15 +229,42 @@ func TestOrganization(t *testing.T) {
 		{"no project", []string{"expand", "--org", org, project}, exitFailed, "", "go together"},
 		{"unknown project", []string{"expand", "--org", org, "--project", "none", project}, exitFailed, "", "azplint:"},
 		{"http", []string{"expand", "--org", "http://dev.azure.com/x", "--project", "web", project}, exitFailed, "", "https only"},
-		// After the ones above: offline, the answers are those they had.
-		{"offline", []string{"expand", "--org", org, "--project", "web", "--offline", extension}, exitOK, "task: FromExtension@1", "--offline: what the organization has is as fetched"},
-		{"offline, never fetched", []string{"expand", "--org", org, "--project", "other", "--offline", project}, exitFailed, "", "was never fetched: run once without --offline"},
-		{"offline without --org", []string{"expand", "--offline", project}, exitFailed, "", "--offline goes with --org"},
+		{"no cache without --org", []string{"expand", "--no-cache", project}, exitFailed, "", "--no-cache goes with --org"},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			var stdout, stderr strings.Builder
 			if code := run(tt.args, &stdout, &stderr); code != tt.code {
+				t.Errorf("exit code %d, want %d", code, tt.code)
+			}
+			checkOutput(t, "stdout", stdout.String(), tt.stdout)
+			checkOutput(t, "stderr", stderr.String(), tt.stderr)
+		})
+	}
+
+	// After the ones above: when the organization can't be asked, the
+	// answers are those they had, unless --no-cache.
+	s.Close()
+	for _, tt := range []struct {
+		name, token    string
+		args           []string
+		code           int
+		stdout, stderr string
+	}{
+		{"no network", "secret", []string{extension}, exitOK, "task: FromExtension@1", "warning: the organization couldn't be asked ("},
+		{"no token", "", []string{extension}, exitOK, "task: FromExtension@1", "the organization couldn't be asked (AZURE_DEVOPS_TOKEN isn't set): what it has is as fetched"},
+		{"never fetched", "", []string{"--project", "other", project}, exitFailed, "", "was never fetched, and the organization can't be asked"},
+		{"no network, --no-cache", "secret", []string{"--no-cache", extension}, exitFailed, "", "azplint:"},
+		{"no token, --no-cache", "", []string{"--no-cache", extension}, exitFailed, "", "no token: set AZURE_DEVOPS_TOKEN"},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Setenv("AZURE_DEVOPS_TOKEN", tt.token)
+			args := append([]string{"expand", "--org", org}, tt.args...)
+			if !slices.Contains(tt.args, "--project") {
+				args = append(args, "--project", "web")
+			}
+			var stdout, stderr strings.Builder
+			if code := run(args, &stdout, &stderr); code != tt.code {
 				t.Errorf("exit code %d, want %d", code, tt.code)
 			}
 			checkOutput(t, "stdout", stdout.String(), tt.stdout)
@@ -282,6 +310,7 @@ func TestPartialScopes(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			withCache(t) // a token of its own: not the task list another's run kept
 			t.Setenv("AZURE_DEVOPS_TOKEN", tt.token)
 			var stdout, stderr strings.Builder
 			if code := run([]string{"expand", "--org", org, "--project", "web", tt.file}, &stdout, &stderr); code != tt.code {

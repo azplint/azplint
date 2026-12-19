@@ -43,16 +43,38 @@ func (l *linter) inputs(step *yaml.Node, where string) {
 		source = "from the organization's tasks"
 	}
 	checked := fmt.Sprintf("(%s@%d, %s.)", def.Name, def.Major, source)
+	// The list may be older than the task: before a finding, it is asked
+	// for again, once.
+	refreshed := func() bool {
+		if !l.tasks.Refresh() {
+			return false
+		}
+		_, fresh := l.task(step)
+		if fresh != nil {
+			def = fresh
+		}
+		return fresh != nil
+	}
 	for i := 0; i+1 < len(inputs.Content); i += 2 {
 		key, value := inputs.Content[i], inputs.Content[i+1]
 		in := declared(def, key.Value)
+		if in == nil && refreshed() {
+			in = declared(def, key.Value)
+		}
 		if in == nil {
 			msg := withSuggestion(fmt.Sprintf("%s has no input '%s'", task.Value, key.Value), key.Value, inputNames(def))
 			l.add(key, Finding{Rule: "unknown-input", Severity: severity(l.sure), Where: where,
 				Message: msg + " The agent never passes it to the task. " + checked})
 			continue
 		}
-		if rule, certain, msg := checkValue(def, in, value); rule != "" {
+		rule, certain, msg := checkValue(def, in, value)
+		if rule != "" && refreshed() {
+			if in = declared(def, key.Value); in == nil {
+				continue // gone from the task since
+			}
+			rule, certain, msg = checkValue(def, in, value)
+		}
+		if rule != "" {
 			l.add(value, Finding{Rule: rule, Severity: severity(certain && l.sure), Where: where,
 				Message: fmt.Sprintf("%s input '%s' %s %s", task.Value, key.Value, msg, checked)})
 		}

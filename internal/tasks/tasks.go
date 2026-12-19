@@ -61,6 +61,25 @@ type Input struct {
 type List struct {
 	ids      map[string]string // by name in lower case; "" if tasks share it
 	versions map[string][]Version
+	// Fresh, if set, gives the versions as they are now, for a list that
+	// may be old, or nil if it can't. Refresh calls it once.
+	Fresh func() []Version
+}
+
+// Refresh makes the list the versions Fresh gives, once, and reports whether
+// it did.
+func (l *List) Refresh() bool {
+	if l.Fresh == nil { // Builtin's too, which is shared
+		return false
+	}
+	fresh := l.Fresh
+	l.Fresh = nil
+	versions := fresh()
+	if versions == nil {
+		return false
+	}
+	*l = *NewList(versions)
+	return true
 }
 
 //go:embed tasks.json
