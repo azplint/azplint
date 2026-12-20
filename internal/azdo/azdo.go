@@ -517,7 +517,7 @@ func (c *Client) cacheFile(address string) string {
 // recent gives the answer kept for path while it is younger than age, if the
 // cache may be used.
 func (c *Client) recent(path string, age time.Duration) (answer, bool) {
-	if c.NoCache || c.http == nil || c.Cache == "" {
+	if age <= 0 || c.NoCache || c.http == nil || c.Cache == "" {
 		return answer{}, false
 	}
 	a, err := c.kept(c.address(path, ""))

@@ -452,3 +452,19 @@ func TestYAMLSchema(t *testing.T) {
 		t.Errorf("got %q, %v", got, err)
 	}
 }
+
+// TestAgeZero: age 0 asks, even for an answer kept with no age, as a coarse
+// clock (Windows) gives one kept this very moment.
+func TestAgeZero(t *testing.T) {
+	s := server(t)
+	defer s.Close()
+	c := cachedClient(t, s.URL, t.TempDir())
+	const path = "/_apis/distributedtask/tasks"
+	c.keep(c.address(path, ""), answer{Body: `{"value": []}`, Time: time.Now().Add(time.Minute)})
+	if _, kept := c.recent(path, 0); kept {
+		t.Error("age 0 takes the cache")
+	}
+	if got, kept, err := c.Tasks(false, 0); err != nil || kept || len(got) == 0 {
+		t.Errorf("%d tasks, kept %v, %v: want them asked for", len(got), kept, err)
+	}
+}
