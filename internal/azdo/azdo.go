@@ -275,6 +275,13 @@ func (c *Client) environments(project string) (map[string][]string, error) {
 	return all, nil
 }
 
+// YAMLSchema returns the JSON schema of pipelines that the organization
+// serves.
+func (c *Client) YAMLSchema() ([]byte, error) {
+	a, err := c.request("/_apis/distributedtask/yamlschema", "")
+	return []byte(a.Body), err
+}
+
 // connectionData answers every valid token, whatever its scopes, so an empty
 // 401 there means the token isn't valid (probed 2026-12-20).
 const connectionData = "/_apis/connectionData"

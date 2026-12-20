@@ -1,0 +1,696 @@
+deprecated jobsTemplate.phases: This option is deprecated, use `jobs` instead
+deprecated phase: This option is deprecated, use `job` (inside `jobs`) instead
+deprecated phaseQueueTarget: This option is deprecated, use `pool` under `jobs` instead
+deprecated phases: This option is deprecated, use `jobs` instead
+deprecated phase{phase}.queue: This option is deprecated, use pool instead
+deprecated phase{phase}.server: This option is deprecated, use pool:server instead
+deprecated pipeline.phases: This option is deprecated, use `jobs` instead
+deprecated pipeline.queue: This option is deprecated, use pool instead
+deprecated pipeline.server: This option is deprecated, use pool:server instead
+deprecated pipeline: This option is deprecated, use `job` (inside `jobs`) instead
+deprecated pipelineAnyBase.phases: This option is deprecated, use `jobs` instead
+deprecated pipelineAnyBase.queue: This option is deprecated, use pool instead
+deprecated pipelineAnyBase.server: This option is deprecated, use pool:server instead
+deprecated pipelinePR.phases: This option is deprecated, use `jobs` instead
+deprecated pipelinePR.queue: This option is deprecated, use pool instead
+deprecated pipelinePR.server: This option is deprecated, use pool:server instead
+deprecated pipelineParameters.phases: This option is deprecated, use `jobs` instead
+deprecated pipelineParameters.queue: This option is deprecated, use pool instead
+deprecated pipelineParameters.server: This option is deprecated, use pool:server instead
+deprecated pipelineSchedules.phases: This option is deprecated, use `jobs` instead
+deprecated pipelineSchedules.queue: This option is deprecated, use pool instead
+deprecated pipelineSchedules.server: This option is deprecated, use pool:server instead
+deprecated pipelineTrigger.phases: This option is deprecated, use `jobs` instead
+deprecated pipelineTrigger.queue: This option is deprecated, use pool instead
+deprecated pipelineTrigger.server: This option is deprecated, use pool:server instead
+deprecated repositoryResource{repository}.checkoutOptions: This location is deprecated, `checkoutOptions` should be a peer of the `repository` keyword
+deprecated step{upload}.upload: This option is deprecated, use `publish` instead
+enum boolean = false
+enum boolean = n
+enum boolean = no
+enum boolean = off
+enum boolean = on
+enum boolean = true
+enum boolean = y
+enum boolean = yes
+enum buildResourceTrigger = none
+enum buildResourceTrigger = true
+enum checkType = productionReadinessPolicy
+enum containerArtifactType = ACR
+enum containerResourceTrigger = none
+enum containerResourceTrigger = true
+enum jobWorkspace.clean = all
+enum jobWorkspace.clean = outputs
+enum jobWorkspace.clean = resources
+enum legacyRepoResourceAlias = self
+enum legacyResource{repo}.clean = false
+enum legacyResource{repo}.clean = true
+enum lockBehavior = runLatest
+enum lockBehavior = sequential
+enum packageResourceTrigger = none
+enum packageResourceTrigger = true
+enum phaseTargetWorkspace.clean = all
+enum phaseTargetWorkspace.clean = outputs
+enum phaseTargetWorkspace.clean = resources
+enum pipelineResourceTrigger = none
+enum pipelineResourceTrigger = true
+enum pipelineTemplateParameterType = boolean
+enum pipelineTemplateParameterType = container
+enum pipelineTemplateParameterType = containerList
+enum pipelineTemplateParameterType = deployment
+enum pipelineTemplateParameterType = deploymentList
+enum pipelineTemplateParameterType = environment
+enum pipelineTemplateParameterType = filePath
+enum pipelineTemplateParameterType = job
+enum pipelineTemplateParameterType = jobList
+enum pipelineTemplateParameterType = number
+enum pipelineTemplateParameterType = object
+enum pipelineTemplateParameterType = pool
+enum pipelineTemplateParameterType = secureFile
+enum pipelineTemplateParameterType = serviceConnection
+enum pipelineTemplateParameterType = stage
+enum pipelineTemplateParameterType = stageList
+enum pipelineTemplateParameterType = step
+enum pipelineTemplateParameterType = stepList
+enum pipelineTemplateParameterType = string
+enum pipelineTemplateParameterType = stringList
+enum pr = none
+enum repositoryCheckoutOptions.clean = false
+enum repositoryCheckoutOptions.clean = true
+enum repositoryResource{repository}.type = bitbucket
+enum repositoryResource{repository}.type = git
+enum repositoryResource{repository}.type = github
+enum repositoryResource{repository}.type = githubenterprise
+enum stageTrigger = automatic
+enum stageTrigger = manual
+enum stepTarget.commands = any
+enum stepTarget.commands = restricted
+enum step{checkout}.clean = false
+enum step{checkout}.clean = true
+enum step{checkout}.workspaceRepo = false
+enum step{checkout}.workspaceRepo = true
+enum templateParameterType = boolean
+enum templateParameterType = container
+enum templateParameterType = containerList
+enum templateParameterType = deployment
+enum templateParameterType = deploymentList
+enum templateParameterType = job
+enum templateParameterType = jobList
+enum templateParameterType = legacyObject
+enum templateParameterType = number
+enum templateParameterType = object
+enum templateParameterType = stage
+enum templateParameterType = stageList
+enum templateParameterType = step
+enum templateParameterType = stepList
+enum templateParameterType = string
+enum templateParameterType = stringList
+enum trigger = none
+enum variableRestrictions = none
+key buildResource{build}.branch
+key buildResource{build}.build
+key buildResource{build}.connection
+key buildResource{build}.source
+key buildResource{build}.trigger
+key buildResource{build}.type
+key buildResource{build}.version
+key canaryDeploymentStrategy.deploy
+key canaryDeploymentStrategy.increments
+key canaryDeploymentStrategy.on
+key canaryDeploymentStrategy.postRouteTraffic
+key canaryDeploymentStrategy.preDeploy
+key canaryDeploymentStrategy.routeTraffic
+key check.type
+key containerBase.endpoint
+key containerBase.env
+key containerBase.image
+key containerBase.mapDockerSocket
+key containerBase.mountReadOnly
+key containerBase.options
+key containerBase.ports
+key containerBase.volumes
+key containerResourceTrigger.enabled
+key containerResourceTrigger.tags
+key containerResource{container}.azureSubscription
+key containerResource{container}.container
+key containerResource{container}.endpoint
+key containerResource{container}.env
+key containerResource{container}.image
+key containerResource{container}.localImage
+key containerResource{container}.mapDockerSocket
+key containerResource{container}.mountReadOnly
+key containerResource{container}.options
+key containerResource{container}.ports
+key containerResource{container}.registry
+key containerResource{container}.repository
+key containerResource{container}.resourceGroup
+key containerResource{container}.trigger
+key containerResource{container}.type
+key containerResource{container}.volumes
+key deployHook.pool
+key deployHook.steps
+key deploymentEnvironment.name
+key deploymentEnvironment.resourceId
+key deploymentEnvironment.resourceName
+key deploymentEnvironment.resourceType
+key deploymentEnvironment.tags
+key deploymentStrategy.canary
+key deploymentStrategy.rolling
+key deploymentStrategy.runOnce
+key explicitResources.pools
+key explicitResources.repositories
+key extends.parameters
+key extends.template
+key extendsTemplate.extends
+key extendsTemplate.jobs
+key extendsTemplate.parameters
+key extendsTemplate.resources
+key extendsTemplate.stages
+key extendsTemplate.steps
+key extendsTemplate.trigger
+key extendsTemplate.variables
+key extendsTemplateBase.parameters
+key extendsTemplateBase.resources
+key extendsTemplateBase.trigger
+key extendsTemplateBase.variables
+key includeExcludeFilters.exclude
+key includeExcludeFilters.include
+key includeExcludeStringFilters.exclude
+key includeExcludeStringFilters.include
+key jobContainer.alias
+key jobContainer.endpoint
+key jobContainer.env
+key jobContainer.image
+key jobContainer.mapDockerSocket
+key jobContainer.mountReadOnly
+key jobContainer.options
+key jobContainer.ports
+key jobContainer.volumes
+key jobDecoratorSteps.steps
+key jobStrategy.matrix
+key jobStrategy.maxParallel
+key jobStrategy.parallel
+key jobWorkspace.clean
+key jobsTemplate.jobs
+key jobsTemplate.parameters
+key jobsTemplate.phases
+key job{deployment}.cancelTimeoutInMinutes
+key job{deployment}.condition
+key job{deployment}.container
+key job{deployment}.continueOnError
+key job{deployment}.dependsOn
+key job{deployment}.deployment
+key job{deployment}.displayName
+key job{deployment}.environment
+key job{deployment}.pool
+key job{deployment}.services
+key job{deployment}.strategy
+key job{deployment}.templateContext
+key job{deployment}.timeoutInMinutes
+key job{deployment}.uses
+key job{deployment}.variables
+key job{deployment}.workspace
+key job{job}.cancelTimeoutInMinutes
+key job{job}.condition
+key job{job}.container
+key job{job}.continueOnError
+key job{job}.dependsOn
+key job{job}.displayName
+key job{job}.job
+key job{job}.pool
+key job{job}.services
+key job{job}.steps
+key job{job}.strategy
+key job{job}.templateContext
+key job{job}.timeoutInMinutes
+key job{job}.uses
+key job{job}.variables
+key job{job}.workspace
+key job{template}.parameters
+key job{template}.template
+key legacyResource{repo}.clean
+key legacyResource{repo}.fetchDepth
+key legacyResource{repo}.lfs
+key legacyResource{repo}.repo
+key onFailureHook.pool
+key onFailureHook.steps
+key onSuccessHook.pool
+key onSuccessHook.steps
+key onSuccessOrFailureHook.failure
+key onSuccessOrFailureHook.success
+key packageResource{package}.connection
+key packageResource{package}.name
+key packageResource{package}.package
+key packageResource{package}.tag
+key packageResource{package}.trigger
+key packageResource{package}.type
+key packageResource{package}.version
+key parametersTemplate.extends
+key parametersTemplate.jobs
+key parametersTemplate.parameters
+key parametersTemplate.resources
+key parametersTemplate.stages
+key parametersTemplate.steps
+key phaseQueueTarget.cancelTimeoutInMinutes
+key phaseQueueTarget.container
+key phaseQueueTarget.demands
+key phaseQueueTarget.matrix
+key phaseQueueTarget.name
+key phaseQueueTarget.parallel
+key phaseQueueTarget.timeoutInMinutes
+key phaseQueueTarget.workspace
+key phaseServerTarget.cancelTimeoutInMinutes
+key phaseServerTarget.matrix
+key phaseServerTarget.parallel
+key phaseServerTarget.timeoutInMinutes
+key phaseTargetWorkspace.clean
+key phase{phase}.condition
+key phase{phase}.continueOnError
+key phase{phase}.dependsOn
+key phase{phase}.displayName
+key phase{phase}.phase
+key phase{phase}.queue
+key phase{phase}.server
+key phase{phase}.steps
+key phase{phase}.variables
+key phase{template}.parameters
+key phase{template}.template
+key pipeline.appendCommitMessageToRunName
+key pipeline.container
+key pipeline.continueOnError
+key pipeline.extends
+key pipeline.jobs
+key pipeline.lockBehavior
+key pipeline.name
+key pipeline.parameters
+key pipeline.phases
+key pipeline.pool
+key pipeline.pr
+key pipeline.queue
+key pipeline.resources
+key pipeline.schedules
+key pipeline.server
+key pipeline.services
+key pipeline.stages
+key pipeline.steps
+key pipeline.strategy
+key pipeline.trigger
+key pipeline.variables
+key pipeline.workspace
+key pipelineAnyBase.appendCommitMessageToRunName
+key pipelineAnyBase.container
+key pipelineAnyBase.continueOnError
+key pipelineAnyBase.extends
+key pipelineAnyBase.jobs
+key pipelineAnyBase.lockBehavior
+key pipelineAnyBase.name
+key pipelineAnyBase.parameters
+key pipelineAnyBase.phases
+key pipelineAnyBase.pool
+key pipelineAnyBase.pr
+key pipelineAnyBase.queue
+key pipelineAnyBase.resources
+key pipelineAnyBase.schedules
+key pipelineAnyBase.server
+key pipelineAnyBase.services
+key pipelineAnyBase.stages
+key pipelineAnyBase.steps
+key pipelineAnyBase.strategy
+key pipelineAnyBase.trigger
+key pipelineAnyBase.variables
+key pipelineAnyBase.workspace
+key pipelineBase.appendCommitMessageToRunName
+key pipelineBase.lockBehavior
+key pipelineBase.name
+key pipelineBase.parameters
+key pipelineBase.pr
+key pipelineBase.resources
+key pipelineBase.schedules
+key pipelineBase.trigger
+key pipelineBase.variables
+key pipelinePR.appendCommitMessageToRunName
+key pipelinePR.container
+key pipelinePR.continueOnError
+key pipelinePR.extends
+key pipelinePR.jobs
+key pipelinePR.lockBehavior
+key pipelinePR.name
+key pipelinePR.parameters
+key pipelinePR.phases
+key pipelinePR.pool
+key pipelinePR.pr
+key pipelinePR.queue
+key pipelinePR.resources
+key pipelinePR.schedules
+key pipelinePR.server
+key pipelinePR.services
+key pipelinePR.stages
+key pipelinePR.steps
+key pipelinePR.strategy
+key pipelinePR.trigger
+key pipelinePR.variables
+key pipelinePR.workspace
+key pipelineParameters.appendCommitMessageToRunName
+key pipelineParameters.container
+key pipelineParameters.continueOnError
+key pipelineParameters.extends
+key pipelineParameters.jobs
+key pipelineParameters.lockBehavior
+key pipelineParameters.name
+key pipelineParameters.parameters
+key pipelineParameters.phases
+key pipelineParameters.pool
+key pipelineParameters.pr
+key pipelineParameters.queue
+key pipelineParameters.resources
+key pipelineParameters.schedules
+key pipelineParameters.server
+key pipelineParameters.services
+key pipelineParameters.stages
+key pipelineParameters.steps
+key pipelineParameters.strategy
+key pipelineParameters.trigger
+key pipelineParameters.variables
+key pipelineParameters.workspace
+key pipelineResourceTrigger.branches
+key pipelineResourceTrigger.enabled
+key pipelineResourceTrigger.stages
+key pipelineResourceTrigger.tags
+key pipelineResource{pipeline}.branch
+key pipelineResource{pipeline}.pipeline
+key pipelineResource{pipeline}.project
+key pipelineResource{pipeline}.source
+key pipelineResource{pipeline}.tags
+key pipelineResource{pipeline}.trigger
+key pipelineResource{pipeline}.version
+key pipelineSchedules.appendCommitMessageToRunName
+key pipelineSchedules.container
+key pipelineSchedules.continueOnError
+key pipelineSchedules.extends
+key pipelineSchedules.jobs
+key pipelineSchedules.lockBehavior
+key pipelineSchedules.name
+key pipelineSchedules.parameters
+key pipelineSchedules.phases
+key pipelineSchedules.pool
+key pipelineSchedules.pr
+key pipelineSchedules.queue
+key pipelineSchedules.resources
+key pipelineSchedules.schedules
+key pipelineSchedules.server
+key pipelineSchedules.services
+key pipelineSchedules.stages
+key pipelineSchedules.steps
+key pipelineSchedules.strategy
+key pipelineSchedules.trigger
+key pipelineSchedules.variables
+key pipelineSchedules.workspace
+key pipelineTemplateParameter{name}.default
+key pipelineTemplateParameter{name}.displayName
+key pipelineTemplateParameter{name}.name
+key pipelineTemplateParameter{name}.type
+key pipelineTemplateParameter{name}.values
+key pipelineTrigger.appendCommitMessageToRunName
+key pipelineTrigger.container
+key pipelineTrigger.continueOnError
+key pipelineTrigger.extends
+key pipelineTrigger.jobs
+key pipelineTrigger.lockBehavior
+key pipelineTrigger.name
+key pipelineTrigger.parameters
+key pipelineTrigger.phases
+key pipelineTrigger.pool
+key pipelineTrigger.pr
+key pipelineTrigger.queue
+key pipelineTrigger.resources
+key pipelineTrigger.schedules
+key pipelineTrigger.server
+key pipelineTrigger.services
+key pipelineTrigger.stages
+key pipelineTrigger.steps
+key pipelineTrigger.strategy
+key pipelineTrigger.trigger
+key pipelineTrigger.variables
+key pipelineTrigger.workspace
+key pool.demands
+key pool.name
+key pool.vmImage
+key postRouteTrafficHook.pool
+key postRouteTrafficHook.steps
+key pr.autoCancel
+key pr.branches
+key pr.drafts
+key pr.paths
+key preDeployHook.pool
+key preDeployHook.steps
+key readOnlyMounts.externals
+key readOnlyMounts.tasks
+key readOnlyMounts.tools
+key readOnlyMounts.work
+key repositoryCheckoutOptions.clean
+key repositoryCheckoutOptions.fetchDepth
+key repositoryCheckoutOptions.fetchTags
+key repositoryCheckoutOptions.lfs
+key repositoryCheckoutOptions.persistCredentials
+key repositoryCheckoutOptions.submodules
+key repositoryResource{repository}.checkoutOptions
+key repositoryResource{repository}.endpoint
+key repositoryResource{repository}.name
+key repositoryResource{repository}.ref
+key repositoryResource{repository}.repository
+key repositoryResource{repository}.trigger
+key repositoryResource{repository}.type
+key resources.builds
+key resources.containers
+key resources.packages
+key resources.pipelines
+key resources.repositories
+key resources.webhooks
+key rollingDeploymentStrategy.deploy
+key rollingDeploymentStrategy.maxParallel
+key rollingDeploymentStrategy.on
+key rollingDeploymentStrategy.postRouteTraffic
+key rollingDeploymentStrategy.preDeploy
+key rollingDeploymentStrategy.routeTraffic
+key routeTrafficHook.pool
+key routeTrafficHook.steps
+key runOnceDeploymentStrategy.deploy
+key runOnceDeploymentStrategy.on
+key runOnceDeploymentStrategy.postRouteTraffic
+key runOnceDeploymentStrategy.preDeploy
+key runOnceDeploymentStrategy.routeTraffic
+key schedule{cron}.always
+key schedule{cron}.batch
+key schedule{cron}.branches
+key schedule{cron}.cron
+key schedule{cron}.displayName
+key stagesTemplate.parameters
+key stagesTemplate.stages
+key stage{stage}.checks
+key stage{stage}.condition
+key stage{stage}.dependsOn
+key stage{stage}.displayName
+key stage{stage}.group
+key stage{stage}.isSkippable
+key stage{stage}.jobs
+key stage{stage}.lockBehavior
+key stage{stage}.pool
+key stage{stage}.stage
+key stage{stage}.templateContext
+key stage{stage}.trigger
+key stage{stage}.variables
+key stage{template}.parameters
+key stage{template}.template
+key stepTarget.commands
+key stepTarget.container
+key stepTarget.settableVariables
+key stepsTemplate.parameters
+key stepsTemplate.steps
+key step{bash}.bash
+key step{bash}.condition
+key step{bash}.continueOnError
+key step{bash}.displayName
+key step{bash}.enabled
+key step{bash}.env
+key step{bash}.failOnStderr
+key step{bash}.name
+key step{bash}.retryCountOnTaskFailure
+key step{bash}.target
+key step{bash}.timeoutInMinutes
+key step{bash}.workingDirectory
+key step{checkout}.checkout
+key step{checkout}.clean
+key step{checkout}.condition
+key step{checkout}.continueOnError
+key step{checkout}.displayName
+key step{checkout}.enabled
+key step{checkout}.env
+key step{checkout}.fetchDepth
+key step{checkout}.fetchFilter
+key step{checkout}.fetchTags
+key step{checkout}.lfs
+key step{checkout}.name
+key step{checkout}.path
+key step{checkout}.persistCredentials
+key step{checkout}.retryCountOnTaskFailure
+key step{checkout}.sparseCheckoutDirectories
+key step{checkout}.sparseCheckoutPatterns
+key step{checkout}.submodules
+key step{checkout}.target
+key step{checkout}.timeoutInMinutes
+key step{checkout}.workspaceRepo
+key step{downloadBuild}.artifact
+key step{downloadBuild}.condition
+key step{downloadBuild}.continueOnError
+key step{downloadBuild}.displayName
+key step{downloadBuild}.downloadBuild
+key step{downloadBuild}.enabled
+key step{downloadBuild}.env
+key step{downloadBuild}.inputs
+key step{downloadBuild}.name
+key step{downloadBuild}.path
+key step{downloadBuild}.patterns
+key step{downloadBuild}.retryCountOnTaskFailure
+key step{downloadBuild}.target
+key step{downloadBuild}.timeoutInMinutes
+key step{download}.artifact
+key step{download}.condition
+key step{download}.continueOnError
+key step{download}.displayName
+key step{download}.download
+key step{download}.enabled
+key step{download}.env
+key step{download}.name
+key step{download}.patterns
+key step{download}.retryCountOnTaskFailure
+key step{download}.target
+key step{download}.timeoutInMinutes
+key step{getPackage}.condition
+key step{getPackage}.continueOnError
+key step{getPackage}.displayName
+key step{getPackage}.enabled
+key step{getPackage}.env
+key step{getPackage}.getPackage
+key step{getPackage}.name
+key step{getPackage}.path
+key step{getPackage}.retryCountOnTaskFailure
+key step{getPackage}.target
+key step{getPackage}.timeoutInMinutes
+key step{powershell}.condition
+key step{powershell}.continueOnError
+key step{powershell}.displayName
+key step{powershell}.enabled
+key step{powershell}.env
+key step{powershell}.errorActionPreference
+key step{powershell}.failOnStderr
+key step{powershell}.ignoreLASTEXITCODE
+key step{powershell}.name
+key step{powershell}.powershell
+key step{powershell}.retryCountOnTaskFailure
+key step{powershell}.target
+key step{powershell}.timeoutInMinutes
+key step{powershell}.workingDirectory
+key step{publish}.artifact
+key step{publish}.condition
+key step{publish}.continueOnError
+key step{publish}.displayName
+key step{publish}.enabled
+key step{publish}.env
+key step{publish}.name
+key step{publish}.publish
+key step{publish}.retryCountOnTaskFailure
+key step{publish}.target
+key step{publish}.timeoutInMinutes
+key step{pwsh}.condition
+key step{pwsh}.continueOnError
+key step{pwsh}.displayName
+key step{pwsh}.enabled
+key step{pwsh}.env
+key step{pwsh}.errorActionPreference
+key step{pwsh}.failOnStderr
+key step{pwsh}.ignoreLASTEXITCODE
+key step{pwsh}.name
+key step{pwsh}.pwsh
+key step{pwsh}.retryCountOnTaskFailure
+key step{pwsh}.target
+key step{pwsh}.timeoutInMinutes
+key step{pwsh}.workingDirectory
+key step{reviewApp}.condition
+key step{reviewApp}.continueOnError
+key step{reviewApp}.displayName
+key step{reviewApp}.enabled
+key step{reviewApp}.env
+key step{reviewApp}.name
+key step{reviewApp}.retryCountOnTaskFailure
+key step{reviewApp}.reviewApp
+key step{reviewApp}.target
+key step{reviewApp}.timeoutInMinutes
+key step{script}.condition
+key step{script}.continueOnError
+key step{script}.displayName
+key step{script}.enabled
+key step{script}.env
+key step{script}.failOnStderr
+key step{script}.name
+key step{script}.retryCountOnTaskFailure
+key step{script}.script
+key step{script}.target
+key step{script}.timeoutInMinutes
+key step{script}.workingDirectory
+key step{template}.parameters
+key step{template}.template
+key step{upload}.artifact
+key step{upload}.condition
+key step{upload}.continueOnError
+key step{upload}.displayName
+key step{upload}.enabled
+key step{upload}.env
+key step{upload}.name
+key step{upload}.retryCountOnTaskFailure
+key step{upload}.target
+key step{upload}.timeoutInMinutes
+key step{upload}.upload
+key taskBase.condition
+key taskBase.continueOnError
+key taskBase.displayName
+key taskBase.enabled
+key taskBase.env
+key taskBase.name
+key taskBase.retryCountOnTaskFailure
+key taskBase.target
+key taskBase.timeoutInMinutes
+key task{task}.condition
+key task{task}.continueOnError
+key task{task}.displayName
+key task{task}.enabled
+key task{task}.env
+key task{task}.inputs
+key task{task}.name
+key task{task}.retryCountOnTaskFailure
+key task{task}.task
+key task{task}.timeoutInMinutes
+key templateParameter{name}.default
+key templateParameter{name}.displayName
+key templateParameter{name}.name
+key templateParameter{name}.type
+key templateParameter{name}.values
+key trigger.batch
+key trigger.branches
+key trigger.paths
+key trigger.tags
+key triggerBranchFilter.exclude
+key triggerBranchFilter.include
+key variablesTemplate.parameters
+key variablesTemplate.variables
+key variable{group}.group
+key variable{name}.name
+key variable{name}.readonly
+key variable{name}.value
+key variable{template}.parameters
+key variable{template}.template
+key webhookFilter{path}.path
+key webhookFilter{path}.value
+key webhookResource{webhook}.connection
+key webhookResource{webhook}.filters
+key webhookResource{webhook}.type
+key webhookResource{webhook}.webhook

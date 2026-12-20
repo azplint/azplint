@@ -284,7 +284,7 @@ Code scanning is free in public repositories; a private one needs GitHub Advance
 
 ## How close to the server
 
-Every behaviour azplint has was first seen on the server: about 7,400 pipelines, valid and broken ones, were run on Azure DevOps, and their expansions and error messages are kept in [cases/](cases/). The tests check azplint against all of them.
+Every behaviour azplint has was first seen on the server: about 7,400 pipelines, valid and broken ones, were run on Azure DevOps, and their expansions and error messages are kept in [cases/](cases/). The tests check azplint against all of them. Every week a workflow asks Azure DevOps for its built-in tasks and the YAML schema it serves, and the tests check that azplint takes every key and value of the schema: when Microsoft adds one, the pull request it opens says which.
 
 What it doesn't do:
 

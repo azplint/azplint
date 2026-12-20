@@ -21,6 +21,7 @@ var answers = map[string]string{
 		{"id": "b", "name": "FromExtension", "version": {"major": 2}, "runsOn": ["Agent"], "contributionIdentifier": "x.y"}]}`,
 	"/org/_apis/projects/my project":                       `{"id": "id-1", "name": "my project"}`,
 	"/org/_apis/connectionData":                            `{"instanceId": "c-1"}`,
+	"/org/_apis/distributedtask/yamlschema":                `{"definitions": {}}`,
 	"/org/_apis/git/repositories":                          `{"value": [{"name": "app", "project": {"name": "my project"}}]}`,
 	"/org/_apis/git/repositories?2":                        `{"value": [{"name": "lib", "project": {"name": "other"}}]}`,
 	"/org/my project/_apis/pipelines":                      `{"value": [{"name": "ci", "folder": "\\"}, {"name": "nightly", "folder": "\\tools"}]}`,
@@ -440,5 +441,14 @@ func TestTokenCheckDown(t *testing.T) {
 	_, _, err := c.Tasks(false, 0)
 	if err == nil || strings.Contains(err.Error(), "isn't valid") || c.Unreachable == nil || !strings.Contains(c.Unreachable.Error(), "503") {
 		t.Errorf("error %v, unreachable %v", err, c.Unreachable)
+	}
+}
+
+func TestYAMLSchema(t *testing.T) {
+	s := server(t)
+	defer s.Close()
+	c := cachedClient(t, s.URL, t.TempDir())
+	if got, err := c.YAMLSchema(); err != nil || string(got) != `{"definitions": {}}` {
+		t.Errorf("got %q, %v", got, err)
 	}
 }

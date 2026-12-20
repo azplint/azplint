@@ -1,6 +1,8 @@
-# Updates internal/tasks/tasks.json from Azure DevOps and opens a pull request.
+# Updates internal/tasks/tasks.json and internal/schema/units.txt from Azure
+# DevOps and opens a pull request: its tests name what the server added.
 # Needs: environment update-tasks (branch main) with secrets AZURE_DEVOPS_ORG
-# and AZURE_DEVOPS_TOKEN (scope Agent Pools: Read); Settings > Actions >
+# and AZURE_DEVOPS_TOKEN (scope Agent Pools: Read; whether the schema needs
+# another isn't known yet); Settings > Actions >
 # "Allow GitHub Actions to create and approve pull requests".
 name: update-tasks
 
@@ -28,7 +30,15 @@ jobs:
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version: stable
-      - run: go run ./internal/tasks/update
+      - id: tasks
+        run: go run ./internal/tasks/update
+        continue-on-error: true
+        env:
+          AZURE_DEVOPS_ORG: ${{ secrets.AZURE_DEVOPS_ORG }}
+          AZURE_DEVOPS_TOKEN: ${{ secrets.AZURE_DEVOPS_TOKEN }}
+      - id: schema
+        run: go run ./internal/schema/update
+        continue-on-error: true
         env:
           AZURE_DEVOPS_ORG: ${{ secrets.AZURE_DEVOPS_ORG }}
           AZURE_DEVOPS_TOKEN: ${{ secrets.AZURE_DEVOPS_TOKEN }}
@@ -36,7 +46,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          if git diff --quiet -- internal/tasks/tasks.json; then
+          if git diff --quiet -- internal/tasks/tasks.json internal/schema/units.txt; then
             echo "Nothing new."
             exit 0
           fi
@@ -47,9 +57,14 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git switch -c update-tasks
-          git commit -m "tasks: update the built-in tasks" -- internal/tasks/tasks.json
+          git commit -m "update the built-in tasks and the schema from the server" -- internal/tasks/tasks.json internal/schema/units.txt
           gh auth setup-git
           git push --force origin update-tasks
-          gh pr create --head update-tasks --title "tasks: update the built-in tasks" \
-            --body "The server's list of built-in tasks has changed. If the tests fail, the server has changed or azplint is wrong: push the fixes here."
+          gh pr create --head update-tasks --title "Update the built-in tasks and the schema from the server" \
+            --body "The server's built-in tasks or its YAML schema have changed. If the tests fail, the server has changed or azplint is wrong: TestSchema names a key or value azplint doesn't take. Probe it, then push the fixes here."
           gh workflow run test.yml --ref update-tasks
+      - name: Fail if an update failed
+        if: steps.tasks.outcome == 'failure' || steps.schema.outcome == 'failure'
+        run: |
+          echo "::error::update failed: tasks ${{ steps.tasks.outcome }}, schema ${{ steps.schema.outcome }}"
+          exit 1
