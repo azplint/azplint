@@ -80,7 +80,7 @@ var caseOrganization = &Organization{
 		switch {
 		case strings.EqualFold(endpoint, "github-badtoken"):
 			return "Bad credentials", nil
-		case strings.EqualFold(name, "owner/templates"):
+		case strings.EqualFold(name, "azplint/templates"):
 			return "", nil
 		}
 		return "Not Found", nil

@@ -3,8 +3,8 @@
 //
 // The organization the answers come from is a private one. Its project,
 // repositories, pipeline and connections have the names the cases use; its
-// own name, the owner of its GitHub repositories and its ids are masked in
-// the cases as org, owner and made-up ids (1111…).
+// own name and its ids are masked in the cases as org and made-up ids
+// (1111…).
 package capture
 
 import (
@@ -20,9 +20,8 @@ import (
 
 // Names are the real names the cases mask, from a secret.
 type Names struct {
-	Org         string            `json:"org"`         // the organization: org
-	GitHubOwner string            `json:"githubOwner"` // owner
-	IDs         map[string]string `json:"ids"`         // the masked ids by the real ones
+	Org string            `json:"org"` // the organization: org
+	IDs map[string]string `json:"ids"` // the masked ids by the real ones
 	// Hidden are other names of the organization that no answer may have.
 	Hidden []string `json:"hidden"`
 }
@@ -30,29 +29,23 @@ type Names struct {
 // Masker masks the real names, and unmasks the masked ones.
 type Masker struct {
 	names          Names
-	mask, unmask   []rule
+	mask, unmask   rule
 	ids, maskedIDs idRule
 }
 
 // NewMasker returns the masker of n.
 func NewMasker(n Names) (*Masker, error) {
-	if n.Org == "" || n.GitHubOwner == "" {
-		return nil, errors.New("the names of the organization and of the owner must be set")
+	if n.Org == "" {
+		return nil, errors.New("the name of the organization must be set")
 	}
 	masked := map[string]string{}
 	for real, m := range n.IDs {
 		masked[m] = real
 	}
 	return &Masker{
-		names: n,
-		mask: []rule{
-			newRule(`dev\.azure\.com/`, n.Org, `\b`, "org"),
-			newRule(`\b`, n.GitHubOwner, `/`, "owner"), // of a GitHub repository; leak finds it elsewhere
-		},
-		unmask: []rule{
-			newRule(`dev\.azure\.com/`, "org", `\b`, n.Org),
-			newRule(`\b`, "owner", `/`, n.GitHubOwner),
-		},
+		names:     n,
+		mask:      newRule(`dev\.azure\.com/`, n.Org, `\b`, "org"),
+		unmask:    newRule(`dev\.azure\.com/`, "org", `\b`, n.Org),
 		ids:       newIDRule(n.IDs),
 		maskedIDs: newIDRule(masked),
 	}, nil
@@ -110,20 +103,12 @@ func caseLike(from, to string) string {
 
 // Mask turns the real names and ids in s into the masked ones.
 func (m *Masker) Mask(s string) string {
-	s = m.ids.apply(s)
-	for _, r := range m.mask {
-		s = r.apply(s)
-	}
-	return s
+	return m.mask.apply(m.ids.apply(s))
 }
 
 // Unmask turns the masked names and ids in a case's file into the real ones.
 func (m *Masker) Unmask(s string) string {
-	s = m.maskedIDs.apply(s)
-	for _, r := range m.unmask {
-		s = r.apply(s)
-	}
-	return s
+	return m.unmask.apply(m.maskedIDs.apply(s))
 }
 
 // placeRE is a place in the server's errors, of a file or of the pipeline's.
@@ -155,7 +140,7 @@ func (m *Masker) MaskError(s string, files map[string]string) string {
 // leak reports whether s still has a real name or id, in any case.
 func (m *Masker) leak(s string) bool {
 	lower := strings.ToLower(s)
-	real := append([]string{m.names.Org, m.names.GitHubOwner}, m.names.Hidden...)
+	real := append([]string{m.names.Org}, m.names.Hidden...)
 	for id := range m.names.IDs {
 		real = append(real, id)
 	}

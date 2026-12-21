@@ -2,6 +2,6 @@ trigger: none
 pr: none
 resources:
   repositories:
-    - {repository: o, type: github, name: owner/templates, endpoint: github, ref: refs/heads/nope}
+    - {repository: o, type: github, name: azplint/templates, endpoint: github, ref: refs/heads/nope}
 steps:
   - script: a

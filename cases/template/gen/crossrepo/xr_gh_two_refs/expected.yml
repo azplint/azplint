@@ -6,11 +6,11 @@ resources:
   repositories:
   - repository: m
     type: github
-    name: owner/templates
+    name: azplint/templates
     endpoint: github
   - repository: f
     type: github
-    name: owner/templates
+    name: azplint/templates
     endpoint: github
     ref: feature
 stages:

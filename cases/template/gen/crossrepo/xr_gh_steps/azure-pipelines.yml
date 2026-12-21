@@ -2,6 +2,6 @@ trigger: none
 pr: none
 resources:
   repositories:
-    - {repository: o, type: github, name: owner/templates, endpoint: github}
+    - {repository: o, type: github, name: azplint/templates, endpoint: github}
 steps:
   - template: steps.yml@o

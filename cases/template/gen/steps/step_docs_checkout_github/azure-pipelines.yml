@@ -1,4 +1,4 @@
 trigger: none
 pr: none
 steps:
-  - checkout: github://owner/templates
+  - checkout: github://azplint/templates

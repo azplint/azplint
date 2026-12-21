@@ -32,7 +32,7 @@ func TestDiscover(t *testing.T) {
 	root := t.TempDir()
 	writeCase(t, root, "template/gen/a/one", map[string]string{"azure-pipelines.yml": "steps: []\n", "expected.yml": "x\n"})
 	writeCase(t, root, "template/gen/a/two", map[string]string{
-		"azure-pipelines.yml": "resources: {repositories: [{repository: r, type: github, name: owner/templates}]}\r\nsteps: [{template: t.yml}]\n",
+		"azure-pipelines.yml": "resources: {repositories: [{repository: r, type: git, name: dev.azure.com/org/t}]}\r\nsteps: [{template: t.yml}]\n",
 		"t.yml":               "steps: []\n", "case.json": `{"templateParameters": {"p": "1"}}`,
 	})
 	writeCase(t, root, "template/gen/b/three", map[string]string{"azure-pipelines.yml": "steps: []\n"})
@@ -45,18 +45,18 @@ func TestDiscover(t *testing.T) {
 	}
 	two := cases[1]
 	if two.Parameters["p"] != "1" || len(two.Files) != 2 ||
-		two.Files["/azure-pipelines.yml"] != "resources: {repositories: [{repository: r, type: github, name: octo/templates}]}\nsteps: [{template: t.yml}]\n" {
+		two.Files["/azure-pipelines.yml"] != "resources: {repositories: [{repository: r, type: git, name: dev.azure.com/contoso/t}]}\nsteps: [{template: t.yml}]\n" {
 		t.Errorf("got %+v", two)
 	}
 	// A real name in a case can't be told from a masked one: that case fails,
 	// in a file or a parameter, and the others are read.
-	writeCase(t, root, "template/gen/c/real", map[string]string{"azure-pipelines.yml": "name: octo/x\n"})
-	writeCase(t, root, "template/gen/c/param", map[string]string{"azure-pipelines.yml": "x\n", "case.json": `{"templateParameters": {"p": "octo/y"}}`})
-	writeCase(t, root, "template/gen/c/ok", map[string]string{"azure-pipelines.yml": "x\n", "case.json": `{"templateParameters": {"p": "owner/y"}}`})
+	writeCase(t, root, "template/gen/c/real", map[string]string{"azure-pipelines.yml": "name: dev.azure.com/contoso/x\n"})
+	writeCase(t, root, "template/gen/c/param", map[string]string{"azure-pipelines.yml": "x\n", "case.json": `{"templateParameters": {"p": "dev.azure.com/contoso/y"}}`})
+	writeCase(t, root, "template/gen/c/ok", map[string]string{"azure-pipelines.yml": "x\n", "case.json": `{"templateParameters": {"p": "dev.azure.com/org/y"}}`})
 	// A folder of a case is its own, with a pipeline in it too.
 	writeCase(t, root, "template/gen/c/ok/a", map[string]string{"azure-pipelines.yml": "y\n"})
 	cases, failed, err = Discover(root, []string{"template/gen/c"}, masker)
-	if err != nil || len(cases) != 1 || cases[0].Parameters["p"] != "octo/y" || len(cases[0].Files) != 2 || len(failed) != 2 ||
+	if err != nil || len(cases) != 1 || cases[0].Parameters["p"] != "dev.azure.com/contoso/y" || len(cases[0].Files) != 2 || len(failed) != 2 ||
 		!strings.Contains(failed["template/gen/c/real"].Error(), "can't be told back") || !strings.Contains(failed["template/gen/c/param"].Error(), "case.json") {
 		t.Errorf("cases %+v, failed %v, %v", cases, failed, err)
 	}
@@ -80,7 +80,7 @@ func fakeServer(t *testing.T) *httptest.Server {
 		case strings.Contains(yaml, "error"):
 			w.WriteHeader(http.StatusBadRequest)
 			_ = json.NewEncoder(w).Encode(serverError{TypeKey: "PipelineValidationException",
-				Message: "/azure-pipelines.yml (Line: 1, Col: 30): Unexpected value 'error' in octo/x at abcdefabcdefabcdefabcdefabcdefabcdefabcd"})
+				Message: "/azure-pipelines.yml (Line: 1, Col: 38): Unexpected value 'error' in dev.azure.com/contoso/x at abcdefabcdefabcdefabcdefabcdefabcdefabcd"})
 		case strings.Contains(yaml, "hidden"):
 			_ = json.NewEncoder(w).Encode(map[string]string{"finalYaml": "x: Someone\n"})
 		case strings.Contains(yaml, "leak"):
@@ -102,7 +102,7 @@ func TestAsk(t *testing.T) {
 	}{
 		{"steps: [{script: x}]\n", "expected.yml", "steps:\n- script: https://dev.azure.com/org/\n", ""},
 		{"", "expected.yml", "steps:\n- script: https://dev.azure.com/org/\n", ""}, // empty, and sent
-		{"- {name: octo/templates, x: error}\n", "expected.error", "PipelineValidationException\n/azure-pipelines.yml (Line: 1, Col: 31): Unexpected value 'error' in owner/x at <commit>\n", ""},
+		{"- {name: dev.azure.com/contoso/t, x: error}\n", "expected.error", "PipelineValidationException\n/azure-pipelines.yml (Line: 1, Col: 34): Unexpected value 'error' in dev.azure.com/org/x at <commit>\n", ""},
 		{"leak", "", "", "keeps a real name"},
 		{"hidden", "", "", "keeps a real name"},
 	} {
