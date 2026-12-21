@@ -1,0 +1,67 @@
+# Weekly: ask the server about every case again and open a PR if an answer changed.
+# Environment update-capture: AZURE_DEVOPS_ORG, AZURE_DEVOPS_TOKEN (Build: Read &
+# execute, Code: Read & write), CAPTURE_NAMES (real names behind the masks, JSON).
+name: update-capture
+
+on:
+  schedule:
+    - cron: "17 5 * * 1"
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency: update-capture
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    environment: update-capture
+    permissions:
+      contents: write
+      pull-requests: write
+      actions: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version: stable
+      - name: Hide the real names in the log
+        env:
+          CAPTURE_NAMES: ${{ secrets.CAPTURE_NAMES }}
+        run: |
+          jq -r '.org, .githubOwner, .hidden[]?, (.ids // {} | keys[])' <<<"$CAPTURE_NAMES" |
+            while read -r name; do
+              if [ -n "$name" ]; then echo "::add-mask::$name"; fi
+            done
+      - run: go run ./internal/capture/update
+        env:
+          AZURE_DEVOPS_ORG: ${{ secrets.AZURE_DEVOPS_ORG }}
+          AZURE_DEVOPS_PROJECT: project
+          AZURE_DEVOPS_TOKEN: ${{ secrets.AZURE_DEVOPS_TOKEN }}
+          CAPTURE_PIPELINE: "2"
+          CAPTURE_NAMES: ${{ secrets.CAPTURE_NAMES }}
+      - name: Open a pull request
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [ -z "$(git status --porcelain -- cases)" ]; then
+            echo "Nothing new."
+            exit 0
+          fi
+          if [ -n "$(gh pr list --head update-capture)" ]; then
+            echo "The pull request update-capture is open."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git switch -c update-capture
+          git add -A -- cases
+          git commit -m "update the cases' expected results from the server"
+          gh auth setup-git
+          git push --force origin update-capture
+          gh pr create --head update-capture --title "Update the cases' expected results from the server" \
+            --body "The server answers some cases differently. If the tests fail, the server has changed: update azplint, then push the fixes here."
+          gh workflow run test.yml --ref update-capture

@@ -351,30 +351,14 @@ func (f *Fetcher) git(dir string, github bool, args ...string) (string, error) {
 func (f *Fetcher) runGit(dir string, github bool, args ...string) (string, error) {
 	cmd := exec.Command("git", args...)
 	cmd.Dir = dir
-	// LC_ALL=C: git's messages are matched in English.
-	env := append(os.Environ(), "GIT_TERMINAL_PROMPT=0", "GCM_INTERACTIVE=never", "LC_ALL=C")
-	if os.Getenv("GIT_SSH_COMMAND") == "" {
-		env = append(env, "GIT_SSH_COMMAND=ssh -o BatchMode=yes") // ssh asks nothing either
-	}
-	basic := func(user, token string) string {
-		return "Authorization: Basic " + base64.StdEncoding.EncodeToString([]byte(user+":"+token))
-	}
-	var config [][2]string // name, value
 	switch {
 	case github && os.Getenv("GITHUB_TOKEN") != "":
-		config = append(config, [2]string{"http.https://github.com/.extraHeader", basic("x-access-token", os.Getenv("GITHUB_TOKEN"))})
-	case !github:
-		config = append(config,
-			[2]string{"credential.helper", ""},
-			[2]string{"http." + f.Org + "/.extraHeader", basic("", f.Token)})
+		cmd.Env = gitEnv([2]string{"http.https://github.com/.extraHeader", basic("x-access-token", os.Getenv("GITHUB_TOKEN"))})
+	case github:
+		cmd.Env = gitEnv()
+	default:
+		cmd.Env = GitEnv(f.Org, f.Token)
 	}
-	// After the user's own settings of the same kind, if any.
-	first, _ := strconv.Atoi(os.Getenv("GIT_CONFIG_COUNT"))
-	env = append(env, fmt.Sprintf("GIT_CONFIG_COUNT=%d", first+len(config)))
-	for i, c := range config {
-		env = append(env, fmt.Sprintf("GIT_CONFIG_KEY_%d=%s", first+i, c[0]), fmt.Sprintf("GIT_CONFIG_VALUE_%d=%s", first+i, c[1]))
-	}
-	cmd.Env = env
 	var stdout, stderr bytes.Buffer
 	cmd.Stdout, cmd.Stderr = &stdout, &stderr
 	if err := cmd.Run(); err != nil {
@@ -390,6 +374,34 @@ func (f *Fetcher) runGit(dir string, github bool, args ...string) (string, error
 		return "", fmt.Errorf("git: %w", err)
 	}
 	return stdout.String(), nil
+}
+
+// GitEnv is git's environment for the organization org, such as
+// https://dev.azure.com/name, with token: it sends the token to org alone,
+// and asks nothing.
+func GitEnv(org, token string) []string {
+	return gitEnv([2]string{"credential.helper", ""}, [2]string{"http." + org + "/.extraHeader", basic("", token)})
+}
+
+// gitEnv is git's environment that asks nothing, with the settings config
+// (name, value) after the user's own of the same kind.
+func gitEnv(config ...[2]string) []string {
+	// LC_ALL=C: git's messages are matched in English.
+	env := append(os.Environ(), "GIT_TERMINAL_PROMPT=0", "GCM_INTERACTIVE=never", "LC_ALL=C")
+	if os.Getenv("GIT_SSH_COMMAND") == "" {
+		env = append(env, "GIT_SSH_COMMAND=ssh -o BatchMode=yes") // ssh asks nothing either
+	}
+	first, _ := strconv.Atoi(os.Getenv("GIT_CONFIG_COUNT"))
+	env = append(env, fmt.Sprintf("GIT_CONFIG_COUNT=%d", first+len(config)))
+	for i, c := range config {
+		env = append(env, fmt.Sprintf("GIT_CONFIG_KEY_%d=%s", first+i, c[0]), fmt.Sprintf("GIT_CONFIG_VALUE_%d=%s", first+i, c[1]))
+	}
+	return env
+}
+
+// basic is the header of HTTP's basic authentication.
+func basic(user, token string) string {
+	return "Authorization: Basic " + base64.StdEncoding.EncodeToString([]byte(user+":"+token))
 }
 
 // gitError is a git command that failed.
