@@ -305,12 +305,13 @@ func TestNoScope(t *testing.T) {
 	}
 }
 
-// TestExpired: a 401 with a message, such as for a token that has expired, is
-// an error with the message, not a scope the token lacks.
+// TestExpired: a 401 with a page, as for a token that has expired, is an
+// error with the message of its header, not a scope the token lacks.
 func TestExpired(t *testing.T) {
 	s := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("X-TFS-ServiceError", "Access%20Denied%3A%20The%20Personal%20Access%20Token%20used%20has%20expired.")
 		w.WriteHeader(http.StatusUnauthorized)
-		fmt.Fprint(w, "Access Denied: The Personal Access Token used has expired.")
+		fmt.Fprint(w, "<!DOCTYPE html >\n<html><head><title>Access Denied</title>")
 	}))
 	defer s.Close()
 	c, err := New(s.URL+"/org", "my project", "old")
@@ -318,7 +319,7 @@ func TestExpired(t *testing.T) {
 		t.Fatal(err)
 	}
 	_, _, err = c.Tasks(false, 0)
-	if err == nil || errors.Is(err, ErrNoScope) || !strings.Contains(err.Error(), "has expired") {
+	if err == nil || errors.Is(err, ErrNoScope) || !strings.HasSuffix(err.Error(), ": Access Denied: The Personal Access Token used has expired.") {
 		t.Errorf("got %v", err)
 	}
 }

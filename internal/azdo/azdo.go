@@ -436,6 +436,10 @@ func (c *Client) ask(path, address string) (answer, error) {
 	case http.StatusUnauthorized:
 		body, _ := io.ReadAll(io.LimitReader(resp.Body, 1000))
 		if msg := strings.TrimSpace(string(body)); msg != "" { // such as of a token that has expired
+			// The body is a page; the header has its message.
+			if header, err := url.PathUnescape(resp.Header.Get("X-TFS-ServiceError")); err == nil && header != "" {
+				msg = header
+			}
 			return answer{}, &cannotAsk{fmt.Errorf("%s: the server answered %s: %s", path, resp.Status, msg)}
 		}
 		valid, err := c.tokenValid(path)
