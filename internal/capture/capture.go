@@ -90,7 +90,7 @@ func Run(cfg Config) error {
 		token: cfg.Token,
 		wait:  time.Sleep,
 	}
-	errs := askAll(c, m, cfg.Jobs, cases, commits, heads["main"])
+	errs := askAll(c, m, cfg.Jobs, cases, commits, heads["main"], cfg.Log)
 	failed := len(unread)
 	for _, name := range slices.Sorted(maps.Keys(unread)) {
 		fmt.Fprintf(cfg.Log, "%s: %s\n", name, m.Mask(unread[name].Error()))
@@ -115,13 +115,19 @@ func transport(jobs int) *http.Transport {
 	return t
 }
 
+// progressEvery is how often askAll prints how far it is, in cases.
+const progressEvery = 500
+
 // askAll asks about the cases, jobs at once, and gives the error of each.
-func askAll(c *client, m *Masker, jobs int, cases []Case, commits map[string]string, mainCommit string) []error {
+func askAll(c *client, m *Masker, jobs int, cases []Case, commits map[string]string, mainCommit string, log io.Writer) []error {
 	errs := make([]error, len(cases))
 	sem := make(chan struct{}, max(jobs, 1))
 	var wg sync.WaitGroup
 	var stop breaker
 	for i, cs := range cases {
+		if i > 0 && i%progressEvery == 0 {
+			fmt.Fprintf(log, "%d/%d\n", i, len(cases)) // asked about, but the last few
+		}
 		sem <- struct{}{}
 		wg.Go(func() {
 			defer func() { <-sem }()
