@@ -60,9 +60,8 @@ func buildVersion() string {
 func run(args []string, stdout, stderr io.Writer) int {
 	code := exitOK
 	root := newCommand(&code)
-	if len(args) == 0 {
-		fmt.Fprint(stderr, root.UsageString())
-		return exitFailed
+	if len(args) == 0 { // winget checks a tool by running it so
+		args = []string{"--help"}
 	}
 	root.SetArgs(args)
 	root.SetOut(stdout)

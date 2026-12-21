@@ -143,7 +143,7 @@ The rules, how to suppress a finding, and the output formats for GitHub, Azure P
 | 2 | azplint couldn't run: a wrong flag, a file that can't be read, a token the organization refuses, git failing. |
 | 3 | azplint can't expand this pipeline yet; the message says what is missing. |
 
-`lint` of several pipelines gives the worst code of them: 2, then 1, then 3.
+`lint` of several pipelines gives the worst code of them: 2, then 1, then 3. `azplint` with no arguments prints its help and gives 0.
 
 ## In CI
 

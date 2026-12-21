@@ -10,12 +10,16 @@ jobs:
   release:
     runs-on: ubuntu-latest
     environment: release
+    outputs:
+      version: ${{ steps.version.outputs.version }}
     permissions:
       contents: write
       id-token: write
       attestations: write
       packages: write
     steps:
+      - id: version
+        run: echo "version=${GITHUB_REF_NAME#v}" >> "$GITHUB_OUTPUT"
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
@@ -49,3 +53,21 @@ jobs:
         if: ${{ !cancelled() && hashFiles('dist/digests.txt') != '' }}
         with:
           subject-checksums: dist/digests.txt
+
+  # The published image runs as a container job: bash, and glibc for the
+  # runner's Node, which an action (checkout) runs on, as a task does in
+  # Azure Pipelines.
+  container:
+    needs: release
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    container: ghcr.io/azplint/azplint:${{ needs.release.outputs.version }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: azplint version
+      - run: |
+          printf 'steps:\n- script: echo hi\n' > azure-pipelines.yml
+          azplint lint azure-pipelines.yml

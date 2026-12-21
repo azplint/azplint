@@ -90,7 +90,7 @@ func TestRun(t *testing.T) {
 		{"version", []string{"version"}, exitOK, "azplint ", ""},
 		{"version flag", []string{"--version"}, exitOK, "azplint ", ""},
 		{"version short flag", []string{"-v"}, exitOK, "azplint ", ""},
-		{"no command", nil, exitFailed, "", "Usage:"},
+		{"no command", nil, exitOK, "-v, --version", ""}, // the help, as --help
 		{"unknown command", []string{"run"}, exitFailed, "", `unknown command "run"`},
 		{"too many files", []string{"expand", valid, invalid}, exitFailed, "", "Usage:"},
 		{"flag after the file", []string{"expand", expression, "--param", "P=x"}, exitOK, "script: x Manual", ""},
