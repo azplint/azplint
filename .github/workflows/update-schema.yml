@@ -1,0 +1,54 @@
+# Weekly: refresh internal/schema/units.txt and open a PR if it changed.
+# Environment update-schema: AZURE_DEVOPS_ORG, AZURE_DEVOPS_TOKEN (Agent Pools: Read).
+name: update-schema
+
+on:
+  schedule:
+    - cron: "17 5 * * 1"
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency: update-schema
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: update-schema
+    permissions:
+      contents: write
+      pull-requests: write
+      actions: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version: stable
+      - run: go run ./internal/schema/update
+        env:
+          AZURE_DEVOPS_ORG: ${{ secrets.AZURE_DEVOPS_ORG }}
+          AZURE_DEVOPS_TOKEN: ${{ secrets.AZURE_DEVOPS_TOKEN }}
+      - name: Open a pull request
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if git diff --quiet -- internal/schema/units.txt; then
+            echo "Nothing new."
+            exit 0
+          fi
+          if [ -n "$(gh pr list --head update-schema)" ]; then
+            echo "The pull request update-schema is open."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git switch -c update-schema
+          git commit -m "update the schema from the server" -- internal/schema/units.txt
+          gh auth setup-git
+          git push --force origin update-schema
+          gh pr create --head update-schema --title "Update the schema from the server" \
+            --body "The server's YAML schema has changed. If the tests fail, TestSchema names a key or value azplint doesn't take. Probe it, then push the fixes here."
+          gh workflow run test.yml --ref update-schema

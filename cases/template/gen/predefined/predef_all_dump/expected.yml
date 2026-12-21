@@ -54,7 +54,7 @@ stages:
         script: build.repository.uri=https://dev.azure.com/org/project/_git/pipelines
     - task: CmdLine@2
       inputs:
-        script: build.definitionVersion=3
+        script: build.definitionVersion=4
     - task: CmdLine@2
       inputs:
         script: USE_MSDEPLOY_TOKEN_AUTH=true
@@ -183,6 +183,9 @@ stages:
         script: DistributedTask.Agent.UseWorkspaceId=True
     - task: CmdLine@2
       inputs:
+        script: DistributedTask.Agent.WarnOnNode20Task=True
+    - task: CmdLine@2
+      inputs:
         script: DistributedTask.Tasks.AcrRegistryHostValidation=True
     - task: CmdLine@2
       inputs:
@@ -207,6 +210,12 @@ stages:
         script: DistributedTask.Tasks.AzureFileCopy.EnableSourcePathHardening=True
     - task: CmdLine@2
       inputs:
+        script: DistributedTask.Tasks.AzureFunctionOnKubernetes.EnableOutputSanitization=True
+    - task: CmdLine@2
+      inputs:
+        script: DistributedTask.Tasks.AzureKeyVaultV1CrLfSecretMaskingFixEnabled=True
+    - task: CmdLine@2
+      inputs:
         script: DistributedTask.Tasks.CaseInsensitiveArtifactMatchingFixEnabled=True
     - task: CmdLine@2
       inputs:
@@ -229,6 +238,9 @@ stages:
     - task: CmdLine@2
       inputs:
         script: DistributedTask.Tasks.EnableAzureCloudPowerShellArgumentsSanitization=True
+    - task: CmdLine@2
+      inputs:
+        script: DistributedTask.Tasks.EnableAzureModuleVersionCheckRequestTimeout=True
     - task: CmdLine@2
       inputs:
         script: DistributedTask.Tasks.EnableAzureMysqlDeploymentDatabaseNameValidation=True
@@ -327,7 +339,7 @@ stages:
         script: DistributedTask.Tasks.SfSafeParser=True
     - task: CmdLine@2
       inputs:
-        script: DistributedTask.Tasks.ShowWarningOnOlderAzureModules=False
+        script: DistributedTask.Tasks.ShowWarningOnOlderAzureModules=True
     - task: CmdLine@2
       inputs:
         script: DistributedTask.Tasks.SkipHelmManifestNullParts=True
