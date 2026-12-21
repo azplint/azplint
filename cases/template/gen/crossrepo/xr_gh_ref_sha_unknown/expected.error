@@ -1,2 +1,2 @@
 PipelineValidationException
-/azure-pipelines.yml: Could not get the latest source version for repository owner/templates hosted on https://github.com/ using ref 3333333333333333333333333333333333333333. GitHub reported the error, "No commit found for SHA: 3333333333333333333333333333333333333333"
+/azure-pipelines.yml: Could not get the latest source version for repository azplint/templates hosted on https://github.com/ using ref 3333333333333333333333333333333333333333. GitHub reported the error, "No commit found for SHA: 3333333333333333333333333333333333333333"

@@ -6,7 +6,7 @@ resources:
   repositories:
   - repository: o
     type: github
-    name: owner/templates
+    name: azplint/templates
     endpoint: github
     ref: refs/heads/feature
 stages:

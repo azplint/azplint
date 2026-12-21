@@ -32,7 +32,7 @@ jobs:
         env:
           CAPTURE_NAMES: ${{ secrets.CAPTURE_NAMES }}
         run: |
-          jq -r '.org, .githubOwner, .hidden[]?, (.ids // {} | keys[])' <<<"$CAPTURE_NAMES" |
+          jq -r '.org, .hidden[]?, (.ids // {} | keys[])' <<<"$CAPTURE_NAMES" |
             while read -r name; do
               if [ -n "$name" ]; then echo "::add-mask::$name"; fi
             done

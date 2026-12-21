@@ -6,7 +6,7 @@ resources:
   repositories:
   - repository: o
     type: github
-    name: OWNER/TEMPLATES
+    name: AZPLINT/TEMPLATES
     endpoint: github
 stages:
 - stage: __default

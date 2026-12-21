@@ -1,2 +1,2 @@
 PipelineValidationException
-/azure-pipelines.yml: Could not get the latest source version for repository owner/templates hosted on https://github.com/ using ref refs/tags/nope. GitHub reported the error, "No commit found for SHA: refs/tags/nope"
+/azure-pipelines.yml: Could not get the latest source version for repository azplint/templates hosted on https://github.com/ using ref refs/tags/nope. GitHub reported the error, "No commit found for SHA: refs/tags/nope"

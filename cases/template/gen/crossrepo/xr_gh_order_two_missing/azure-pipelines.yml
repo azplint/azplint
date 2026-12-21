@@ -2,8 +2,8 @@ trigger: none
 pr: none
 resources:
   repositories:
-    - {repository: o, type: github, name: owner/nope, endpoint: github}
-    - {repository: q, type: github, name: owner/nope2, endpoint: github}
+    - {repository: o, type: github, name: azplint/nope, endpoint: github}
+    - {repository: q, type: github, name: azplint/nope2, endpoint: github}
 steps:
   - template: steps.yml@o
   - template: steps.yml@q
