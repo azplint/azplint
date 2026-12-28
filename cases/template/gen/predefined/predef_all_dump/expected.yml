@@ -300,6 +300,9 @@ stages:
         script: DistributedTask.Tasks.EnableScriptArgumentsPercentExpansionValidation=True
     - task: CmdLine@2
       inputs:
+        script: DistributedTask.Tasks.EnableServiceFabricPowerShellArgumentListInvocation=True
+    - task: CmdLine@2
+      inputs:
         script: DistributedTask.Tasks.EnableServiceFabricPowerShellArgumentsSanitization=True
     - task: CmdLine@2
       inputs:
